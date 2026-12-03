@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">
+  <!-- A 4x2 PNG (left half red, right half blue) sliced into a 20x20 box: the picture covers the box
+       (40x20 pixels) and the overflow is cut off, so nothing is drawn outside the box. -->
+  <image x="10" y="10" width="20" height="20" preserveAspectRatio="xMidYMid slice" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAE0lEQVR4nGP4z8AARGDiPwMyBwBnsgf5Q2OaZwAAAABJRU5ErkJggg=="/>
+  <!-- probe 11 20 #ff0000ff ~24 -->
+  <!-- probe 29 20 #0000ffff ~24 -->
+  <!-- probe 5 20 #00000000 -->
+  <!-- probe 35 20 #00000000 -->
+</svg>
