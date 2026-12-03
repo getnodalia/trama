@@ -1,5 +1,5 @@
-//! Documents macOS hands over in an open-documents Apple event (a Finder double-click, Open With,
-//! a drop on the Dock icon) open as File › Open opens them (#289).
+//! Documents the file manager hands over (a Finder double-click, Open With, a drop on the Dock icon,
+//! a second launch on Linux or Windows) open as File › Open opens them (#289).
 
 use std::path::PathBuf;
 
@@ -7,11 +7,11 @@ use serde_json::json;
 use trama_engine::Session;
 use trama_ui_egui::{FigApp, NoServices};
 
-use crate::apple_events::open_documents;
+use crate::open_requests::open_documents;
 
 #[test]
 fn documents_from_finder_open_and_leave_the_home_screen() {
-    let dir = std::env::temp_dir().join(format!("trama-apple-events-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("trama-open-requests-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("BLA-001.trama");
