@@ -206,6 +206,7 @@ fn blend(b: usvg::BlendMode) -> Option<BlendMode> {
         B::Saturation => BlendMode::Saturation,
         B::Color => BlendMode::Color,
         B::Luminosity => BlendMode::Luminosity,
+        B::PlusLighter => BlendMode::PlusLighter,
     })
 }
 
@@ -332,9 +333,15 @@ fn clip_is_noop(c: &usvg::ClipPath, g: &usvg::Group, base: Affine) -> bool {
         return false;
     }
     let clip = trama_geom::transform_rect_bbox(cw, rect).inflate(0.01, 0.01);
-    let r = g.abs_stroke_bounding_box();
-    let content =
-        trama_geom::transform_rect_bbox(base, Rect::new(f64::from(r.left()), f64::from(r.top()), f64::from(r.right()), f64::from(r.bottom())));
+    // The extent of what the group draws, from its children: usvg gives an `<image>` with
+    // `preserveAspectRatio=slice` the clip's own rectangle as its box, though the image overflows it.
+    let mut bounds: Option<[f32; 4]> = None;
+    for r in g.children().iter().filter_map(|n| n.abs_stroke_bounding_box()) {
+        let [l, t, rt, b] = bounds.unwrap_or([r.left(), r.top(), r.right(), r.bottom()]);
+        bounds = Some([l.min(r.left()), t.min(r.top()), rt.max(r.right()), b.max(r.bottom())]);
+    }
+    let Some([l, t, r, b]) = bounds else { return false };
+    let content = trama_geom::transform_rect_bbox(base, Rect::new(f64::from(l), f64::from(t), f64::from(r), f64::from(b)));
     clip.contains(Point::new(content.x0, content.y0)) && clip.contains(Point::new(content.x1, content.y1))
 }
 

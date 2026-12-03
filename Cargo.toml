@@ -94,7 +94,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 # Already built for `image`: embedded ICC profiles (moxcms) and PNG colour chunks (png).
 moxcms = "0.8"
 png = "0.18"
-usvg = "0.48"
+usvg = "0.50"
 krilla = "0.8"
 skrifa = "0.47"
 harfrust = "0.13"

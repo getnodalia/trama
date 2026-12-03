@@ -259,3 +259,26 @@ fn text_layers_are_named_by_their_text_or_id() {
     assert_eq!(n.kind.text().map(|t| t.style.font_size), Some(20.0));
     assert_eq!(n.transform.as_coeffs()[0], 1.0);
 }
+
+/// Links that run in a loop through three clip paths or masks, or a chain of gradient `href`s that
+/// runs into a loop, made usvg 0.48 recurse until the stack overflowed or loop for ever; 0.50 leaves
+/// the links out. Either the file opens or it is refused: it must never abort.
+#[test]
+fn links_in_a_loop_do_not_run_away() {
+    let clips = r##"<clipPath id="a" clip-path="url(#b)"><rect width="5" height="5"/></clipPath>
+        <clipPath id="b" clip-path="url(#c)"><rect width="5" height="5"/></clipPath>
+        <clipPath id="c" clip-path="url(#a)"><rect width="5" height="5"/></clipPath>
+        <rect width="9" height="9" clip-path="url(#a)"/>"##;
+    let masks = r##"<mask id="a"><rect width="5" height="5" mask="url(#b)"/></mask><mask id="b"><rect width="5" height="5" mask="url(#c)"/></mask>
+        <mask id="c"><rect width="5" height="5" mask="url(#a)"/></mask><rect width="9" height="9" mask="url(#a)"/>"##;
+    let gradients = r##"<linearGradient id="a" xlink:href="#b"/><linearGradient id="b" xlink:href="#a"/>
+        <linearGradient id="c" xlink:href="#a"><stop offset="0"/></linearGradient><rect width="9" height="9" fill="url(#c)"/>"##;
+    let pattern = r##"<g fill="url(#p)"><pattern id="p" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="2" height="2"/></pattern><rect width="9" height="9"/></g>"##;
+    for body in [clips, masks, gradients, pattern] {
+        let svg =
+            format!(r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="10" height="10">{body}</svg>"##);
+        let mut d = Document::new("t");
+        let p = d.first_page().unwrap();
+        let _ = import_svg_with_notes(&mut d, svg.as_bytes(), p, 0.0, 0.0, "loop");
+    }
+}
