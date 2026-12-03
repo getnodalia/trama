@@ -20,23 +20,22 @@
 #[cfg(all(target_os = "windows", target_env = "gnu", not(windows_slim_errors)))]
 compile_error!("Windows GNU builds must set windows_slim_errors to keep UI Automation responsive");
 
-#[cfg(target_os = "macos")]
-mod apple_events;
 mod args;
 mod control_server;
 mod gamepad;
 mod graphics;
+mod open_requests;
 mod recovery;
 mod services;
 mod startup;
 mod window_frame;
 
-#[cfg(all(test, target_os = "macos"))]
-mod apple_events_tests;
 #[cfg(test)]
 mod args_tests;
 #[cfg(test)]
 mod graphics_tests;
+#[cfg(test)]
+mod open_requests_tests;
 #[cfg(test)]
 mod recovery_online_tests;
 #[cfg(test)]
@@ -66,14 +65,13 @@ struct App {
     recovery: recovery::Shared,
     /// Keeps the custom title bar's undecorated windows borderless (Windows, #1343).
     window_frame: window_frame::WindowFrame,
-    /// Documents and quit requests from Finder, the Dock and Open With.
-    #[cfg(target_os = "macos")]
-    apple_events: fmv_macos_events::Inbox,
+    /// Documents and quit requests from the file manager, the Dock and Open With.
+    open_requests: nodalia_open::Inbox,
 }
 
 impl eframe::App for App {
     /// Native eframe logic callback: store the first context, drain control requests, run
-    /// guarded background work, poll macOS open events, handle close requests and title
+    /// guarded background work, poll file-manager open requests, handle close requests and title
     /// changes, and schedule recovery repaints on the app clock.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         {
@@ -87,8 +85,7 @@ impl eframe::App for App {
             // Phase-safe background work: control queues, autosave/recovery deadlines, live polling.
             // It runs on logic-only callbacks too, so it never reads UI input.
             trama_ui_egui::windows::guard(fig, ctx, |fig| fig.background_tick(ctx));
-            #[cfg(target_os = "macos")]
-            apple_events::poll(&self.apple_events, fig, ctx);
+            open_requests::poll(&self.open_requests, fig, ctx);
             // Closing the window asks about unsaved changes (and keeps the app running while other
             // windows are open).
             trama_ui_egui::windows::on_close_request(fig, ctx);
@@ -171,6 +168,19 @@ fn main() -> eframe::Result {
             }
         };
     let port = args.control.or_else(|| std::env::var("TRAMA_CONTROL_PORT").ok().and_then(|p| p.parse().ok()));
+    // Registered before the event loop starts, so it catches the Finder event that launched the app
+    // as well as later ones, and on Linux and Windows hands a launch that only names files to the
+    // Trama already running (before any session or recovery state is touched). An automation run
+    // (`--control`) and a `trama://join` link keep a window of their own.
+    let opener = match nodalia_open::Config::new("dev.danielmiguelt.Trama")
+        .hand_over(port.is_none() && args.join.is_none())
+        .handle_quit(true)
+        .start(std::env::args_os().skip(1))
+    {
+        nodalia_open::Launch::Forwarded => return Ok(()),
+        nodalia_open::Launch::Run(opener) => opener,
+    };
+    let opener = &opener;
     // System fonts: index them in the background, then wake the UI (an idle window draws no frames)
     // to lay text out again with them.
     let ctx_slot: Arc<Mutex<Option<egui::Context>>> = Arc::new(Mutex::new(None));
@@ -274,12 +284,6 @@ fn main() -> eframe::Result {
     // Counts the frames drawn, which tells a window that failed starting up from one that ran.
     let window = ctx_slot.clone();
     trama_ui_egui::windows::install(fig);
-    // Registered before the event loop starts, so it catches the Finder event that launched the app
-    // as well as later ones. Lives until the event loop returns; the app creator only borrows it.
-    #[cfg(target_os = "macos")]
-    let apple_events = apple_events::AppleEvents::install();
-    #[cfg(target_os = "macos")]
-    let apple_events = &apple_events;
     let result = eframe::run_native(
         "Trama",
         options,
@@ -307,8 +311,11 @@ fn main() -> eframe::Result {
                 // The custom title bar's undecorated window must stay borderless, or its caption
                 // and border offset the content and the pointer on some Windows systems (#1343).
                 window_frame: window_frame::WindowFrame::new(custom_titlebar),
-                #[cfg(target_os = "macos")]
-                apple_events: apple_events.connect(&cc.egui_ctx),
+                open_requests: {
+                    let ctx = cc.egui_ctx.clone();
+                    opener.set_wake(move || ctx.request_repaint());
+                    opener.inbox()
+                },
             }))
         }),
     );
