@@ -5,7 +5,7 @@ commands, serve MCP, publish plugins and code connect mappings, and measure perf
 `cargo build --release -p trama-cli` (binary `target/release/trama-cli`).
 
 The CLI follows RFC-0012,
-the command-line conventions the Craft apps share, in how it parses its arguments (with clap). The
+the command-line conventions the Nodalia apps share, in how it parses its arguments (with clap). The
 rules it doesn't follow yet are listed below. `trama-cli --help` is the source of truth for
 the flags; this page explains what they do.
 

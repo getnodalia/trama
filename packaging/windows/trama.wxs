@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-  <?ifndef HasCraftFontLicences ?>
-  <?define HasCraftFontLicences=0 ?>
+  <?ifndef HasNodaliaFontLicences ?>
+  <?define HasNodaliaFontLicences=0 ?>
   <?endif?>
   <Package Name="Trama" Manufacturer="Nodalia" Version="$(var.Version)" UpgradeCode="33A433A8-CFE1-4969-ACAD-171AAB11DE3E" Scope="perUserOrMachine" Compressed="yes" Language="1033">
     <SummaryInformation Description="Trama interface design and prototyping tool" Manufacturer="Nodalia" />
@@ -20,7 +20,7 @@
     <Property Id="ARPHELPLINK" Value="https://github.com/getnodalia/trama/issues" />
 
     <StandardDirectory Id="ProgramFiles6432Folder">
-      <Directory Id="CraftSuiteFolder" Name="Nodalia">
+      <Directory Id="NodaliaSuiteFolder" Name="Nodalia">
         <Directory Id="INSTALLFOLDER" Name="Trama" />
       </Directory>
     </StandardDirectory>
@@ -29,8 +29,8 @@
     <!-- An upgrade installs where the user put the previous version (written by TramaApp). -->
 
     <Feature Id="Main" Title="Trama" Level="1">
-      <?if $(var.HasCraftFontLicences) = 1 ?>
-      <ComponentGroupRef Id="CraftFontLicences" />
+      <?if $(var.HasNodaliaFontLicences) = 1 ?>
+      <ComponentGroupRef Id="NodaliaFontLicences" />
       <?endif?>
       <ComponentGroupRef Id="TramaFiles" />
     </Feature>
@@ -61,8 +61,8 @@
   </Package>
 
   <Fragment>
-    <?if $(var.HasCraftFontLicences) = 1 ?>
-    <ComponentGroup Id="CraftFontLicences" Directory="INSTALLFOLDER">
+    <?if $(var.HasNodaliaFontLicences) = 1 ?>
+    <ComponentGroup Id="NodaliaFontLicences" Directory="INSTALLFOLDER">
       <Files Include="$(var.DocsDir)\**" />
     </ComponentGroup>
     <?endif?>

@@ -1,7 +1,7 @@
 //! Host modes: a page that runs Trama (as an `<iframe>`, or in its own document) opens
 //! documents in it and stores what it saves instead of the browser downloading. The messages
 //! and the two transports are `nodalia-web-host`'s (getnodalia/foundation (nodalia/libs)): the same contract as
-//! the other Craft apps' bridges. This module is Trama's part of it.
+//! the other Nodalia apps' bridges. This module is Trama's part of it.
 //!
 //! - `?host=parent` (an `<iframe>`, such as a Nextcloud app) talks to the same-origin parent over
 //!   `postMessage`; `data-host="page"` on the canvas (the page's own document) uses DOM
