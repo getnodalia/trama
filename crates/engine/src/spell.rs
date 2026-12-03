@@ -10,9 +10,87 @@
 
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use nodalia_proof::{self as proof, IssueKind, ProofLang};
+
+/// The dictionaries that ship inside the app: Hunspell dictionaries of languages whose licence lets
+/// them be embedded (Foundation's language-data manifest says which), as the unmodified Language
+/// packs Foundation publishes. Each row is a locale and its files, relative to the pack's folder.
+type PackFiles = &'static [(&'static str, &'static [u8])];
+
+const BUNDLED: &[(&str, PackFiles)] = &[
+    (
+        "es",
+        &[
+            ("pack.toml", include_bytes!("../assets/language-packs/es/pack.toml")),
+            ("spelling.aff", include_bytes!("../assets/language-packs/es/spelling.aff")),
+            ("spelling.dic", include_bytes!("../assets/language-packs/es/spelling.dic")),
+            ("LICENCES/LICENSE.md", include_bytes!("../assets/language-packs/es/LICENCES/LICENSE.md")),
+            ("LICENCES/MIT.txt", include_bytes!("../assets/language-packs/es/LICENCES/MIT.txt")),
+            ("LICENCES/MPL-2.0.txt", include_bytes!("../assets/language-packs/es/LICENCES/MPL-2.0.txt")),
+            ("LICENCES/README_hunspell_es.txt", include_bytes!("../assets/language-packs/es/LICENCES/README_hunspell_es.txt")),
+        ],
+    ),
+    (
+        "fr",
+        &[
+            ("pack.toml", include_bytes!("../assets/language-packs/fr/pack.toml")),
+            ("spelling.aff", include_bytes!("../assets/language-packs/fr/spelling.aff")),
+            ("spelling.dic", include_bytes!("../assets/language-packs/fr/spelling.dic")),
+            ("LICENCES/MIT.txt", include_bytes!("../assets/language-packs/fr/LICENCES/MIT.txt")),
+            ("LICENCES/MPL-2.0.txt", include_bytes!("../assets/language-packs/fr/LICENCES/MPL-2.0.txt")),
+            ("LICENCES/README_dict_fr.txt", include_bytes!("../assets/language-packs/fr/LICENCES/README_dict_fr.txt")),
+        ],
+    ),
+];
+
+/// The locales whose dictionary ships with the app.
+pub fn bundled_locales() -> Vec<&'static str> {
+    BUNDLED.iter().map(|(locale, _)| *locale).collect()
+}
+
+/// Puts the dictionaries that ship with the app in `dir` (a folder of the app's own, such as its
+/// settings folder) and makes the checker read them, so Spanish and French are checked with no
+/// dictionary installed on the computer. A file that is already there with the same bytes is left
+/// alone, so this costs a read of each file on a later start. Nothing is written through a symbolic
+/// link. The first problem is returned after every other pack was tried.
+// The folder is the app's own (the desktop app names it, never a command), so automation roots
+// don't apply to it, as for installed plugins. The browser has no files to write.
+#[allow(clippy::disallowed_methods)]
+pub fn install_bundled(dir: &Path) -> std::io::Result<()> {
+    let mut first_error = None;
+    for (locale, files) in BUNDLED {
+        if let Err(e) = write_pack(&dir.join(locale), files) {
+            first_error.get_or_insert(e);
+        }
+    }
+    proof::packs::set_packs_dir(Some(dir.to_path_buf()));
+    first_error.map_or(Ok(()), Err)
+}
+
+#[allow(clippy::disallowed_methods)]
+fn write_pack(folder: &Path, files: PackFiles) -> std::io::Result<()> {
+    for (name, bytes) in files {
+        let path: PathBuf = folder.join(name);
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        match std::fs::symlink_metadata(&path) {
+            Ok(meta) if meta.file_type().is_symlink() => {
+                return Err(std::io::Error::other(format!("{} is a symbolic link", path.display())));
+            }
+            Ok(meta) if meta.is_file() && meta.len() == bytes.len() as u64 && std::fs::read(&path).is_ok_and(|have| have == *bytes) => continue,
+            _ => {}
+        }
+        // Written next to the file and renamed, so a start that is cut short leaves no half file.
+        let part = path.with_extension("part");
+        std::fs::write(&part, bytes)?;
+        std::fs::rename(&part, &path)?;
+    }
+    Ok(())
+}
 
 /// Text longer than this many chars is not checked: the marks would cost more than they help.
 pub const MAX_CHARS: usize = 20_000;

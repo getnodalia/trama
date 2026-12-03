@@ -365,7 +365,7 @@ Ranked; detail and milestones in [`docs/roadmap.md`](docs/roadmap.md).
 
 | Date | Change | Summary |
 |---|---|---|
-| 2026-12-03 | minor | M4, gap 11: spell check. A red squiggle under each misspelled word of the text being edited, suggestions, Add to dictionary and Ignore at the top of the canvas context menu, a words list in the preferences, a Preferences switch and a spelling language; `text.spell.*` and `pref.spell*` commands. Checker: Foundation's `nodalia-proof` (English always, other languages through an installed Hunspell dictionary). Numbers unchanged. Tests: `spell_tests`. |
+| 2026-12-03 | minor | M4, gap 11: spell check. A red squiggle under each misspelled word of the text being edited, suggestions, Add to dictionary and Ignore at the top of the canvas context menu, a words list in the preferences, a Preferences switch and a spelling language; `text.spell.*` and `pref.spell*` commands. Checker: Foundation's `nodalia-proof` (English always; Spanish and French from dictionaries that ship in the app; other languages through an installed Hunspell dictionary). Numbers unchanged. Tests: `spell_tests`. |
 | 2026-11-17 | minor | M6: Android Vector Drawable XML serialization uses the shared writer; application projection and colour policy remain local. Byte-parity tests cover full documents and generated deep wrappers; no new format capability or incumbent certification. |
 | 2026-11-15 | patch | CLI usage and operation failures escape terminal controls in paths and error text, using the same printable-text rule as info and script diagnostics; exit codes and ordinary quotes and paths stay unchanged. |
 | 2026-11-10 | minor | M4, #2222: a boolean group takes a corner radius that rounds every sharp corner of its result. Numbers unchanged |

@@ -201,3 +201,66 @@ fn the_preferences_switch_spelling_and_its_language() {
         assert!(s.execute("pref.spellLanguage", &json!({"language": bad})).is_err(), "{bad:?}");
     }
 }
+
+/// The folder the checker reads dictionaries from is shared by the whole process: the tests that
+/// change it take turns.
+static PACKS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn bundled_dir(name: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("trama-spell-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    dir
+}
+
+#[test]
+fn spanish_and_french_are_checked_with_no_dictionary_installed() {
+    let _turn = PACKS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let dir = bundled_dir("packs");
+    spell::install_bundled(&dir).unwrap();
+    assert_eq!(spell::bundled_locales(), ["es", "fr"]);
+    assert!(spell::is_proofed("es") && spell::is_proofed("es-MX") && spell::is_proofed("fr"));
+    // `libbro` and `escuella` are the pack's own check words for Spanish.
+    let marks = spell::misspellings("La casa tiene un libbro y una escuella.", "es");
+    assert_eq!(marks.iter().map(|m| m.word.as_str()).collect::<Vec<_>>(), ["libbro", "escuella"], "{marks:?}");
+    assert!(spell::misspellings("La niña canta una canción en la ciudad.", "es").is_empty());
+    assert!(spell::suggestions("libbro", "es").iter().any(|w| w == "libro"));
+    assert!(spell::misspellings("Le chat mange une pomme.", "fr").is_empty());
+    assert_eq!(spell::misspellings("Le chat mangge une pomme.", "fr").len(), 1);
+    // A word of one language is not a mark in another: Spanish text is not checked as English.
+    assert!(spell::misspellings("canción niños", "en").iter().any(|m| m.word == "niños"));
+    assert!(spell::misspellings("canción niños", "es").is_empty());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn installing_again_keeps_the_files_and_replaces_a_damaged_one() {
+    let _turn = PACKS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let dir = bundled_dir("again");
+    spell::install_bundled(&dir).unwrap();
+    let dic = dir.join("es/spelling.dic");
+    let first = std::fs::metadata(&dic).unwrap().modified().unwrap();
+    spell::install_bundled(&dir).unwrap();
+    assert_eq!(std::fs::metadata(&dic).unwrap().modified().unwrap(), first, "an identical file is left alone");
+    let whole = std::fs::read(&dic).unwrap();
+    std::fs::write(&dic, b"damaged").unwrap();
+    spell::install_bundled(&dir).unwrap();
+    assert_eq!(std::fs::read(&dic).unwrap(), whole);
+    assert!(dir.join("es/LICENCES/MPL-2.0.txt").is_file());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_symbolic_link_in_the_folder_is_never_written_through() {
+    let _turn = PACKS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let dir = bundled_dir("link");
+    std::fs::create_dir_all(dir.join("es")).unwrap();
+    let target = dir.join("elsewhere.txt");
+    std::fs::write(&target, b"mine").unwrap();
+    std::os::unix::fs::symlink(&target, dir.join("es/pack.toml")).unwrap();
+    assert!(spell::install_bundled(&dir).is_err());
+    assert_eq!(std::fs::read(&target).unwrap(), b"mine");
+    // The other pack was still put in place.
+    assert!(dir.join("fr/spelling.dic").is_file());
+    let _ = std::fs::remove_dir_all(&dir);
+}

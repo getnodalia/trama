@@ -229,6 +229,13 @@ fn main() -> eframe::Result {
     *recovery::lock(&recovery) = copies;
     // Plugins installed from a server's plugin directory live with the user's settings.
     session.plugins.install_dir = services::config_dir().map(|d| d.join("Plugins"));
+    // Spanish and French are checked with the dictionaries that ship with the app, put beside the
+    // settings (a folder that cannot be written leaves English and the installed dictionaries).
+    if let Some(dir) = services::config_dir().map(|d| d.join("LanguagePacks"))
+        && let Err(e) = trama_engine::spell::install_bundled(&dir)
+    {
+        log::warn!("bundled dictionaries: {e}");
+    }
     // Invite links open this app (Windows registers per user at run time; installed builds by
     // default, never a build from source unless asked).
     session.live.links = trama_collab_net::links::system();

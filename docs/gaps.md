@@ -24,7 +24,7 @@ No alpha blockers: the alpha gate in [`roadmap.md`](roadmap.md#alpha-gate) passe
 | 8 | Platform QA: Linux and the browser left (Windows pass done 2026-10-11) | Stability/platforms | 10–20 | [hardware-parity](hardware-parity.md) |
 | 9 | Figma Draw: pen pressure on macOS/Linux tablets (multi-edit, brushes, pressure, text on a path and pattern fills landed) | Feature | 1–3 | [target-app-parity](target-app-parity.md) |
 | 10 | Team libraries: no team-wide lists or accounts; analytics count insertions for components only | Feature | 4–8 | [components-parity](components-parity.md) |
-| 11 | Spell check: dictionary packs for the other languages and the SCOWL data in release builds | Feature | 2–4 | [target-app-parity](target-app-parity.md) |
+| 11 | Spell check: Language packs for languages other than English, Spanish and French, and the SCOWL data in release builds | Feature | 2–4 | [target-app-parity](target-app-parity.md) |
 | 12 | Video fills; HEIC images | File format | 5–10 | [file-format-parity](file-format-parity.md) |
 | 13 | Vector tail: none left (boolean hit testing on the result landed 2026-10-11) | Feature | — | [target-app-parity](target-app-parity.md) |
 | 14 | Variables: extended collections checked on real libraries (the tail landed 2026-10-12) | Feature | 0–1 | [components-parity](components-parity.md) |
@@ -398,9 +398,15 @@ No alpha blockers: the alpha gate in [`roadmap.md`](roadmap.md#alpha-gate) passe
   (`crates/engine/src/spell.rs`); commands `text.spell.check`, `text.spell.replace`,
   `text.spell.addWord`, `text.spell.ignore`, `pref.spellCheck` and `pref.spellLanguage` (see
   [`mcp.md`](mcp.md)).
+- **Also landed (2026-12-03):** Spanish and French dictionaries (MPL-2.0, Foundation's Language
+  packs, unmodified) ship inside the app and are written beside the settings at start-up, so both
+  are checked on every system with nothing installed (`spell::install_bundled`; `ATTRIBUTION.md`).
 - **Missing:** English checks against the built-in word list unless the build embeds the SCOWL data
-  (`NODALIA_I18N_DIR`, a CI change of its own); other languages need a Hunspell dictionary installed
-  on the computer and show no marks without one; no grammar checks; marks only while a text is edited.
+  (`NODALIA_I18N_DIR`, a CI change of its own); the other interface languages need a Hunspell
+  dictionary installed on the computer or a Language pack (German, Italian, Czech, Swedish, Korean
+  and others are GPL or LGPL, which Foundation marks Download-only), and show no marks without one;
+  the command line and MCP do not install the bundled dictionaries (only the desktop app does); no
+  grammar checks; marks only while a text is edited.
 - **Estimate:** 2–4 h, the release-build data and dictionary packs.
 
 ### 12. Video fills; HEIC images
