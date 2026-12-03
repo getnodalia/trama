@@ -2935,6 +2935,15 @@ version = "0.1.0"
 source = "git+https://github.com/getnodalia/foundation?rev=982fb243742abf00b428f49831962bbf2e08eb87#982fb243742abf00b428f49831962bbf2e08eb87"
 
 [[package]]
+name = "nodalia-global-menu"
+version = "0.1.0-alpha.1"
+source = "git+https://github.com/getnodalia/nodalia-design?rev=fa9f561bd22930a4f75dad023234125e4f8192ae#fa9f561bd22930a4f75dad023234125e4f8192ae"
+dependencies = [
+ "serde",
+ "zbus",
+]
+
+[[package]]
 name = "nodalia-i18n"
 version = "0.1.0"
 source = "git+https://github.com/getnodalia/foundation?rev=982fb243742abf00b428f49831962bbf2e08eb87#982fb243742abf00b428f49831962bbf2e08eb87"
@@ -5490,6 +5499,7 @@ dependencies = [
  "egui_extras",
  "image",
  "log",
+ "nodalia-global-menu",
  "nodalia-theme",
  "nodalia-typography",
  "nodalia-ui",
@@ -5508,7 +5518,6 @@ dependencies = [
  "trama-text",
  "wat",
  "web-time",
- "zbus",
 ]
 
 [[package]]

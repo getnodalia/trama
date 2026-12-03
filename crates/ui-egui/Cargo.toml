@@ -40,10 +40,9 @@ wat = { workspace = true }
 # Dependency dev-features do not propagate into app release builds.
 egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
 
-# The global menu (dbusmenu over the session bus) on Linux desktops with a top-bar menu. The zbus
-# the portal file dialogs (rfd) and accesskit already bring.
+# The global menu on Linux desktops with a top-bar menu: the shared exporter from nodalia-design.
 [target.'cfg(target_os = "linux")'.dependencies]
-zbus = "5.19"
+nodalia-global-menu = { git = "https://github.com/getnodalia/nodalia-design", rev = "fa9f561bd22930a4f75dad023234125e4f8192ae" }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 nodalia-update = { workspace = true }
