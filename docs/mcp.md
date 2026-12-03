@@ -62,7 +62,7 @@ trama-cli mcp --automation-read-root /work/project --automation-write-root /work
   "args": ["mcp", "--automation-read-root", "/work/project", "--automation-write-root", "/work/project/out"]}}}
 ```
 
-The two flags (the other Craft apps take the same ones) keep an agent to the folders you give it.
+The two flags (the other Nodalia apps take the same ones) keep an agent to the folders you give it.
 Each may be given more than once, as `--flag DIR` or `--flag=DIR`:
 
 - Every file a tool call reads must lie inside a **read root or a write root**; every file it writes
@@ -301,7 +301,7 @@ Or in a project's `.mcp.json`:
   `text.missingFonts` lists the families the document names that aren't installed
   (`{families: [{family, layers, source}]}`); their text draws in a fallback font. On the desktop,
   `font.download {family}` installs a family whose `source` isn't null (Google Fonts, Noto) from
-  the font store, in the background: pinned, checksum-verified files into the Craft apps' shared
+  the font store, in the background: pinned, checksum-verified files into the Nodalia apps' shared
   font folder. It works only while the user has allowed downloading fonts, which only the user can
   do, in the app's Missing fonts window; otherwise it is refused. Call it again for its progress
   (`{state: downloading, done, total}`); once installed, the call fits the open document's text to

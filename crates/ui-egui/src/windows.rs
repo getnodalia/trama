@@ -420,7 +420,7 @@ pub(crate) enum CloseAnswer {
 }
 
 /// The unsaved-changes question when a window closes: Don't Save / Cancel / Save, as the other
-/// Craft apps ask it.
+/// Nodalia apps ask it.
 pub(crate) fn confirm_close(app: &mut FigApp, ctx: &Context) {
     if std::mem::take(&mut app.ui.save_on_close) {
         save_then_close(app, ctx);
@@ -453,7 +453,7 @@ pub(crate) fn confirm_close(app: &mut FigApp, ctx: &Context) {
 }
 
 /// The unsaved-changes question about files `names` (Don't Save / Cancel / Save, as the other
-/// Craft apps ask it; Enter answers Save, the dialog's close button Cancel): `None` while it is
+/// Nodalia apps ask it; Enter answers Save, the dialog's close button Cancel): `None` while it is
 /// unanswered.
 fn unsaved_question(ctx: &Context, names: &[String]) -> Option<CloseAnswer> {
     let t = crate::theme::Tokens::get(ctx);

@@ -367,7 +367,7 @@ fn settle(ctx: &egui::Context, app: &mut FigApp) {
 
 #[test]
 fn the_unsaved_changes_question_offers_save_dont_save_and_cancel() {
-    // As the other Craft apps ask it (#1170): Don't Save, Cancel, and Save as the default.
+    // As the other Nodalia apps ask it (#1170): Don't Save, Cancel, and Save as the default.
     let (ctx, mut app, _) = asking(None, vec![]);
     ctx.enable_accesskit();
     frame(&ctx, &mut app, false);

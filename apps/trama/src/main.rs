@@ -267,7 +267,7 @@ fn main() -> eframe::Result {
         .with_min_inner_size([800.0, 500.0])
         .with_drag_and_drop(true);
     // Who draws the window frame is decided once, before the viewport is built, by the shared
-    // nodalia-window crate (the rest of the Craft suite uses it too). On macOS the system frame is
+    // nodalia-window crate (the rest of the Nodalia suite uses it too). On macOS the system frame is
     // kept with Trama's inset traffic lights; on Windows it is the system frame; on Linux the
     // decision follows the desktop: a Wayland compositor with server-side decorations (KDE, Sway,
     // Hyprland, COSMIC) or an X11 window manager keeps the native frame, while GNOME's Mutter —
