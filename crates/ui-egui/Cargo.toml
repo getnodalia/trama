@@ -10,6 +10,7 @@ workspace = true
 
 [dependencies]
 nodalia-theme = { workspace = true, features = ["creator"] }
+nodalia-typography = { workspace = true }
 nodalia-ui = { workspace = true }
 trama-geom = { workspace = true }
 trama-color = { workspace = true }

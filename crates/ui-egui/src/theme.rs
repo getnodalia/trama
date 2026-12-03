@@ -284,8 +284,8 @@ pub fn on_dark<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> R {
     r
 }
 
-/// UI fonts: Inter and the Archivo wordmark (from the nodalia-fonts build input) when present;
-/// otherwise egui's defaults. With
+/// UI fonts: Inter (from `nodalia-typography`) and the Archivo wordmark (from the nodalia-fonts
+/// build input) when present; otherwise egui's defaults. With
 /// `system`, also system faces for scripts those lack (Hebrew, joined Arabic, Ethiopic, the Indic
 /// scripts and the others [`crate::bidi::script_fallbacks`] names) so names in them show,
 /// and faces for the CJK scripts in `cjk` ([`crate::cjk`]).
@@ -295,20 +295,17 @@ pub fn on_dark<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> R {
 pub fn install_fonts(ctx: &Context, system: bool, cjk: u8) {
     let mut fonts = FontDefinitions::default();
     let find = |family: &str, style: &str| trama_text::NODALIA_FONTS.iter().find(|f| f.family == family && f.style == style).map(|f| f.bytes);
-    let regular = find("Inter", "Regular");
-    let semibold = find("Inter", "SemiBold").or_else(|| find("Inter", "Bold"));
-    if let Some(r) = regular {
-        fonts.font_data.insert("inter".into(), Arc::new(FontData::from_static(r)));
-        if let Some(list) = fonts.families.get_mut(&FontFamily::Proportional) {
-            list.insert(0, "inter".into());
-        }
+    // Inter, the Nodalia interface typeface, always leads: the same look on every desktop. Its
+    // regular and semibold instances are the one variable font with the weight set.
+    for (key, weight) in [("inter", nodalia_typography::weight::REGULAR), ("inter-semibold", nodalia_typography::weight::SEMIBOLD)] {
+        let mut data = FontData::from_static(nodalia_typography::INTER);
+        data.tweak.coords = egui::epaint::text::VariationCoords::new([(*b"wght", weight)]);
+        fonts.font_data.insert(key.into(), Arc::new(data));
     }
-    let sb_name = if let Some(sb) = semibold {
-        fonts.font_data.insert("inter-semibold".into(), Arc::new(FontData::from_static(sb)));
-        "inter-semibold"
-    } else {
-        "inter"
-    };
+    if let Some(list) = fonts.families.get_mut(&FontFamily::Proportional) {
+        list.insert(0, "inter".into());
+    }
+    let sb_name = "inter-semibold";
     let mut semi: Vec<String> = Vec::new();
     if fonts.font_data.contains_key(sb_name) {
         semi.push(sb_name.into());
@@ -550,6 +547,22 @@ mod tests {
                     assert!(f.has_glyphs(&font, &c.to_string()), "UI font draws {c:?}");
                 }
             }
+        });
+    }
+
+    #[test]
+    fn ui_text_is_inter_with_a_real_semibold() {
+        // The interface typeface is bundled through nodalia-typography, so it no longer depends on
+        // the optional font build input; semibold is the same file at a heavier weight.
+        let ctx = Context::default();
+        install_fonts(&ctx, false, 0);
+        let input =
+            egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(100.0, 100.0))), ..Default::default() };
+        ctx.run_ui(input, |_| {}).textures_delta.clear();
+        ctx.fonts_mut(|f| {
+            let light = f.glyph_width(&regular(14.0), 'H');
+            let heavy = f.glyph_width(&semibold(14.0), 'H');
+            assert!(light > 0.0 && heavy > light, "semibold H ({heavy}) is wider than regular H ({light})");
         });
     }
 
