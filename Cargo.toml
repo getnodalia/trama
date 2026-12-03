@@ -6,7 +6,7 @@ exclude = ["plugins"]
 # default-members = ["crates/*", "apps/trama", "apps/trama-cli", "xtask"]
 
 [workspace.package]
-version = "0.5.1"
+version = "0.6.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
@@ -34,6 +34,11 @@ trama-ui-egui = { path = "crates/ui-egui" }
 trama-mcp = { path = "crates/mcp" }
 trama-collab-net = { path = "crates/collab-net" }
 trama-plugin = { path = "crates/plugin" }
+
+# Proofing (nodalia-libs' nodalia-proof): spelling and suggestions per language, a Hunspell reader and
+# user words. Its language data is nodalia-i18n's, embedded when NODALIA_I18N_DIR is set; without it
+# English still checks against the crate's built-in word list.
+nodalia-proof = { version = "=0.1.0", git = "https://github.com/getnodalia/foundation", rev = "cc4a0d8d7e54ccbc4de8858d813129011336eaad" }
 
 # Keep coupled nodalia-libs crates (from getnodalia/foundation) on one rev.
 # Which paths stored in a document may be followed (nodalia-libs).

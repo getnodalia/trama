@@ -257,6 +257,7 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
                 (tr("Scroll wheel zoom"), prefs.scroll_wheel_zoom, "pref.scrollWheelZoom"),
                 (tr("Invert zoom direction"), prefs.invert_zoom, "pref.invertZoom"),
                 (tr("Reduce motion"), prefs.reduce_motion, "pref.reduceMotion"),
+                (tr("Check spelling while typing"), prefs.spell_check, "pref.spellCheck"),
             ] {
                 if crate::widgets::checkbox(ui, val, label) {
                     toggles.push(cmd);
@@ -352,6 +353,31 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
                 if let Some(code) = pick {
                     app.run("pref.language", json!({"language": code}));
                     ui.ctx().request_repaint();
+                }
+            });
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                ui.label(tr("Spelling language"));
+                // The interface's languages that have a dictionary on this computer, each by its own name.
+                let langs = || {
+                    [("auto", tr("Same as the interface"))]
+                        .into_iter()
+                        .chain(i18n::languages().iter().filter(|l| trama_engine::spell::is_proofed(l.code)).map(|l| (l.code, l.name)))
+                };
+                let on = |code: &str| app.session.prefs.spell_language.eq_ignore_ascii_case(code);
+                let selected = langs().find(|(code, _)| on(code)).map_or(tr("Same as the interface"), |(_, name)| name);
+                let resp = crate::widgets::dropdown(ui, selected, 220.0, None);
+                let mut pick = None;
+                crate::right::menu_popup(&resp).show(|ui| {
+                    for (code, name) in langs() {
+                        if crate::right::menu_check(ui, on(code), name, "") {
+                            pick = Some(code);
+                            ui.close();
+                        }
+                    }
+                });
+                if let Some(code) = pick {
+                    app.run("pref.spellLanguage", json!({"language": code}));
                 }
             });
             if let Some(lang) = i18n::current().filter(|l| l.draft) {

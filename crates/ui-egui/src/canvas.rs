@@ -21,6 +21,8 @@ mod outline;
 mod overlays;
 mod render;
 mod rulers;
+mod spelling;
+pub(crate) use spelling::SpellMenu;
 
 #[cfg(test)]
 use builder::clean_poly;

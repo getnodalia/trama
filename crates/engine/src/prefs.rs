@@ -22,6 +22,22 @@ fn read_ui_scale<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<
     Ok(Value::deserialize(d)?.as_f64().and_then(clamp_ui_scale).unwrap_or(1.0))
 }
 
+/// Reads the saved dictionary: only strings that are words, no more than the dictionary holds, so
+/// a settings file edited by hand never costs the other preferences.
+fn read_spell_words<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<Vec<String>, D::Error> {
+    let v = Value::deserialize(d)?;
+    let mut words: Vec<String> = Vec::new();
+    for w in v.as_array().map(Vec::as_slice).unwrap_or(&[]) {
+        if let Some(w) = w.as_str().and_then(crate::spell::clean_word)
+            && !words.contains(&w)
+            && words.len() < crate::spell::MAX_WORDS
+        {
+            words.push(w);
+        }
+    }
+    Ok(words)
+}
+
 /// App-wide preferences that commands read (nudge amounts, behaviours).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -55,6 +71,16 @@ pub struct Prefs {
     /// Reduce motion: the interface's own animations are off (the system's setting turns them off
     /// too). Prototype transitions still play.
     pub reduce_motion: bool,
+    /// Misspelled words are underlined while a text layer is edited, with suggestions in the
+    /// context menu.
+    pub spell_check: bool,
+    /// The language words are spelled in: a language code ("en", "es", "pt-BR"), or "auto" for the
+    /// interface language.
+    pub spell_language: String,
+    /// Words added to the dictionary ("Add to dictionary"), at most
+    /// [`spell::MAX_WORDS`](crate::spell::MAX_WORDS).
+    #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "read_spell_words")]
+    pub spell_words: Vec<String>,
     /// How large the whole interface is drawn, relative to the system's display scale: 1.0 is the
     /// system's own size, 1.25 a quarter larger (kept between [`UI_SCALE_MIN`] and
     /// [`UI_SCALE_MAX`]). The canvas zoom is separate.
@@ -146,6 +172,9 @@ impl Default for Prefs {
             language: "system".into(),
             user_name: cmd::comment::DEFAULT_AUTHOR.into(),
             reduce_motion: false,
+            spell_check: true,
+            spell_language: "auto".into(),
+            spell_words: Vec::new(),
             ui_scale: 1.0,
             auto_save: false,
             start_on_home: false,

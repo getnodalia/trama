@@ -451,6 +451,30 @@ pub fn specs() -> Vec<CommandSpec> {
         ),
         spec!("pref.reduceMotion", "Reduce motion", "{on?}", false, |s, p| pref(s, p, |x| &mut x.reduce_motion)),
         spec!(
+            "pref.spellCheck",
+            "Check spelling while typing",
+            "{on?}  misspelled words in the text being edited are underlined, with suggestions in the context menu → {on}",
+            false,
+            |s, p| pref(s, p, |x| &mut x.spell_check)
+        ),
+        spec!(
+            "pref.spellLanguage",
+            "Spelling language",
+            "{language? (a code such as \"en\", \"es\" or \"pt-BR\"; \"auto\": the interface language; omit: just read it)} → {language, proofed (a dictionary for it is available here)}",
+            false,
+            |s, p| {
+                if let Some(l) = crate::params::string(p, "language") {
+                    let l = l.trim();
+                    if l.is_empty() || l.chars().count() > 35 || !l.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+                        return Err(bad("pref.spellLanguage", "`language` must be a language code such as \"es\" or \"pt-BR\", or \"auto\""));
+                    }
+                    s.prefs.spell_language = if l.eq_ignore_ascii_case("auto") { "auto".into() } else { l.into() };
+                }
+                let tag = crate::spell::language_tag(&s.prefs.spell_language, Some(&s.prefs.language)).to_string();
+                Ok(json!({"language": s.prefs.spell_language, "proofed": crate::spell::is_proofed(&tag)}))
+            }
+        ),
+        spec!(
             "pref.uiScale",
             "Interface size",
             "{scale? (a size from 0.75 to 3 relative to the system's display scale: 1 is the system's own size, so 1.25 is 125 %, not 125; outside the range it stops at the nearest end; \"auto\" is 1; omit: just read it)} → {scale}: how large the whole interface is drawn; the canvas zoom is separate",

@@ -22,6 +22,7 @@ trama-svg = { workspace = true }
 trama-pdf = { workspace = true }
 trama-vectordrawable = { workspace = true }
 nodalia-docpath = { workspace = true }
+nodalia-proof = { workspace = true }
 trama-plugin = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

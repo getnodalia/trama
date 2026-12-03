@@ -42,6 +42,12 @@ egui's default fonts (compiled into the `egui`/`epaint` crates) keep their own l
 |---|---|---|---|---|
 | `epaint_default_fonts::EGUI_ICONS`, `epaint_default_fonts::EMOJI_ICON` (dependency font inputs) | John Slegers | [egui 6d518fc7](https://github.com/storytold/egui/tree/6d518fc799681571963842f95b55a6b68431b15a/crates/epaint_default_fonts/fonts), [emoji-icon-font](https://github.com/jslegers/emoji-icon-font) | MIT (Copyright (c) 2014 John Slegers; full upstream text in `NOTICE`) | egui-icons.ttf is the five-glyph subset, included by default_fonts independently of monochrome_emoji_fonts; emoji-icon-font.ttf is the full monochrome fallback. Dependency assets unmodified here; no font file copied into this repository. |
 
+## Spelling
+
+| Data | Author | Source | Licence | Use |
+|---|---|---|---|---|
+| English word list and the other languages' dictionaries read by `nodalia-proof` (`crates/engine/src/spell.rs`) | As recorded in [getnodalia/foundation's `ATTRIBUTION.md`](https://github.com/getnodalia/foundation/blob/main/ATTRIBUTION.md) for `crates/proof/data/` (Moby word list, public domain; SCOWL when the build embeds it) and nodalia-i18n's `language-data/` | `nodalia-proof`, pinned by commit in `Cargo.toml` | Per Foundation's attribution (public domain for the Moby list); Hunspell dictionaries stay on the person's computer and are not shipped | The red underline, the suggestions and the dictionary of added words; no word list is copied into this repository |
+
 ## Arabic interface catalog
 
 | Path | Contributor | Source | Licence | Review |

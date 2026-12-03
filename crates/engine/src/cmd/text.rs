@@ -11,6 +11,30 @@ use super::{CommandSpec, ok};
 use crate::params::{boolean, get, id, num, req_id, req_num, req_string, req_targets, string, targets};
 use crate::{Result, Session, bad, spec, textedit};
 
+/// The text layer a spelling command reads (`id`, else the one being edited, else the one selected)
+/// and its characters.
+fn spelled_text(s: &Session, p: &Value) -> Result<(NodeId, String)> {
+    let ds = s.ds()?;
+    let id = match id(p, "id") {
+        Some(i) => i,
+        None => match (&ds.text_edit, ds.selection.as_slice()) {
+            (Some(te), _) => te.id,
+            (None, [one]) => *one,
+            _ => return Err(bad("text.spell.check", "name the text layer with `id`")),
+        },
+    };
+    let text = ds.doc.node(id).and_then(|n| n.kind.text()).map(|t| t.characters.clone());
+    text.map(|t| (id, t)).ok_or_else(|| bad("text.spell.check", format!("{id} is not a text layer")))
+}
+
+/// The language a spelling command checks in: `language` when given, else the preferences'.
+fn spell_tag(s: &Session, p: &Value) -> String {
+    match string(p, "language").filter(|l| !l.trim().is_empty()) {
+        Some(l) => l,
+        None => crate::spell::language_tag(&s.prefs.spell_language, Some(&s.prefs.language)).to_string(),
+    }
+}
+
 fn finite(v: f64) -> f64 {
     if v.is_finite() { v } else { 0.0 }
 }
@@ -690,6 +714,78 @@ pub fn specs() -> Vec<CommandSpec> {
                 }),
                 None => Value::Null,
             })
+        }),
+        spec!(
+            "text.spell.check",
+            "Check spelling",
+            "{id? (default: the layer being edited, else the selected text layer), language? (a code such as \"es\"; default: the Spelling language preference, else the interface language, else English)} → {id, language, checked (false: that language has no dictionary here), misspellings: [{start, end (chars), word, suggestions}]}; reads only",
+            false,
+            |s, p| {
+                let (id, text) = spelled_text(s, p)?;
+                let tag = spell_tag(s, p);
+                let checked = crate::spell::is_proofed(&tag);
+                crate::spell::sync_words(&s.prefs.spell_words);
+                let marks: Vec<Value> = crate::spell::misspellings(&text, &tag)
+                    .into_iter()
+                    .map(|m| {
+                        let suggestions = crate::spell::suggestions(&m.word, &tag);
+                        json!({"start": m.start, "end": m.end, "word": m.word, "suggestions": suggestions})
+                    })
+                    .collect();
+                Ok(json!({"id": id, "language": tag, "checked": checked, "misspellings": marks}))
+            }
+        ),
+        spec!(
+            "text.spell.replace",
+            "Correct word",
+            "{start, end (chars of the text being edited), word}  while editing: replaces that stretch with `word` (one undo step); the caret ends after it",
+            true,
+            |s, p| {
+                let start = req_num("text.spell.replace", p, "start")?;
+                let end = req_num("text.spell.replace", p, "end")?;
+                let word = req_string("text.spell.replace", p, "word")?;
+                let Some(te) = s.ds()?.text_edit.clone() else { return Err(bad("text.spell.replace", "no text is being edited")) };
+                let len = s.doc()?.node(te.id).and_then(|n| n.kind.text()).map_or(0, |t| t.char_count());
+                if !(start.is_finite() && end.is_finite() && start >= 0.0 && start < end && end <= len as f64) {
+                    return Err(bad("text.spell.replace", format!("`start` and `end` must be chars of the text, 0 to {len}, start before end")));
+                }
+                if word.chars().count() > crate::spell::MAX_CHARS {
+                    return Err(bad("text.spell.replace", "`word` is too long"));
+                }
+                textedit::set_caret(s, start as usize, false)?;
+                textedit::set_caret(s, end as usize, true)?;
+                textedit::insert(s, &word)?;
+                ok()
+            }
+        ),
+        spec!(
+            "text.spell.addWord",
+            "Add to dictionary",
+            "{word}  the word is correct from now on in every language and file; kept in the preferences (at most 2000 words) → {added (false: already there)}",
+            false,
+            |s, p| {
+                let word = req_string("text.spell.addWord", p, "word")?;
+                let Some(w) = crate::spell::clean_word(&word) else {
+                    return Err(bad("text.spell.addWord", "`word` must be one word of letters, up to 64 chars"));
+                };
+                if s.prefs.spell_words.contains(&w) {
+                    return Ok(json!({"added": false}));
+                }
+                if s.prefs.spell_words.len() >= crate::spell::MAX_WORDS {
+                    return Err(bad("text.spell.addWord", format!("the dictionary holds at most {} words", crate::spell::MAX_WORDS)));
+                }
+                s.prefs.spell_words.push(w);
+                crate::spell::sync_words(&s.prefs.spell_words);
+                Ok(json!({"added": true}))
+            }
+        ),
+        spec!("text.spell.ignore", "Ignore spelling", "{word}  nothing flags that word until the app closes", false, |_, p| {
+            let word = req_string("text.spell.ignore", p, "word")?;
+            let Some(w) = crate::spell::clean_word(&word) else {
+                return Err(bad("text.spell.ignore", "`word` must be one word of letters, up to 64 chars"));
+            };
+            crate::spell::ignore(&w);
+            ok()
         }),
         spec!("text.edit.end", "Stop editing text", "{}", false, |s, _| {
             textedit::end(s)?;

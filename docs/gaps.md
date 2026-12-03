@@ -24,7 +24,7 @@ No alpha blockers: the alpha gate in [`roadmap.md`](roadmap.md#alpha-gate) passe
 | 8 | Platform QA: Linux and the browser left (Windows pass done 2026-10-11) | Stability/platforms | 10–20 | [hardware-parity](hardware-parity.md) |
 | 9 | Figma Draw: pen pressure on macOS/Linux tablets (multi-edit, brushes, pressure, text on a path and pattern fills landed) | Feature | 1–3 | [target-app-parity](target-app-parity.md) |
 | 10 | Team libraries: no team-wide lists or accounts; analytics count insertions for components only | Feature | 4–8 | [components-parity](components-parity.md) |
-| 11 | Spell check | Feature | 4–8 | [target-app-parity](target-app-parity.md) |
+| 11 | Spell check: dictionary packs for the other languages and the SCOWL data in release builds | Feature | 2–4 | [target-app-parity](target-app-parity.md) |
 | 12 | Video fills; HEIC images | File format | 5–10 | [file-format-parity](file-format-parity.md) |
 | 13 | Vector tail: none left (boolean hit testing on the result landed 2026-10-11) | Feature | — | [target-app-parity](target-app-parity.md) |
 | 14 | Variables: extended collections checked on real libraries (the tail landed 2026-10-12) | Feature | 0–1 | [components-parity](components-parity.md) |
@@ -391,10 +391,17 @@ No alpha blockers: the alpha gate in [`roadmap.md`](roadmap.md#alpha-gate) passe
 - **Estimate:** 4–8 h, the accounts part after gap 2.
 
 ### 11. Spell check
-- **Missing:** spelling underline and suggestions while editing text.
-- **Evidence:** no spell-check code in the repo.
-- **Estimate:** 4–8 h with a permissively licensed dictionary and checker (provenance per
-  `ATTRIBUTION.md`).
+- **Landed (2026-12-03):** a red squiggle under each misspelled word of the text being edited,
+  suggestions plus Add to dictionary and Ignore at the top of the canvas context menu, the added
+  words kept in the preferences (`spell_words`, at most 2000), a Preferences switch and a spelling
+  language (the interface's by default). The checker is Foundation's `nodalia-proof`
+  (`crates/engine/src/spell.rs`); commands `text.spell.check`, `text.spell.replace`,
+  `text.spell.addWord`, `text.spell.ignore`, `pref.spellCheck` and `pref.spellLanguage` (see
+  [`mcp.md`](mcp.md)).
+- **Missing:** English checks against the built-in word list unless the build embeds the SCOWL data
+  (`NODALIA_I18N_DIR`, a CI change of its own); other languages need a Hunspell dictionary installed
+  on the computer and show no marks without one; no grammar checks; marks only while a text is edited.
+- **Estimate:** 2–4 h, the release-build data and dictionary packs.
 
 ### 12. Video fills; HEIC images
 - **Landed (2026-10-11):** animated GIF fills (the file kept as is, the first frame on the canvas
