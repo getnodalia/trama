@@ -3008,6 +3008,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "nodalia-proof"
+version = "0.1.0"
+source = "git+https://github.com/getnodalia/foundation?rev=cc4a0d8d7e54ccbc4de8858d813129011336eaad#cc4a0d8d7e54ccbc4de8858d813129011336eaad"
+dependencies = [
+ "log",
+ "miniz_oxide 0.9.1",
+ "toml",
+ "unicode-normalization",
+]
+
+[[package]]
 name = "nodalia-quit"
 version = "0.1.0"
 source = "git+https://github.com/getnodalia/foundation?rev=982fb243742abf00b428f49831962bbf2e08eb87#982fb243742abf00b428f49831962bbf2e08eb87"
@@ -5151,7 +5162,7 @@ dependencies = [
 
 [[package]]
 name = "trama"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "arboard",
  "eframe",
@@ -5183,7 +5194,7 @@ dependencies = [
 
 [[package]]
 name = "trama-cli"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "clap",
  "clap_complete",
@@ -5201,7 +5212,7 @@ dependencies = [
 
 [[package]]
 name = "trama-collab"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -5219,7 +5230,7 @@ dependencies = [
 
 [[package]]
 name = "trama-collab-net"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
  "getrandom 0.4.3",
@@ -5242,7 +5253,7 @@ dependencies = [
 
 [[package]]
 name = "trama-color"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "kurbo",
  "serde",
@@ -5251,7 +5262,7 @@ dependencies = [
 
 [[package]]
 name = "trama-doc"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "imbl",
  "serde",
@@ -5264,7 +5275,7 @@ dependencies = [
 
 [[package]]
 name = "trama-engine"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
  "deunicode",
@@ -5273,6 +5284,7 @@ dependencies = [
  "nodalia-docpath",
  "nodalia-font-catalog",
  "nodalia-font-store",
+ "nodalia-proof",
  "regex",
  "same-file",
  "serde",
@@ -5298,7 +5310,7 @@ dependencies = [
 
 [[package]]
 name = "trama-format"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "flate2",
  "image",
@@ -5320,7 +5332,7 @@ dependencies = [
 
 [[package]]
 name = "trama-geom"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "kurbo",
  "serde",
@@ -5328,7 +5340,7 @@ dependencies = [
 
 [[package]]
 name = "trama-layout"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "trama-doc",
  "trama-geom",
@@ -5336,7 +5348,7 @@ dependencies = [
 
 [[package]]
 name = "trama-mcp"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
  "image",
@@ -5352,7 +5364,7 @@ dependencies = [
 
 [[package]]
 name = "trama-pathops"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "linesweeper",
  "trama-doc",
@@ -5361,7 +5373,7 @@ dependencies = [
 
 [[package]]
 name = "trama-pdf"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "flate2",
  "krilla",
@@ -5378,7 +5390,7 @@ dependencies = [
 
 [[package]]
 name = "trama-plugin"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -5391,7 +5403,7 @@ dependencies = [
 
 [[package]]
 name = "trama-render"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "crc32fast",
  "image",
@@ -5410,7 +5422,7 @@ dependencies = [
 
 [[package]]
 name = "trama-server"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "chrono",
  "crc32fast",
@@ -5435,7 +5447,7 @@ dependencies = [
 
 [[package]]
 name = "trama-svg"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
  "flate2",
@@ -5452,7 +5464,7 @@ dependencies = [
 
 [[package]]
 name = "trama-text"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "core-text",
  "harfrust 0.13.3",
@@ -5470,7 +5482,7 @@ dependencies = [
 
 [[package]]
 name = "trama-ui-egui"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -5501,7 +5513,7 @@ dependencies = [
 
 [[package]]
 name = "trama-vectordrawable"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "nodalia-vectordrawable",
  "roxmltree 0.21.2",
@@ -5516,7 +5528,7 @@ dependencies = [
 
 [[package]]
 name = "trama-web"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
  "eframe",
@@ -5639,6 +5651,15 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+
+[[package]]
+name = "unicode-normalization"
+version = "0.1.26"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "75cd3fb03d5288b3ba9a1ee103ac7e9cbb59f0b03d64f8ddfcc04dd42758a85d"
+dependencies = [
+ "tinyvec",
+]
 
 [[package]]
 name = "unicode-properties"
@@ -6811,7 +6832,7 @@ checksum = "9440ea3e5aeabb0ac63af70daf835274065238cdd0cec83418f417eae38bacee"
 
 [[package]]
 name = "xtask"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "serde_json",
  "trama-engine",

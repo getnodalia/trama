@@ -294,6 +294,7 @@ fn text_edit_overlay(app: &FigApp, painter: &egui::Painter, t: &Tokens, doc: &Do
             painter.line_segment([text.at(app, r.x0, y), text.at(app, x1, y)], stroke(t.text, 1.0));
         }
     }
+    super::spelling::underline(app, painter, t, edoc, &text, te);
     let caret = preedit.map(|p| p.cursor).unwrap_or(te.caret);
     let blink = (painter.ctx().input(|i| i.time) * 2.0) as i64 % 2 == 0;
     if blink || a != b {

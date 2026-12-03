@@ -2,3 +2,6 @@
 # (a copy of a Windows checkout must still run packaging/server/install.sh).
 *.sh text eol=lf
 packaging/server/* text eol=lf
+
+# Vendored dictionaries and licence texts are kept byte for byte as published.
+crates/engine/assets/language-packs/** -whitespace -text

@@ -1,0 +1,47 @@
+locale = "es"
+name = "Español (España)"
+licence = "MPL-2.0 AND MIT"
+class = "Embeddable"
+version = "20467b63558f04fe075e83aaea501bd10f7fa684"
+upstream = "https://github.com/LibreOffice/dictionaries/tree/4f1df64b2e8e14751aa7c2205d170ca016071315/es"
+licence_texts = ["MIT.txt", "MPL-2.0.txt"]
+
+[[source]]
+file = "spelling.aff"
+url = "https://raw.githubusercontent.com/LibreOffice/dictionaries/4f1df64b2e8e14751aa7c2205d170ca016071315/es/es_ES.aff"
+commit = "4f1df64b2e8e14751aa7c2205d170ca016071315"
+sha256 = "e73a9bf8e1383f4986a5dc9e2fbed49371c0c61f511c626d15586bd433c1cad9"
+licence = "MPL-2.0"
+class = "Embeddable"
+
+[[source]]
+file = "spelling.dic"
+url = "https://raw.githubusercontent.com/LibreOffice/dictionaries/4f1df64b2e8e14751aa7c2205d170ca016071315/es/es_ES.dic"
+commit = "4f1df64b2e8e14751aa7c2205d170ca016071315"
+sha256 = "6975dddec3d5d2c676069537bc67b4b5f786c65c5d4cf6703a82acf779ac9ec1"
+licence = "MPL-2.0"
+class = "Embeddable"
+
+[[source]]
+file = "hyphenation.pat"
+url = "https://raw.githubusercontent.com/hyphenation/tex-hyphen/5684c0f51c0b81133db2efbe60a408b4155a3ff5/hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-es.tex"
+commit = "5684c0f51c0b81133db2efbe60a408b4155a3ff5"
+sha256 = "6a2e5f39a991a23d1cd8a23dbd0f6fe96a9f07561a6695f4f3320f47030e236c"
+licence = "MIT"
+class = "Embeddable"
+
+[[source]]
+file = "LICENCES/LICENSE.md"
+url = "https://raw.githubusercontent.com/LibreOffice/dictionaries/4f1df64b2e8e14751aa7c2205d170ca016071315/es/LICENSE.md"
+commit = "4f1df64b2e8e14751aa7c2205d170ca016071315"
+sha256 = "2b70fd5cb8d3b34cc6ae322c969557a2270b99017594addb2531ef5ffd9e1b17"
+licence = "MPL-2.0"
+class = "Embeddable"
+
+[[source]]
+file = "LICENCES/README_hunspell_es.txt"
+url = "https://raw.githubusercontent.com/LibreOffice/dictionaries/4f1df64b2e8e14751aa7c2205d170ca016071315/es/README_hunspell_es.txt"
+commit = "4f1df64b2e8e14751aa7c2205d170ca016071315"
+sha256 = "0b5c39a863ecb61f5c5631ec1cd977667ef9bda6da6f90e80e9fc0edcbfadd97"
+licence = "MPL-2.0"
+class = "Embeddable"

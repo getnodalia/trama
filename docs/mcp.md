@@ -730,6 +730,14 @@ on; `key` resolves keys the way the canvas does. Commands behind keys:
   nested layers), Escape or a click drops it.
 - `pref.reduceMotion {on?}`: reduced motion (the interface's own animations off; the system's
   accessibility setting turns it on too). Prototype transitions still play.
+- `pref.spellCheck {on?}`: the red squiggle under misspelled words while a text is edited.
+- `pref.spellLanguage {language?}`: the language words are spelled in (`auto`, the default, follows the
+  interface); answers `{language, proofed}`, where `proofed` says a dictionary exists for it here.
+- `text.spell.check {id?, language?}`: the misspelled words of a text layer (the edited one when `id`
+  is left out) as `{start, end, word, suggestions}` in chars; nothing for a language without a
+  dictionary or past 20,000 chars. `text.spell.replace {start, end, word}` replaces one of them (one
+  undo step with the rest of the edit), `text.spell.addWord {word}` keeps a word in the dictionary
+  (the preferences) and `text.spell.ignore {word}` hides it until the app closes.
 - `pref.uiScale {scale?}`: how large the whole interface is drawn, relative to the system's display
   scale: 1 (the default) is the system's own size on every screen, 1.25 means 125 %, not 125; from
   0.75 to 3 (outside the range it stops at the nearest end; `"auto"` is 1). Omit `scale` to read it.

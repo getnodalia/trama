@@ -487,6 +487,9 @@ pub fn popups(app: &mut FigApp, ctx: &egui::Context) {
         let mut close = false;
         let area = egui::Area::new(ctx_menu_id()).fixed_pos(pos).order(egui::Order::Foreground).constrain(true).show(ctx, |ui| {
             menu_frame(ui, &t, At { root: ctx_menu_id(), path: String::new() }, |ui| {
+                if spelling_menu(app, ui, pos, &t) {
+                    close = true;
+                }
                 if select_layer_menu(app, ui, pos, &t) {
                     close = true;
                 }
@@ -665,3 +668,33 @@ pub fn popups(app: &mut FigApp, ctx: &egui::Context) {
 
 /// The context menu's Copy as submenu: its key in the tree, and the marker row in the entries.
 const COPY_AS: &str = "Copy as";
+
+/// The top of the context menu over a misspelled word of the text being edited: what to write
+/// instead, then Add to dictionary and Ignore. Returns whether one was picked.
+fn spelling_menu(app: &mut FigApp, ui: &mut Ui, pos: egui::Pos2, t: &Tokens) -> bool {
+    let Some((at, word)) = app.ui.context_spell.clone() else { return false };
+    if at != pos || app.session.ds().map_or(true, |ds| ds.text_edit.is_none()) {
+        return false;
+    }
+    let mut picked = false;
+    if word.suggestions.is_empty() {
+        item(ui, tr("No spelling suggestions"), "", false, false, t);
+    }
+    for s in &word.suggestions {
+        if item(ui, s, "", true, false, t) {
+            app.run("text.spell.replace", json!({"start": word.start, "end": word.end, "word": s}));
+            picked = true;
+        }
+    }
+    separator(ui);
+    if item(ui, &i18n::command("text.spell.addWord", "Add to dictionary"), "", true, false, t) {
+        app.run("text.spell.addWord", json!({"word": word.word}));
+        picked = true;
+    }
+    if item(ui, &i18n::command("text.spell.ignore", "Ignore spelling"), "", true, false, t) {
+        app.run("text.spell.ignore", json!({"word": word.word}));
+        picked = true;
+    }
+    separator(ui);
+    picked
+}

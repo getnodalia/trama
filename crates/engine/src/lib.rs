@@ -26,6 +26,7 @@ pub mod measure;
 pub mod proto_run;
 mod selection;
 mod sharing;
+pub mod spell;
 pub use assets::components;
 pub use assets::library;
 pub use assets::library_server;
@@ -571,6 +572,8 @@ mod shortcut_parity_tests;
 mod sketch_import_tests;
 #[cfg(test)]
 mod slot_tests;
+#[cfg(test)]
+mod spell_tests;
 #[cfg(test)]
 mod stored_ids_tests;
 #[cfg(test)]
