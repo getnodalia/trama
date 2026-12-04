@@ -2,6 +2,8 @@
 
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod empty_text_box_undo;
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod file_associations;
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::disallowed_methods)]
 mod library_style_acceptance;
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
