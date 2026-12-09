@@ -90,7 +90,8 @@ const LATIN_AMERICA: &[&str] =
 
 /// The [`LANGS`] index for one tag: the exact tag ("pt-BR"), else its base language ("es" for
 /// "es_ES.UTF-8"), else a regional catalog of that language ("pt-BR" for "pt-PT"); Latin American
-/// Spanish ("es-MX") reads es-419. A Chinese tag reads Traditional (zh-Hant) for `Hant`, `TW`, `HK`
+/// Spanish ("es-MX") reads es-419; "no", "nn", "iw" and "in" read nb, he and id; every Serbian tag
+/// ("sr-Latn-RS" too) reads the one Cyrillic catalog. A Chinese tag reads Traditional (zh-Hant) for `Hant`, `TW`, `HK`
 /// or `MO` and Simplified (zh-Hans) otherwise; an explicit `Hans` always reads Simplified. A
 /// language the UI can't draw (CJK on the web without CJK faces built in) doesn't count.
 fn resolve_one(want: &str) -> Option<usize> {
@@ -106,8 +107,21 @@ fn resolve_one(want: &str) -> Option<usize> {
     }
     let find = |t: &str| LANGS.iter().position(|l| l.code.eq_ignore_ascii_case(t));
     let alias = (base.eq_ignore_ascii_case("es") && has(LATIN_AMERICA)).then(|| find("es-419")).flatten();
+    // Language codes that moved: Norwegian ("no", "nn") reads Bokmål, and the old Java/ISO codes
+    // "iw" (Hebrew) and "in" (Indonesian) that Android and some Linux locales still report.
+    let legacy = match base.to_ascii_lowercase().as_str() {
+        "no" | "nn" => Some("nb"),
+        "iw" => Some("he"),
+        "in" => Some("id"),
+        _ => None,
+    };
     let regional = || LANGS.iter().position(|l| !base.is_empty() && l.code.split('-').next().is_some_and(|b| b.eq_ignore_ascii_case(base)));
-    alias.or_else(|| find(&tag)).or_else(|| find(base)).or_else(regional).filter(|i| LANGS.get(*i).is_some_and(|l| crate::cjk::can_show(l.code)))
+    alias
+        .or_else(|| find(&tag))
+        .or_else(|| find(base))
+        .or_else(|| legacy.and_then(find))
+        .or_else(regional)
+        .filter(|i| LANGS.get(*i).is_some_and(|l| crate::cjk::can_show(l.code)))
 }
 
 /// Look `key` up in one of the sorted catalog tables.
@@ -193,13 +207,20 @@ fn plural(code: &str, n: usize) -> Plural {
         "cs" if (2..=4).contains(&n) => Plural::Few,
         "cs" => Plural::Other,
         "pl" if n == 1 => Plural::One,
-        "ru" if n % 10 == 1 && n % 100 != 11 => Plural::One,
-        "ru" | "pl" if (2..=4).contains(&(n % 10)) && !(12..=14).contains(&(n % 100)) => Plural::Few,
-        "ru" | "pl" => Plural::Many,
-        "bs" if n % 10 == 1 && n % 100 != 11 => Plural::One,
-        "bs" if (2..=4).contains(&(n % 10)) && !(12..=14).contains(&(n % 100)) => Plural::Few,
-        "bs" => Plural::Other,
-        "ja" | "ko" | "th" | "zh-Hans" | "zh-Hant" | "vi" => Plural::Other,
+        "ru" | "uk" if n % 10 == 1 && n % 100 != 11 => Plural::One,
+        "ru" | "uk" | "pl" if (2..=4).contains(&(n % 10)) && !(12..=14).contains(&(n % 100)) => Plural::Few,
+        "ru" | "uk" | "pl" => Plural::Many,
+        "bs" | "sr" if n % 10 == 1 && n % 100 != 11 => Plural::One,
+        "bs" | "sr" if (2..=4).contains(&(n % 10)) && !(12..=14).contains(&(n % 100)) => Plural::Few,
+        "bs" | "sr" => Plural::Other,
+        // Hebrew's CLDR "two" is the catalog's `few` ("לפני יומיים": two days ago).
+        "he" if n == 1 => Plural::One,
+        "he" if n == 2 => Plural::Few,
+        "he" => Plural::Other,
+        "ro" if n == 1 => Plural::One,
+        "ro" if n == 0 || (2..=19).contains(&(n % 100)) => Plural::Few,
+        "ro" => Plural::Other,
+        "ja" | "ko" | "th" | "zh-Hans" | "zh-Hant" | "vi" | "id" => Plural::Other,
         "fr" | "pt-BR" if n <= 1 => Plural::One,
         _ if n == 1 => Plural::One,
         _ => Plural::Other,
@@ -207,11 +228,15 @@ fn plural(code: &str, n: usize) -> Plural {
 }
 
 // CLDR's million-count "many" in French, Spanish and Portuguese still reads their existing
-// "other" wording. Czech supplies separate few forms; Russian and Polish supply few/many forms;
-// Bosnian takes Russian's one and few and reads "other" for the rest (CLDR has no "many" there).
+// "other" wording. Czech supplies separate few forms; Russian, Ukrainian and Polish supply few/many
+// forms (a Ukrainian catalog may give `many` in `other`); Bosnian and Serbian take Russian's one and
+// few and read "other" for the rest (CLDR has no "many" there). Romanian: one for 1, few for 0 and
+// for 2–19 modulo 100, other for the rest. Hebrew: one for 1, and CLDR's "two" (2) is written as
+// `few` in its catalog. Arabic gives only `other` (count-neutral wording): the loader's `Forms` has
+// no zero/two fields.
 
 /// Whether count `n` takes the "one" form: 0 and 1 in French and Brazilian Portuguese, never in
-/// Japanese, Korean, Thai, Chinese and Vietnamese (no plural forms: always "other"), 1 elsewhere (CLDR's integer rules).
+/// Japanese, Korean, Thai, Chinese, Indonesian and Vietnamese (no plural forms: always "other"), 1 elsewhere (CLDR's integer rules).
 #[cfg(test)]
 fn plural_one(lang: usize, n: usize) -> bool {
     plural(LANGS.get(lang).map_or("en", |l| l.code), n) == Plural::One

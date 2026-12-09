@@ -116,7 +116,7 @@ native speakers' reviews of the nine language drafts need people.
 
 Percentages measured 2026-10-17 over 2,272 entries (strings added since a draft show English). Also shipped: Russian (`ru`, 99%, reviewed by VanTan), Swedish (`sv`, 99.6%, command labels since 2026-10-17; native review welcome), Turkish (`tr`, 99%), Czech (`cs`, 99%, draft) and Bosnian (`bs`, 100% on 2026-10-30, draft). Figma ships English, Japanese, Korean, French, German, Spanish and Portuguese
 (Brazil); Trama has the localization layer, English and Spanish (Spain and Latin America),
-French, German, Brazilian Portuguese, Japanese, Korean, Simplified and Traditional Chinese, Indonesian, Vietnamese and Arabic drafts (Preferences ▸
+French, German, Brazilian Portuguese, Japanese, Korean, Simplified and Traditional Chinese, Indonesian, Vietnamese and Arabic drafts, and since 0.7.0 the full set of 29 languages every Nodalia app offers (Bulgarian, Danish, Hebrew, Hungarian, Norwegian, Romanian, Serbian and Ukrainian among them) (Preferences ▸
 Language; Traditional Chinese reads zh-TW, zh-HK, zh-MO and zh-Hant, while an explicit Hans stays
 Simplified; CJK UI text uses an installed CJK font, loaded only when needed; adding a language:
 [`docs/translating.md`](docs/translating.md)). Document text in any script (bidi, Arabic shaping,
@@ -365,6 +365,7 @@ Ranked; detail and milestones in [`docs/roadmap.md`](docs/roadmap.md).
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-09 | minor | Languages (0.7.0): the interface comes in the 29 languages every Nodalia app offers. New draft catalogs for Bulgarian (`bg`), Danish (`da`), Hebrew (`he`, right to left like Arabic), Hungarian (`hu`), Norwegian Bokmål (`nb`), Romanian (`ro`), Serbian (`sr`, Cyrillic) and Ukrainian (`uk`), and every older catalog completed to 2,007 UI strings, 659 command labels and 34 menu wordings. Plural rules for Romanian (one/few/other), Ukrainian and Serbian; `no`/`nn`, `iw` and `in` read `nb`, `he` and `id`; the web picker offers Hebrew only with an embedded Noto Sans Hebrew. Tests keep all 29 present and complete, in their script, and their plural forms reachable. |
 | 2026-12-03 | minor | M4, gap 11: spell check. A red squiggle under each misspelled word of the text being edited, suggestions, Add to dictionary and Ignore at the top of the canvas context menu, a words list in the preferences, a Preferences switch and a spelling language; `text.spell.*` and `pref.spell*` commands. Checker: Foundation's `nodalia-proof` (English always; Spanish and French from dictionaries that ship in the app; other languages through an installed Hunspell dictionary). Numbers unchanged. Tests: `spell_tests`. |
 | 2026-11-17 | minor | M6: Android Vector Drawable XML serialization uses the shared writer; application projection and colour policy remain local. Byte-parity tests cover full documents and generated deep wrappers; no new format capability or incumbent certification. |
 | 2026-11-15 | patch | CLI usage and operation failures escape terminal controls in paths and error text, using the same printable-text rule as info and script diagnostics; exit codes and ordinary quotes and paths stay unchanged. |

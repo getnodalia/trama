@@ -345,7 +345,9 @@ fn catalogs_have_known_keys_and_matching_placeholders() {
             for (i, form) in forms(t).iter().enumerate() {
                 let got = placeholders(form);
                 // A "one" form may spell the count out ("una capa").
-                let ok = if matches!(t, Text::Plural(Forms { one: Some(_), .. })) && i == 0 { got.is_subset(&want) } else { got == want };
+                // Hebrew's `few` is its dual ("two"): "לפני יומיים" is "two days ago", with no count.
+                let dual = lang.code == "he" && i == 1 && matches!(t, Text::Plural(Forms { few: Some(_), .. }));
+                let ok = if (matches!(t, Text::Plural(Forms { one: Some(_), .. })) && i == 0) || dual { got.is_subset(&want) } else { got == want };
                 assert!(ok, "{}: {k:?} has placeholders {got:?}, English has {want:?}", lang.code);
             }
             assert_eq!(matches!(t, Text::Plural(_)), matches!(src, Text::Plural(_)), "{}: {k:?} plural or not as in English", lang.code);
@@ -426,7 +428,8 @@ fn system_languages_pick_the_first_one_with_a_catalog() {
     // catalog (Dutch gained one; `hi` keeps exercising the no-catalog path).
     assert_eq!(code("system", Some("hi-IN,de-DE,en-US")), "de");
     assert_eq!(code("system", Some("hi-IN, en-US,fr-FR")), "en");
-    assert_eq!(code("system", Some("hi,da")), "en");
+    assert_eq!(code("system", Some("hi,el")), "en");
+    assert_eq!(code("system", Some("hi,da")), "da");
     assert_eq!(code("system", Some("hi,sv")), "sv");
     assert_eq!(code("fr", Some("de-DE")), "fr", "a chosen language beats the system's");
 }
@@ -687,6 +690,174 @@ fn the_key_scanner_reads_rust_literals() {
           E"); tr(label);"#;
     assert_eq!(literals(src, LOOKUPS), vec!["A \"b\"", "C {n}", "DE"]);
     assert_eq!(literals(r#"self.warn("a note"); s.warn(format!("{n}")); forewarn("no")"#, &["warn("]), vec!["a note"]);
+}
+
+/// The 29 interface languages every Nodalia app offers, by catalog code.
+const SUITE_LANGUAGES: [&str; 29] = [
+    "ar", "bg", "bs", "cs", "da", "de", "es", "fi", "fr", "he", "hu", "id", "it", "ja", "ka", "ko", "nb", "nl", "pl", "pt-BR", "ro", "ru", "sr",
+    "sv", "tr", "uk", "vi", "zh-Hans", "zh-Hant",
+];
+
+#[test]
+fn the_suite_languages_all_have_a_catalog_that_system_locales_pick() {
+    let code = |pref: &str, system: Option<&str>| LANGS[resolve(pref, system)].code;
+    for lang in SUITE_LANGUAGES {
+        let i = LANGS.iter().position(|l| l.code == lang).unwrap_or_else(|| panic!("no catalog for {lang}"));
+        assert!(!LANGS[i].name.is_empty(), "{lang} has no native name");
+        assert_eq!(resolve(lang, None), i, "{lang}");
+        assert_eq!(code("system", Some(lang)), lang);
+        // Every catalog translates the whole UI, the command labels and the menu wordings.
+        assert!(LANGS[i].ui.len() >= 2000 && LANGS[i].commands.len() >= 650 && LANGS[i].menu.len() >= 30, "{lang} is incomplete");
+    }
+    for (tag, want) in [
+        ("bg_BG.UTF-8", "bg"),
+        ("da-DK", "da"),
+        ("hu_HU", "hu"),
+        ("ro-MD", "ro"),
+        ("uk_UA.UTF-8", "uk"),
+        ("he-IL", "he"),
+        ("nb-NO", "nb"),
+        ("nb_NO.UTF-8", "nb"),
+        // Norwegian's other codes read Bokmål.
+        ("no", "nb"),
+        ("no-NO", "nb"),
+        ("nn", "nb"),
+        ("nn_NO.UTF-8", "nb"),
+        // The old codes for Hebrew and Indonesian.
+        ("iw", "he"),
+        ("iw-IL", "he"),
+        ("in", "id"),
+        ("in_ID", "id"),
+        // Every Serbian tag reads the Cyrillic catalog.
+        ("sr", "sr"),
+        ("sr-RS", "sr"),
+        ("sr-Cyrl-RS", "sr"),
+        ("sr-Latn-RS", "sr"),
+        ("sr_RS@latin", "sr"),
+    ] {
+        assert_eq!(code("system", Some(tag)), want, "{tag}");
+        assert_eq!(code(tag, None), want, "{tag}");
+    }
+    assert_eq!(code("system", Some("hi,nn,en")), "nb");
+}
+
+#[test]
+fn every_catalog_is_in_its_script() {
+    let cyrillic = |c: char| matches!(u32::from(c), 0x0400..=0x04FF);
+    for (lang, in_script) in
+        [("bg", cyrillic as fn(char) -> bool), ("sr", cyrillic), ("uk", cyrillic), ("he", |c| matches!(u32::from(c), 0x0590..=0x05FF))]
+    {
+        let l = &LANGS[LANGS.iter().position(|l| l.code == lang).unwrap()];
+        // A sentence of words (not a key name or a name) with no letter of the script is left in English.
+        let letters = |s: &str, f: fn(&char) -> bool| {
+            let mut plain = String::new();
+            let mut depth = 0;
+            for c in s.chars() {
+                match c {
+                    '{' => depth += 1,
+                    '}' => depth = (depth - 1).max(0),
+                    c if depth == 0 => plain.push(c),
+                    _ => {}
+                }
+            }
+            plain.chars().filter(f).count()
+        };
+        let stray: Vec<_> =
+            l.ui.iter()
+                .filter(|(k, _)| k.split_whitespace().count() >= 2 && letters(k, char::is_ascii_alphabetic) >= 8)
+                .filter_map(|(k, t)| match t {
+                    Text::Plain(s) if !s.chars().any(in_script) && letters(s, |c| c.is_alphabetic()) >= 8 => Some((*k, *s)),
+                    _ => None,
+                })
+                .filter(|(k, _)| {
+                    !["Android Vector Drawable", "Tab / Shift+Tab", "Enter / Shift+Enter", "WebSocket URL"].contains(k) && !k.starts_with("SHA-256")
+                })
+                .collect();
+        assert!(stray.is_empty(), "{lang}: {stray:?}");
+    }
+    // Serbian is written in Cyrillic: no Latin-only letter survives in a translation.
+    let sr = &LANGS[LANGS.iter().position(|l| l.code == "sr").unwrap()];
+    for (k, t) in sr.ui.iter().chain(sr.commands).chain(sr.menu) {
+        for s in forms(t) {
+            assert!(!s.chars().any(|c| "šđčćžŠĐČĆŽ".contains(c)), "{k}: {s}");
+        }
+    }
+}
+
+#[test]
+fn romanian_integer_plurals() {
+    assert_eq!(plural("ro", 1), Plural::One);
+    for n in [0, 2, 3, 10, 12, 19, 102, 119, 202, 1_000_012] {
+        assert_eq!(plural("ro", n), Plural::Few, "{n}");
+    }
+    for n in [20, 21, 99, 100, 101, 120, 121, 1_000_000, 1_000_020] {
+        assert_eq!(plural("ro", n), Plural::Other, "{n}");
+    }
+    let ro = LANGS.iter().position(|l| l.code == "ro").unwrap();
+    let layers = [1, 3, 19, 20, 100].map(|n| fill(counted(ro, "{n} layers", n), &[("n", &n)]));
+    assert_eq!(layers, ["1 strat", "3 straturi", "19 straturi", "20 de straturi", "100 de straturi"]);
+}
+
+#[test]
+fn ukrainian_and_serbian_integer_plurals() {
+    for code in ["uk", "sr"] {
+        for n in [1, 21, 31, 101, 1_001] {
+            assert_eq!(plural(code, n), Plural::One, "{code}: {n}");
+        }
+        for n in [2, 3, 4, 22, 23, 24, 102, 104, 1_002] {
+            assert_eq!(plural(code, n), Plural::Few, "{code}: {n}");
+        }
+    }
+    // Ukrainian's "many" and Serbian's "other" both read the catalog's `other` text.
+    for n in [0, 5, 11, 12, 14, 20, 25, 100, 111, 112] {
+        assert_eq!(plural("uk", n), Plural::Many, "uk: {n}");
+        assert_eq!(plural("sr", n), Plural::Other, "sr: {n}");
+    }
+    let (uk, sr) = (LANGS.iter().position(|l| l.code == "uk").unwrap(), LANGS.iter().position(|l| l.code == "sr").unwrap());
+    let layers = |lang| [1, 2, 5, 11, 21, 22, 25].map(|n| fill(counted(lang, "{n} layers", n), &[("n", &n)]));
+    assert_eq!(layers(uk), ["1 шар", "2 шари", "5 шарів", "11 шарів", "21 шар", "22 шари", "25 шарів"]);
+    assert_eq!(layers(sr), ["1 слој", "2 слоја", "5 слојева", "11 слојева", "21 слој", "22 слоја", "25 слојева"]);
+}
+
+#[test]
+fn hebrew_reads_its_dual_as_few() {
+    let he = LANGS.iter().position(|l| l.code == "he").unwrap();
+    assert_eq!(plural("he", 1), Plural::One);
+    assert_eq!(plural("he", 2), Plural::Few);
+    for n in [0, 3, 10, 12, 20, 22, 100, 102] {
+        assert_eq!(plural("he", n), Plural::Other, "{n}");
+    }
+    assert_eq!(counted(he, "{n} days ago", 1), "לפני יום");
+    assert_eq!(counted(he, "{n} days ago", 2), "לפני יומיים");
+    assert_eq!(counted(he, "{n} days ago", 3), "לפני {n} ימים");
+}
+
+#[test]
+fn bulgarian_danish_hungarian_and_norwegian_read_one_for_one_only() {
+    for code in ["bg", "da", "hu", "nb"] {
+        assert_eq!(plural(code, 1), Plural::One, "{code}");
+        for n in [0, 2, 3, 5, 11, 21, 100] {
+            assert_eq!(plural(code, n), Plural::Other, "{code}: {n}");
+        }
+    }
+    assert_eq!(plural("id", 1), Plural::Other, "Indonesian has no plural forms");
+}
+
+/// A form a catalog gives for a category its language's rule never selects is dead text: it has to
+/// say the same as `other`, or the translator meant a count the loader can't pick (zero, two).
+#[test]
+fn a_plural_form_the_rule_never_picks_reads_as_other() {
+    for lang in LANGS {
+        let reachable: BTreeSet<_> = (0..1200).map(|n| format!("{:?}", plural(lang.code, n))).collect();
+        for (key, text) in lang.ui {
+            let Text::Plural(Forms { one, few, many, other }) = text else { continue };
+            for (name, form) in [("One", one), ("Few", few), ("Many", many)] {
+                if let Some(form) = form {
+                    assert!(reachable.contains(name) || form == other, "{}: {key}: `{form}` is never picked for {name}", lang.code);
+                }
+            }
+        }
+    }
 }
 
 #[test]

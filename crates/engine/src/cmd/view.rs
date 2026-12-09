@@ -553,7 +553,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "pref.language",
             "Interface language",
-            "{language: system|en|bs|cs|ru|es|es-419|fr|de|pt-BR|ja|ka|ko|vi|zh-Hans|zh-Hant|…; else English}",
+            "{language: system|en|ar|bg|bs|cs|da|de|es|es-419|fi|fr|he|hu|id|it|ja|ka|ko|nb|nl|pl|pt-BR|ro|ru|sr|sv|tr|uk|vi|zh-Hans|zh-Hant|…; else English}",
             false,
             |s, p| {
                 let lang = req_string("pref.language", p, "language")?;

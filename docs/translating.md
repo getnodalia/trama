@@ -27,6 +27,26 @@ reviewed by a native speaker, and Swedish (`sv`) translates every UI string, com
 Tamil (`ta`, தமிழ்) was machine-drafted and reviewed by a native speaker, and stays a draft until a
 maintainer changes its status.
 
+## The 29 interface languages
+
+Every Nodalia app offers the same 29 interface languages, and Trama has a catalog for each:
+Arabic (`ar`), Bulgarian (`bg`), Bosnian (`bs`), Czech (`cs`), Danish (`da`), German (`de`),
+Spanish (`es`), Finnish (`fi`), French (`fr`), Hebrew (`he`), Hungarian (`hu`), Indonesian (`id`),
+Italian (`it`), Japanese (`ja`), Georgian (`ka`), Korean (`ko`), Norwegian Bokmål (`nb`), Dutch
+(`nl`), Polish (`pl`), Brazilian Portuguese (`pt-BR`), Romanian (`ro`), Russian (`ru`), Serbian
+(`sr`, Cyrillic script), Swedish (`sv`), Turkish (`tr`), Ukrainian (`uk`), Vietnamese (`vi`),
+Simplified Chinese (`zh-Hans`) and Traditional Chinese (`zh-Hant`). English (`en`) is the source.
+Bengali (`bn`), Tamil (`ta`), Thai (`th`) and the Latin American Spanish overlay (`es-419`) stay.
+A test keeps all 29 present and complete.
+
+Bulgarian, Danish, Hebrew, Hungarian, Norwegian, Romanian, Serbian and Ukrainian were added
+together with the entries the older catalogs lacked, written from the English source by AI
+assistance, and are drafts waiting for native speakers' review. The system language maps the
+legacy codes `no` and `nn` to Norwegian Bokmål (`nb`), `iw` to Hebrew and `in` to Indonesian, and
+every Serbian tag (`sr`, `sr-RS`, `sr-Latn-RS`) reads the one Cyrillic catalog. Hebrew and Arabic
+mirror the window (`writes_right_to_left`); their text is stored in logical order and the bidi
+pass in `bidi.rs` and egui's shaper do the rest, so never pre-reverse a string.
+
 ## The catalogs
 
 - **`en.toml`** lists every key. A key is the English text as the code writes it, so the code stays
@@ -102,7 +122,7 @@ Chinese UI puts its Chinese face first so Han takes Simplified Chinese shapes. G
 nodalia-fonts' Noto Sans Georgian, one of the built-in faces in `theme::install_fonts`, or else in an
 installed font on the desktop. Web builds keep it only when the nodalia-fonts they're built with has
 it (`crates/text/build.rs`); the commit releases pin doesn't yet (`docs/releasing.md`), so the web
-picker leaves Georgian out. A new CJK or other non-Latin language also needs its script in
+picker leaves Georgian out. Hebrew is drawn by nodalia-fonts' Noto Sans Hebrew, one of the built-in faces, or by an installed font on the desktop (`bidi::SCRIPT_FAMILIES`); the web picker leaves Hebrew out unless the build embeds it (`TRAMA_EMBED_SCRIPTS=Hebr`). A new CJK or other non-Latin language also needs its script in
 `cjk::language`, or a built-in nodalia-fonts face.
 
 ## Arabic draft
@@ -173,6 +193,15 @@ checks of long labels in the right panel.
    Bosnian uses `one` for 1, 21, 31… except 11, `few` for 2–4, 22–24… except 12–14, and `other`
    for the rest, including 0 (e.g. `{n} sloj`, `{n} sloja`, `{n} slojeva`); since `one` covers 21,
    keep `{n}` in every form.
+   Serbian (`sr`) follows Bosnian's rule. Ukrainian follows Russian's (`one` for 1, 21…, `few` for
+   2–4, 22–24…) but its catalog writes the `many` text as `other`, which a missing `many` reads.
+   Romanian uses `one` for 1, `few` for 0 and for the numbers ending in 02–19 (2–19, 102–119…) and
+   `other` for the rest (20, 21, 100, 101…), which reads "{n} de straturi". Bulgarian, Danish,
+   Hungarian and Norwegian use `one` for 1 and `other` for the rest. Hebrew uses `one` for 1 and,
+   for CLDR's dual "two" (2), `few` ("לפני יומיים", two days ago, without `{n}`), else `other`. Arabic gives only
+   `other` with count-neutral wording (the loader's `Forms` has no `zero` or `two`), and
+   Indonesian gives only `other`. A test fails when a catalog gives a form its language's rule
+   never picks and that form differs from `other`.
 4. A string added later shows English in every language until someone translates it; a missing
    translation never fails a check or a build. `cargo xtask i18n-report` lists what each language
    lacks (UI strings, command labels, menu wordings), and `cargo xtask ci` prints the same list.
