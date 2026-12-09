@@ -131,6 +131,11 @@ fn shows(code: &str, web: bool) -> bool {
         // Arabic; keep the catalog out until an embedded Arabic fallback is supplied.
         return trama_text::face_with_char('ع', &["Noto Sans Arabic"]).is_some();
     }
+    if code.split('-').next() == Some("he") {
+        // Hebrew has no face of its own on the web: only nodalia-fonts' Noto Sans Hebrew
+        // (`TRAMA_EMBED_SCRIPTS=Hebr`) draws it. Desktop finds a system face (`bidi::SCRIPT_FAMILIES`).
+        return trama_text::face_with_char('א', &["Noto Sans Hebrew"]).is_some();
+    }
     if code.split('-').next() == Some("ta") {
         // Desktop draws Tamil with a system face (#2018); the web has none until nodalia-fonts
         // carries Noto Sans Tamil.
@@ -213,7 +218,11 @@ mod tests {
         assert!(!traditional("zh-Hans") && !traditional("zh-CN") && !traditional("zh-Hans-TW") && !traditional("zh") && !traditional("ja"));
         assert_eq!(language("bn"), BENGALI);
         assert_eq!(language("fr"), 0);
-        assert!(["en", "es", "es-419", "fr", "de", "pt-BR", "tr", "id", "vi", "bs"].iter().all(|c| can_show(c)));
+        assert!(
+            ["en", "es", "es-419", "fr", "de", "pt-BR", "tr", "id", "vi", "bs", "bg", "da", "hu", "nb", "ro", "sr", "uk", "he", "ar"]
+                .iter()
+                .all(|c| can_show(c))
+        );
     }
 
     #[test]
@@ -231,6 +240,22 @@ mod tests {
         let face = trama_text::face_with_char('ع', &["Noto Sans Arabic"]).is_some();
         assert_eq!(shows("ar", true), face);
         assert_eq!(shows("ar-SA", true), face);
+    }
+
+    #[test]
+    fn the_web_offers_hebrew_only_with_its_face() {
+        assert!(shows("he", false), "desktop always lists Hebrew");
+        let face = trama_text::face_with_char('א', &["Noto Sans Hebrew"]).is_some();
+        assert_eq!(shows("he", true), face);
+        assert_eq!(shows("he-IL", true), face);
+    }
+
+    /// The Latin- and Cyrillic-script languages need no face of their own on the web.
+    #[test]
+    fn the_web_offers_latin_and_cyrillic_languages_with_the_built_in_fonts() {
+        for code in ["bg", "bs", "cs", "da", "fi", "hu", "nb", "nl", "pl", "ro", "ru", "sr", "sv", "uk"] {
+            assert!(shows(code, true) && shows(code, false), "{code}");
+        }
     }
 
     #[test]
