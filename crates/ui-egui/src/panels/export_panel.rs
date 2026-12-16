@@ -379,10 +379,7 @@ pub(crate) fn wide_button(ui: &mut Ui, label: &str) -> bool {
     row(ui, 40.0, |ui| {
         let w = ui.available_width();
         let (r, resp) = ui.allocate_exact_size(vec2(w, FIELD_H), Sense::click());
-        if resp.hovered() {
-            ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
-        }
-        ui.painter().rect_stroke(r, CornerRadius::same(5), Stroke::new(1.0, t.border_strong), StrokeKind::Inside);
+        ui.painter().rect_filled(r, CornerRadius::same(5), if resp.hovered() { t.hover } else { t.field });
         // One line inside the button: a long layer name ends with an ellipsis and shows in full on
         // hover (#1650).
         let shown = widgets::elide(ui, &label.replace(['\r', '\n'], " "), w - 16.0);
