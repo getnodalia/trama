@@ -149,3 +149,7 @@ README) releases it: `release-auto.yml` tags the merge through Foundation's `rel
 the packages with `release-linux.yml`, `release-macos.yml` (unsigned DMG on a standard macOS runner)
 and `release-windows.yml`, and publishes the release. `main` carries a `-dev` version between
 releases. Nobody pushes a tag by hand.
+
+## Parity and superiority directive
+
+This repository follows Foundation's [parity and superiority directive](https://github.com/getnodalia/foundation/blob/main/standards/parity-directive.md): a pull request that implements, fixes or validates a feature updates the matching rows of this repository's parity matrix in the same PR ([schema](https://github.com/getnodalia/foundation/blob/main/standards/parity-matrix-schema.md)). The matrix in this repository is the source of truth.
