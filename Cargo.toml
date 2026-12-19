@@ -187,20 +187,20 @@ panic = "abort"
 
 # Keep the complete egui family and native event bridge on reviewed fork commits.
 [patch.crates-io]
-ecolor = { git = "https://github.com/getnodalia/foundation", rev = "64cb31c03120d9f6fcabd7415b039995e0607713" }
-emath = { git = "https://github.com/getnodalia/foundation", rev = "64cb31c03120d9f6fcabd7415b039995e0607713" }
-epaint = { git = "https://github.com/getnodalia/foundation", rev = "64cb31c03120d9f6fcabd7415b039995e0607713" }
-epaint_default_fonts = { git = "https://github.com/getnodalia/foundation", rev = "64cb31c03120d9f6fcabd7415b039995e0607713" }
-egui = { git = "https://github.com/getnodalia/foundation", rev = "64cb31c03120d9f6fcabd7415b039995e0607713" }
-egui-winit = { git = "https://github.com/getnodalia/foundation", rev = "64cb31c03120d9f6fcabd7415b039995e0607713" }
-egui-wgpu = { git = "https://github.com/getnodalia/foundation", rev = "64cb31c03120d9f6fcabd7415b039995e0607713" }
-egui_glow = { git = "https://github.com/getnodalia/foundation", rev = "64cb31c03120d9f6fcabd7415b039995e0607713" }
-egui_extras = { git = "https://github.com/getnodalia/foundation", rev = "64cb31c03120d9f6fcabd7415b039995e0607713" }
-egui_kittest = { git = "https://github.com/getnodalia/foundation", rev = "64cb31c03120d9f6fcabd7415b039995e0607713" }
-egui_system_font_provider = { git = "https://github.com/getnodalia/foundation", rev = "64cb31c03120d9f6fcabd7415b039995e0607713" }
-eframe = { git = "https://github.com/getnodalia/foundation", rev = "64cb31c03120d9f6fcabd7415b039995e0607713" }
-egui_demo_lib = { git = "https://github.com/getnodalia/foundation", rev = "64cb31c03120d9f6fcabd7415b039995e0607713" }
-egui_inspection = { git = "https://github.com/getnodalia/foundation", rev = "64cb31c03120d9f6fcabd7415b039995e0607713" }
+ecolor = { git = "https://github.com/getnodalia/nodalia-ui", rev = "566c1607ea2dde758e285a22ac386dd08c40cade" }
+emath = { git = "https://github.com/getnodalia/nodalia-ui", rev = "566c1607ea2dde758e285a22ac386dd08c40cade" }
+epaint = { git = "https://github.com/getnodalia/nodalia-ui", rev = "566c1607ea2dde758e285a22ac386dd08c40cade" }
+epaint_default_fonts = { git = "https://github.com/getnodalia/nodalia-ui", rev = "566c1607ea2dde758e285a22ac386dd08c40cade" }
+egui = { git = "https://github.com/getnodalia/nodalia-ui", rev = "566c1607ea2dde758e285a22ac386dd08c40cade" }
+egui-winit = { git = "https://github.com/getnodalia/nodalia-ui", rev = "566c1607ea2dde758e285a22ac386dd08c40cade" }
+egui-wgpu = { git = "https://github.com/getnodalia/nodalia-ui", rev = "566c1607ea2dde758e285a22ac386dd08c40cade" }
+egui_glow = { git = "https://github.com/getnodalia/nodalia-ui", rev = "566c1607ea2dde758e285a22ac386dd08c40cade" }
+egui_extras = { git = "https://github.com/getnodalia/nodalia-ui", rev = "566c1607ea2dde758e285a22ac386dd08c40cade" }
+egui_kittest = { git = "https://github.com/getnodalia/nodalia-ui", rev = "566c1607ea2dde758e285a22ac386dd08c40cade" }
+egui_system_font_provider = { git = "https://github.com/getnodalia/nodalia-ui", rev = "566c1607ea2dde758e285a22ac386dd08c40cade" }
+eframe = { git = "https://github.com/getnodalia/nodalia-ui", rev = "566c1607ea2dde758e285a22ac386dd08c40cade" }
+egui_demo_lib = { git = "https://github.com/getnodalia/nodalia-ui", rev = "566c1607ea2dde758e285a22ac386dd08c40cade" }
+egui_inspection = { git = "https://github.com/getnodalia/nodalia-ui", rev = "566c1607ea2dde758e285a22ac386dd08c40cade" }
 winit = { git = "https://github.com/getnodalia/foundation", rev = "a517b3846ee8457d84ee4975110bfda6797c44dc" }
 
 # nodalia-libs' vendored krilla 0.8.2: decoded PNGs are capped at 1 GiB and reserved fallibly, and a
