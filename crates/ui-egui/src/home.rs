@@ -224,22 +224,34 @@ fn sidebar(app: &mut FigApp, ui: &mut Ui, t: &Tokens, left: Rect) {
         }
     });
     y += widgets::FIELD_H + 12.0;
-    for (section, icon, label) in Section::ALL {
-        let r = Rect::from_min_size(pos2(left.min.x + 8.0, y), vec2(SIDEBAR - 16.0, 32.0));
-        let resp = ui.interact(r, ui.scope_id().with(("home_section", label)), Sense::click());
+    let look = t.creator();
+    for (section, _, label) in Section::ALL {
+        let r = Rect::from_min_size(pos2(left.min.x + 8.0, y), vec2(SIDEBAR - 16.0, nodalia_theme::creator::layout::HOME_ROW));
         let current = app.ui.home_view.file_query.trim().is_empty() && app.ui.home_view.section == section;
+        // The suite's Home row (the selected one is the dark pill), a tab for screen readers.
+        let resp = ui
+            .scope_builder(egui::UiBuilder::new().max_rect(r), |ui| {
+                nodalia_theme::creator::home_row(
+                    ui,
+                    &look,
+                    match section {
+                        Section::Recents => "home",
+                        Section::Online => "globe",
+                        Section::Templates => "layers",
+                    },
+                    tr(label),
+                    current,
+                )
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+            })
+            .inner;
         a11y::tab(&resp, tr(label), current);
-        if current || resp.hovered() {
-            ui.painter().rect_filled(r, CornerRadius::same(ROW_RADIUS), if current { t.selected_row } else { t.hover });
-        }
         focus_ring(ui, t, r, &resp, ROW_RADIUS);
-        icons::paint(ui.painter(), Rect::from_min_size(pos2(r.min.x + 10.0, r.center().y - 8.0), vec2(16.0, 16.0)), icon, t.icon);
-        ui.painter().text(pos2(r.min.x + 36.0, r.center().y), Align2::LEFT_CENTER, tr(label), regular(12.0), t.text);
         if resp.clicked() {
             app.ui.home_view.section = section;
             app.ui.home_view.file_query.clear();
         }
-        y += 34.0;
+        y += nodalia_theme::creator::layout::HOME_ROW + 4.0;
     }
     // Preferences is in NDL's main menu (the hamburger), not in the sidebar.
 }
