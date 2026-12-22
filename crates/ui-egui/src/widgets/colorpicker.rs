@@ -2,6 +2,7 @@
 //! hex and RGB fields, gradient stops, image and pattern fills and document colours.
 
 use egui::{Align2, Color32, CornerRadius, Id, Mesh, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use nodalia_theme::slider::Capsule;
 use serde_json::json;
 use trama_color::{
     BlendMode, Color, ColorStop, Gradient, GradientKind, Hsb, ImageFilters, ImagePaint, ImageScaleMode, Paint, PaintKind, PatternAlign, PatternPaint,
@@ -500,22 +501,8 @@ fn sv_square(ui: &mut Ui, rect: Rect, hsb: &mut Hsb) -> (bool, bool) {
 /// Draw the hue gradient and knob, updating `hsb.h` clamped below 360; returns
 /// `(changed, done)`.
 fn hue_slider(ui: &mut Ui, rect: Rect, hsb: &mut Hsb) -> (bool, bool) {
-    let n = 12;
-    let mut m = Mesh::default();
-    for i in 0..=n {
-        let t = i as f32 / n as f32;
-        let x = rect.min.x + t * rect.width();
-        let c = hue_color(ui.ctx(), t * 360.0);
-        m.colored_vertex(pos2(x, rect.min.y), c);
-        m.colored_vertex(pos2(x, rect.max.y), c);
-        if i > 0 {
-            let k = (i * 2) as u32;
-            m.add_triangle(k - 2, k - 1, k);
-            m.add_triangle(k - 1, k, k + 1);
-        }
-    }
-    ui.painter().add(m);
-    slider_knob(ui, rect, hsb.h / 360.0, Id::unique("cp_hue"))
+    let colors: Vec<Color32> = (0..=12).map(|i| hue_color(ui.ctx(), i as f32 * 30.0)).collect();
+    slider_knob(ui, rect, hsb.h / 360.0, Id::unique("cp_hue"), &colors)
         .map(|(t, done)| {
             hsb.h = (t * 360.0).clamp(0.0, 359.9);
             (true, done)
@@ -523,15 +510,22 @@ fn hue_slider(ui: &mut Ui, rect: Rect, hsb: &mut Hsb) -> (bool, bool) {
         .unwrap_or((false, false))
 }
 
-fn slider_knob(ui: &mut Ui, rect: Rect, t: f32, id: Id) -> Option<(f32, bool)> {
+/// The height of the hue and alpha capsules.
+const CAPSULE: f32 = 14.0;
+
+/// The line of the thumb's centre inside `rect`: the capsule's round ends stay within it.
+fn travel(rect: Rect) -> Rect {
+    rect.shrink2(vec2(Capsule::overhang(CAPSULE), 0.0))
+}
+
+fn slider_knob(ui: &mut Ui, rect: Rect, t: f32, id: Id, colors: &[Color32]) -> Option<(f32, bool)> {
     let resp = ui.interact(rect.expand(4.0), id, Sense::click_and_drag());
-    let x = rect.min.x + t.clamp(0.0, 1.0) * rect.width();
-    ui.painter().circle_stroke(pos2(x, rect.center().y), rect.height() / 2.0 + 1.0, Stroke::new(2.0, Color32::WHITE));
-    ui.painter().circle_stroke(pos2(x, rect.center().y), rect.height() / 2.0 + 2.0, Stroke::new(1.0, Color32::from_black_alpha(80)));
+    let travel = travel(rect);
+    Capsule::new(travel, t.clamp(0.0, 1.0)).height(CAPSULE).gradient(colors).paint(ui, &resp);
     if (resp.dragged() || resp.clicked() || resp.drag_started())
         && let Some(p) = resp.interact_pointer_pos()
     {
-        return Some((((p.x - rect.min.x) / rect.width()).clamp(0.0, 1.0), resp.drag_stopped() || resp.clicked()));
+        return Some((((p.x - travel.min.x) / travel.width().max(1.0)).clamp(0.0, 1.0), resp.drag_stopped() || resp.clicked()));
     }
     if resp.drag_stopped() {
         return Some((t, true));
@@ -539,24 +533,15 @@ fn slider_knob(ui: &mut Ui, rect: Rect, t: f32, id: Id) -> Option<(f32, bool)> {
     None
 }
 
-/// Draw the checkerboard and transparent-to-opaque alpha gradient with a knob; returns the
-/// new alpha and done state, or `None` when the slider is not interacting.
+/// Draw the transparent-to-opaque alpha capsule over a checkerboard; returns the new alpha
+/// and done state, or `None` when the slider is not interacting.
 fn alpha_slider(ui: &mut Ui, rect: Rect, color: Color) -> Option<(f32, bool)> {
-    widgets::checker(&ui.painter().with_clip_rect(rect), rect, rect.height() / 2.0);
-    let mut m = Mesh::default();
+    // The checkerboard only runs between the round ends, so it never shows outside the capsule.
+    let travel = travel(rect);
+    let checker = Rect::from_center_size(travel.center(), vec2(travel.width(), CAPSULE));
+    widgets::checker(&ui.painter().with_clip_rect(checker), checker, CAPSULE / 2.0);
     let opaque = doc_c32(ui.ctx(), color.with_alpha(1.0));
-    for (p, c) in [
-        (rect.left_top(), Color32::TRANSPARENT),
-        (rect.right_top(), opaque),
-        (rect.right_bottom(), opaque),
-        (rect.left_bottom(), Color32::TRANSPARENT),
-    ] {
-        m.colored_vertex(p, c);
-    }
-    m.add_triangle(0, 1, 2);
-    m.add_triangle(0, 2, 3);
-    ui.painter().add(m);
-    slider_knob(ui, rect, color.a, Id::unique("cp_alpha"))
+    slider_knob(ui, rect, color.a, Id::unique("cp_alpha"), &[Color32::TRANSPARENT, opaque])
 }
 
 /// The image files the picker offers.
