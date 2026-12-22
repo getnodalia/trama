@@ -609,12 +609,12 @@ pub(crate) fn grid_settings(app: &mut FigApp, ui: &mut Ui) {
             let (mut size, mut contrast) = (g.size, g.contrast);
             ui.label(tr("Size"));
             let (lo, hi) = trama_engine::board_grid::SIZE;
-            if ui.add(egui::Slider::new(&mut size, lo..=hi).max_decimals(2)).changed() {
+            if ui.add(nodalia_theme::slider::Slider::new(&mut size, lo..=hi).max_decimals(2)).changed() {
                 set = Some(json!({"size": size}));
             }
             ui.label(tr("Contrast"));
             let (lo, hi) = trama_engine::board_grid::CONTRAST;
-            if ui.add(egui::Slider::new(&mut contrast, lo..=hi).max_decimals(2)).changed() {
+            if ui.add(nodalia_theme::slider::Slider::new(&mut contrast, lo..=hi).max_decimals(2)).changed() {
                 set = Some(json!({"contrast": contrast}));
             }
         });

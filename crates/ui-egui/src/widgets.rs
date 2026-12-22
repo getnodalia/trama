@@ -8,6 +8,7 @@ pub use crate::field_math::{Rel, Typed, eval, parse, stepped};
 use crate::i18n::{tr, tr_noop};
 use crate::icons::{self, Icon};
 use crate::theme::{Tokens, regular, semibold};
+use nodalia_theme::slider::Capsule;
 pub(crate) mod board_picker;
 pub mod colorpicker;
 pub mod field_math;
@@ -1207,21 +1208,24 @@ pub fn slider(
     let (rect, _) = ui.allocate_exact_size(vec2(width, FIELD_H), Sense::hover());
     let resp = ui.interact(rect, id, Sense::click_and_drag());
     a11y::slider(&resp, name, value, min, max);
-    let track = Rect::from_center_size(rect.center(), vec2(width - 12.0, 4.0));
+    let height = (FIELD_H - 6.0).min(18.0);
+    let track = Rect::from_center_size(rect.center(), vec2(width - 2.0 * Capsule::overhang(height), 4.0));
     let span = (max - min).max(1e-9);
-    let x_of = |v: f64| track.min.x + ((v - min) / span).clamp(0.0, 1.0) as f32 * track.width();
-    let p = ui.painter();
-    p.rect_filled(track, CornerRadius::same(2), t.border);
-    if let Some(m) = mark {
-        let dx = x_of(m);
-        p.line_segment([pos2(dx, track.min.y - 3.0), pos2(dx, track.max.y + 3.0)], Stroke::new(1.0, t.border_strong));
+    let fraction = |v: f64| ((v - min) / span).clamp(0.0, 1.0) as f32;
+    match value {
+        Some(v) => Capsule::new(track, fraction(v)),
+        None => Capsule::mixed(track),
     }
-    if let Some(v) = value {
-        let x = x_of(v);
-        p.rect_filled(Rect::from_min_max(track.min, pos2(x, track.max.y)), CornerRadius::same(2), t.accent);
-        p.circle_filled(pos2(x, track.center().y), 6.0, Color32::WHITE);
-        let ring = if resp.hovered() || resp.dragged() { crate::theme::ACCENT } else { t.border_strong };
-        p.circle_stroke(pos2(x, track.center().y), 6.0, Stroke::new(1.0, ring));
+    .height(height)
+    .paint(ui, &resp);
+    // The default, as a dot; the thumb covers it when the value is there.
+    if let Some(m) = mark {
+        let x = track.min.x + fraction(m) * track.width();
+        let thumb = value.map(|v| track.min.x + fraction(v) * track.width());
+        if thumb.is_none_or(|thumb| (thumb - x).abs() > height / 2.0) {
+            let color = if thumb.is_some_and(|thumb| x < thumb) { Color32::WHITE } else { t.text_tertiary };
+            ui.painter().circle_filled(pos2(x, track.center().y), 1.5, color);
+        }
     }
     if resp.double_clicked() {
         return Some((None, true));

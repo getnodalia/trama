@@ -839,7 +839,7 @@ fn image_controls(app: &mut FigApp, ui: &mut Ui, target: &PickerTarget, paint: &
             let (lr, _) = ui.allocate_exact_size(vec2(72.0, 18.0), Sense::hover());
             ui.painter().text(lr.left_center(), Align2::LEFT_CENTER, tr(label), regular(11.0), t.text);
             let mut v = val;
-            let r = ui.add(egui::Slider::new(&mut v, -1.0..=1.0).show_value(false));
+            let r = ui.add(nodalia_theme::slider::Slider::new(&mut v, -1.0..=1.0).show_value(false));
             if r.changed() {
                 let f = &mut img.filters;
                 match label {
