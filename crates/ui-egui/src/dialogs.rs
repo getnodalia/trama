@@ -242,151 +242,168 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
     if app.ui.preferences {
         let mut open = true;
         ndl_window(tr("Preferences"), ctx).show(ctx, |ui| {
-            ui.set_width(360.0);
+            // Wide enough for the longest row, so the header ends where the rows do.
+            ui.set_width((ctx.content_rect().width() - 60.0).clamp(280.0, 540.0));
             if header(ui, &t, tr("Preferences")) {
                 open = false;
             }
-            let prefs = app.session.prefs.clone();
-            let mut toggles = vec![];
-            for (label, val, cmd) in [
-                (tr("Keep tool selected after use"), prefs.keep_tool, "pref.keepTool"),
-                (tr("Highlight layers on hover"), prefs.highlight_on_hover, "pref.highlightHover"),
-                (tr("Rename duplicated layers"), prefs.rename_duplicates, "pref.renameDuplicates"),
-                (tr("Show dimensions on objects"), prefs.show_dimensions, "pref.showDimensions"),
-                (tr("Use number keys for opacity"), prefs.number_keys_opacity, "pref.numberKeysOpacity"),
-                (tr("Scroll wheel zoom"), prefs.scroll_wheel_zoom, "pref.scrollWheelZoom"),
-                (tr("Invert zoom direction"), prefs.invert_zoom, "pref.invertZoom"),
-                (tr("Reduce motion"), prefs.reduce_motion, "pref.reduceMotion"),
-                (tr("Check spelling while typing"), prefs.spell_check, "pref.spellCheck"),
-            ] {
-                if crate::widgets::checkbox(ui, val, label) {
-                    toggles.push(cmd);
-                }
-            }
-            if app.services.reduce_motion() {
-                crate::widgets::label(ui, tr("Your system asks for reduced motion: animations stay off."), t.text_secondary);
-            }
-            // The browser has no files to save to.
-            if !cfg!(target_arch = "wasm32") && crate::widgets::checkbox(ui, prefs.auto_save, tr("Save files automatically")) {
-                toggles.push("pref.autoSave");
-            }
-            if !cfg!(target_arch = "wasm32") && crate::widgets::checkbox(ui, prefs.start_on_home, tr("Start on the Home screen")) {
-                toggles.push("pref.startOnHome");
-            }
-            if !cfg!(target_arch = "wasm32") && crate::widgets::checkbox(ui, prefs.loading_banner, tr("Show the loading banner")) {
-                toggles.push("pref.loadingBanner");
-            }
-            for c in toggles {
-                app.run(c, json!({}));
-            }
-            // Where the app registers itself as the opener of invite links (Windows).
-            if let Some(on) = app.session.invite_links_on() {
-                if crate::widgets::checkbox(ui, on, tr("Open invite links in Trama")) {
-                    app.run("collab.registerLinks", json!({"on": !on}));
-                }
-                crate::widgets::label(ui, tr("trama:// links from a browser, chat or email open this app and join the session."), t.text_secondary);
-            }
-            ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                ui.label(tr("Your name"));
-                crate::live::name_field(app, ui, egui::Id::unique("pref_user_name"), 160.0);
-            });
-            ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                ui.label(tr("Server for online sharing"));
-                // Where Share ▸ Online keeps files and join codes are asked; no key here
-                // (preferences are saved as text).
-                let name = tr("Server for online sharing");
-                if let Some(url) = crate::widgets::text_field_named(ui, egui::Id::unique("pref_publish_server"), &prefs.publish_server, 220.0, name) {
-                    app.run("pref.publishServer", json!({"url": url}));
-                }
-                let usual = prefs.publish_server == trama_engine::live::DEFAULT_SERVER;
-                if crate::widgets::button(ui, tr("Reset"), false, !usual).on_hover_text(tr("Back to the Trama server")).clicked() {
-                    app.run("pref.publishServer", json!({}));
-                }
-            });
-            if prefs.publish_server.is_empty() {
-                crate::widgets::label(ui, tr("Online sharing is off: files are shared on the local network only."), t.text_secondary);
-            }
-            ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                ui.label(tr("Nudge amount"));
-                let mut small = prefs.nudge_small;
-                let mut big = prefs.nudge_big;
-                let a = ui.add(egui::DragValue::new(&mut small).range(0.1..=100.0));
-                let b = ui.add(egui::DragValue::new(&mut big).range(1.0..=1000.0));
-                if a.changed() || b.changed() {
-                    app.run("pref.nudge", json!({"small": small, "big": big}));
-                }
-            });
-            ui.add_space(8.0);
-            interface_size(app, ui, prefs.ui_scale);
-            ui.add_space(8.0);
-            crate::board_bar::grid_settings(app, ui);
-            ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                ui.label(tr("Theme"));
-                for (l, c) in [(tr_noop("Light"), "view.themeLight"), (tr_noop("Dark"), "view.themeDark"), (tr_noop("System"), "view.themeSystem")] {
-                    if ui.selectable_label(app.session.prefs.theme.eq_ignore_ascii_case(l), tr(l)).clicked() {
-                        app.run(c, json!({}));
+            // Taller than a short window, so it scrolls and the header stays.
+            let room = (ctx.content_rect().height() - 120.0).max(160.0);
+            egui::ScrollArea::vertical().min_scrolled_height(room).max_height(room).show(ui, |ui| {
+                let prefs = app.session.prefs.clone();
+                let mut toggles = vec![];
+                for (label, val, cmd) in [
+                    (tr("Keep tool selected after use"), prefs.keep_tool, "pref.keepTool"),
+                    (tr("Highlight layers on hover"), prefs.highlight_on_hover, "pref.highlightHover"),
+                    (tr("Rename duplicated layers"), prefs.rename_duplicates, "pref.renameDuplicates"),
+                    (tr("Show dimensions on objects"), prefs.show_dimensions, "pref.showDimensions"),
+                    (tr("Use number keys for opacity"), prefs.number_keys_opacity, "pref.numberKeysOpacity"),
+                    (tr("Scroll wheel zoom"), prefs.scroll_wheel_zoom, "pref.scrollWheelZoom"),
+                    (tr("Invert zoom direction"), prefs.invert_zoom, "pref.invertZoom"),
+                    (tr("Reduce motion"), prefs.reduce_motion, "pref.reduceMotion"),
+                    (tr("Check spelling while typing"), prefs.spell_check, "pref.spellCheck"),
+                ] {
+                    if crate::widgets::checkbox(ui, val, label) {
+                        toggles.push(cmd);
                     }
                 }
-            });
-            ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                ui.label(tr("Language"));
-                // Each language by its own name; System follows the OS (the browser on the web).
-                let langs = || {
-                    [("system", tr("System"))]
-                        .into_iter()
-                        .chain(i18n::languages().iter().filter(|l| crate::cjk::can_show(l.code)).map(|l| (l.code, l.name)))
-                };
-                let on = |code: &str| app.session.prefs.language.eq_ignore_ascii_case(code);
-                let selected = langs().find(|(code, _)| on(code)).map_or(tr("System"), |(_, name)| name);
-                let resp = crate::widgets::dropdown(ui, selected, 220.0, None);
-                let mut pick = None;
-                crate::right::menu_popup(&resp).show(|ui| {
-                    for (code, name) in langs() {
-                        if crate::right::menu_check(ui, on(code), name, "") {
-                            pick = Some(code);
-                            ui.close();
+                if app.services.reduce_motion() {
+                    crate::widgets::label(ui, tr("Your system asks for reduced motion: animations stay off."), t.text_secondary);
+                }
+                // The browser has no files to save to.
+                if !cfg!(target_arch = "wasm32") && crate::widgets::checkbox(ui, prefs.auto_save, tr("Save files automatically")) {
+                    toggles.push("pref.autoSave");
+                }
+                if !cfg!(target_arch = "wasm32") && crate::widgets::checkbox(ui, prefs.start_on_home, tr("Start on the Home screen")) {
+                    toggles.push("pref.startOnHome");
+                }
+                if !cfg!(target_arch = "wasm32") && crate::widgets::checkbox(ui, prefs.loading_banner, tr("Show the loading banner")) {
+                    toggles.push("pref.loadingBanner");
+                }
+                for c in toggles {
+                    app.run(c, json!({}));
+                }
+                #[cfg(not(target_arch = "wasm32"))]
+                if prefs.loading_banner {
+                    banner_stay(app, ui, prefs.loading_banner_stay);
+                }
+                // Where the app registers itself as the opener of invite links (Windows).
+                if let Some(on) = app.session.invite_links_on() {
+                    if crate::widgets::checkbox(ui, on, tr("Open invite links in Trama")) {
+                        app.run("collab.registerLinks", json!({"on": !on}));
+                    }
+                    crate::widgets::label(
+                        ui,
+                        tr("trama:// links from a browser, chat or email open this app and join the session."),
+                        t.text_secondary,
+                    );
+                }
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    ui.label(tr("Your name"));
+                    crate::live::name_field(app, ui, egui::Id::unique("pref_user_name"), 160.0);
+                });
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    ui.label(tr("Server for online sharing"));
+                    // Where Share ▸ Online keeps files and join codes are asked; no key here
+                    // (preferences are saved as text).
+                    let name = tr("Server for online sharing");
+                    if let Some(url) =
+                        crate::widgets::text_field_named(ui, egui::Id::unique("pref_publish_server"), &prefs.publish_server, 220.0, name)
+                    {
+                        app.run("pref.publishServer", json!({"url": url}));
+                    }
+                    let usual = prefs.publish_server == trama_engine::live::DEFAULT_SERVER;
+                    if crate::widgets::button(ui, tr("Reset"), false, !usual).on_hover_text(tr("Back to the Trama server")).clicked() {
+                        app.run("pref.publishServer", json!({}));
+                    }
+                });
+                if prefs.publish_server.is_empty() {
+                    crate::widgets::label(ui, tr("Online sharing is off: files are shared on the local network only."), t.text_secondary);
+                }
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    ui.label(tr("Nudge amount"));
+                    let mut small = prefs.nudge_small;
+                    let mut big = prefs.nudge_big;
+                    let a = ui.add(egui::DragValue::new(&mut small).range(0.1..=100.0));
+                    let b = ui.add(egui::DragValue::new(&mut big).range(1.0..=1000.0));
+                    if a.changed() || b.changed() {
+                        app.run("pref.nudge", json!({"small": small, "big": big}));
+                    }
+                });
+                ui.add_space(8.0);
+                interface_size(app, ui, prefs.ui_scale);
+                ui.add_space(8.0);
+                crate::board_bar::grid_settings(app, ui);
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    ui.label(tr("Theme"));
+                    for (l, c) in
+                        [(tr_noop("Light"), "view.themeLight"), (tr_noop("Dark"), "view.themeDark"), (tr_noop("System"), "view.themeSystem")]
+                    {
+                        if ui.selectable_label(app.session.prefs.theme.eq_ignore_ascii_case(l), tr(l)).clicked() {
+                            app.run(c, json!({}));
                         }
                     }
                 });
-                if let Some(code) = pick {
-                    app.run("pref.language", json!({"language": code}));
-                    ui.ctx().request_repaint();
-                }
-            });
-            ui.add_space(4.0);
-            ui.horizontal(|ui| {
-                ui.label(tr("Spelling language"));
-                // The interface's languages that have a dictionary on this computer, each by its own name.
-                let langs = || {
-                    [("auto", tr("Same as the interface"))]
-                        .into_iter()
-                        .chain(i18n::languages().iter().filter(|l| trama_engine::spell::is_proofed(l.code)).map(|l| (l.code, l.name)))
-                };
-                let on = |code: &str| app.session.prefs.spell_language.eq_ignore_ascii_case(code);
-                let selected = langs().find(|(code, _)| on(code)).map_or(tr("Same as the interface"), |(_, name)| name);
-                let resp = crate::widgets::dropdown(ui, selected, 220.0, None);
-                let mut pick = None;
-                crate::right::menu_popup(&resp).show(|ui| {
-                    for (code, name) in langs() {
-                        if crate::right::menu_check(ui, on(code), name, "") {
-                            pick = Some(code);
-                            ui.close();
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    ui.label(tr("Language"));
+                    // Each language by its own name; System follows the OS (the browser on the web).
+                    let langs = || {
+                        [("system", tr("System"))]
+                            .into_iter()
+                            .chain(i18n::languages().iter().filter(|l| crate::cjk::can_show(l.code)).map(|l| (l.code, l.name)))
+                    };
+                    let on = |code: &str| app.session.prefs.language.eq_ignore_ascii_case(code);
+                    let selected = langs().find(|(code, _)| on(code)).map_or(tr("System"), |(_, name)| name);
+                    let resp = crate::widgets::dropdown(ui, selected, 220.0, None);
+                    let mut pick = None;
+                    crate::right::menu_popup(&resp).show(|ui| {
+                        for (code, name) in langs() {
+                            if crate::right::menu_check(ui, on(code), name, "") {
+                                pick = Some(code);
+                                ui.close();
+                            }
                         }
+                    });
+                    if let Some(code) = pick {
+                        app.run("pref.language", json!({"language": code}));
+                        ui.ctx().request_repaint();
                     }
                 });
-                if let Some(code) = pick {
-                    app.run("pref.spellLanguage", json!({"language": code}));
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    ui.label(tr("Spelling language"));
+                    // The interface's languages that have a dictionary on this computer, each by its own name.
+                    let langs = || {
+                        [("auto", tr("Same as the interface"))]
+                            .into_iter()
+                            .chain(i18n::languages().iter().filter(|l| trama_engine::spell::is_proofed(l.code)).map(|l| (l.code, l.name)))
+                    };
+                    let on = |code: &str| app.session.prefs.spell_language.eq_ignore_ascii_case(code);
+                    let selected = langs().find(|(code, _)| on(code)).map_or(tr("Same as the interface"), |(_, name)| name);
+                    let resp = crate::widgets::dropdown(ui, selected, 220.0, None);
+                    let mut pick = None;
+                    crate::right::menu_popup(&resp).show(|ui| {
+                        for (code, name) in langs() {
+                            if crate::right::menu_check(ui, on(code), name, "") {
+                                pick = Some(code);
+                                ui.close();
+                            }
+                        }
+                    });
+                    if let Some(code) = pick {
+                        app.run("pref.spellLanguage", json!({"language": code}));
+                    }
+                });
+                if let Some(lang) = i18n::current().filter(|l| l.draft) {
+                    let note = trf("{language}: draft translation, waiting for a native speaker's review.", &[("language", &lang.name)]);
+                    crate::widgets::label(ui, &note, t.text_secondary);
                 }
             });
-            if let Some(lang) = i18n::current().filter(|l| l.draft) {
-                let note = trf("{language}: draft translation, waiting for a native speaker's review.", &[("language", &lang.name)]);
-                crate::widgets::label(ui, &note, t.text_secondary);
-            }
         });
         if !open {
             app.ui.preferences = false;
@@ -449,6 +466,28 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
     crate::online::dialogs(app, ctx);
     crate::windows::confirm_close(app, ctx);
     crate::windows::confirm_close_tab(app, ctx);
+}
+
+/// How long the loading banner stays at least. Its crate carries the texts in every language.
+#[cfg(not(target_arch = "wasm32"))]
+fn banner_stay(app: &mut FigApp, ui: &mut egui::Ui, stay: u64) {
+    let texts = nodalia_splash::texts(i18n::current().map_or("en", |l| l.code));
+    ui.horizontal(|ui| {
+        ui.label(texts.stay);
+        let resp = crate::widgets::dropdown(ui, &texts.stay_option(stay), 160.0, None);
+        let mut pick = None;
+        crate::right::menu_popup(&resp).show(|ui| {
+            for seconds in nodalia_splash::preference::STAYS {
+                if crate::right::menu_check(ui, stay == seconds, &texts.stay_option(seconds), "") {
+                    pick = Some(seconds);
+                    ui.close();
+                }
+            }
+        });
+        if let Some(seconds) = pick {
+            app.run("pref.loadingBannerStay", json!({"seconds": seconds}));
+        }
+    });
 }
 
 /// Preferences ▸ Interface size: a size relative to the system's display scale (100 % is the
