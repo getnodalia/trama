@@ -1134,7 +1134,76 @@ pub fn drag_ghost(ctx: &egui::Context, at: egui::Pos2, galley: std::sync::Arc<eg
     painter.galley(r.min + vec2(8.0, 4.0), galley, t.text);
 }
 
+/// The window-coloured gap between a panel's cards.
+pub const CARD_GAP: f32 = crate::theme::ISLAND_GAP;
+
+/// Where the cards being laid out end: the layer they are in, and the top of each gap.
+type CardBreaks = (egui::LayerId, Vec<f32>);
+
+fn card_breaks_id() -> Id {
+    Id::unique("panel_card_breaks")
+}
+
+/// A panel drawn as a stack of cards, NDL islands on the window's colour: every [`separator`]
+/// between [`Cards::begin`] and [`Cards::finish`] ends one card and starts the next.
+pub struct Cards {
+    shape: egui::layers::ShapeIdx,
+    top: f32,
+    x: egui::Rangef,
+}
+
+impl Cards {
+    pub fn begin(ui: &mut Ui) -> Cards {
+        let layer = ui.layer_id();
+        ui.data_mut(|d| d.insert_temp::<CardBreaks>(card_breaks_id(), (layer, Vec::new())));
+        Cards { shape: ui.painter().add(egui::Shape::Noop), top: ui.cursor().min.y, x: ui.max_rect().x_range() }
+    }
+
+    /// Paints the cards behind what was laid out since [`Cards::begin`].
+    pub fn finish(self, ui: &mut Ui) {
+        let breaks = ui.data_mut(|d| {
+            let breaks = d.get_temp::<CardBreaks>(card_breaks_id()).map(|b| b.1);
+            d.remove::<CardBreaks>(card_breaks_id());
+            breaks
+        });
+        let breaks = breaks.unwrap_or_default();
+        let t = Tokens::get(ui.ctx());
+        let mut top = self.top;
+        let mut cards = Vec::new();
+        for bottom in breaks.iter().copied().chain([ui.cursor().min.y]) {
+            if bottom - top > 1.0 {
+                let rect = Rect::from_x_y_ranges(self.x, top..=bottom);
+                cards.push(egui::Shape::rect_filled(rect, CornerRadius::same(crate::theme::ISLAND_RADIUS), t.panel));
+            }
+            top = bottom + CARD_GAP;
+        }
+        ui.painter().set(self.shape, egui::Shape::Vec(cards));
+    }
+}
+
+/// Ends the current card at a [`separator`], when this layer is being drawn as cards.
+fn card_break(ui: &mut Ui) -> bool {
+    let layer = ui.layer_id();
+    let Some((cards, breaks)) = ui.data(|d| d.get_temp::<CardBreaks>(card_breaks_id())) else { return false };
+    if cards != layer {
+        return false;
+    }
+    // Nothing since the last gap (a section that drew no rows): one gap, not two.
+    if breaks.last().is_some_and(|b| ui.cursor().min.y <= b + CARD_GAP + 0.5) {
+        return true;
+    }
+    let y = ui.cursor().min.y;
+    ui.add_space(CARD_GAP);
+    let mut breaks = breaks;
+    breaks.push(y);
+    ui.data_mut(|d| d.insert_temp::<CardBreaks>(card_breaks_id(), (layer, breaks)));
+    true
+}
+
 pub fn separator(ui: &mut Ui) {
+    if card_break(ui) {
+        return;
+    }
     let t = Tokens::get(ui.ctx());
     let w = ui.available_width();
     let (rect, _) = ui.allocate_exact_size(vec2(w, 1.0), Sense::hover());
@@ -1481,4 +1550,37 @@ pub fn sublabels(ui: &mut Ui, a: &str, b: Option<&str>) {
 /// Width of one of the two field columns in a panel `w` wide (leaving the icon column).
 pub fn col_width(w: f32) -> f32 {
     ((w - PAD - PAD_RIGHT - GUTTER * 2.0 - 24.0) / 2.0).max(40.0)
+}
+
+#[cfg(test)]
+mod card_tests {
+    use super::*;
+
+    /// Inside a stack of cards a separator is the gap between two cards; anywhere else, such as
+    /// a menu opened over the panel, it stays a 1 pt line.
+    #[test]
+    fn a_separator_is_a_gap_between_cards_and_a_line_elsewhere() {
+        let ctx = egui::Context::default();
+        let mut heights = Vec::new();
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            heights.clear();
+            ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
+            let cards = Cards::begin(ui);
+            ui.add_space(20.0);
+            let height = |ui: &mut Ui| {
+                let top = ui.cursor().min.y;
+                separator(ui);
+                ui.cursor().min.y - top
+            };
+            heights.push(height(ui));
+            egui::Area::new(Id::unique("menu")).show(ui.ctx(), |ui| {
+                ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
+                heights.push(height(ui));
+            });
+            cards.finish(ui);
+            heights.push(height(ui));
+        });
+        out.textures_delta.clear();
+        assert_eq!(heights, [CARD_GAP, 1.0, 1.0]);
+    }
 }

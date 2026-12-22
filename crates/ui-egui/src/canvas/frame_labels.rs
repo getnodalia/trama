@@ -10,7 +10,7 @@ use trama_doc::{Document, NodeId, NodeKind};
 use trama_geom::Point;
 
 use crate::FigApp;
-use crate::canvas::status_badge;
+use crate::canvas::{status_badge, status_label};
 use crate::i18n::tr;
 use crate::theme::{ACCENT, COMPONENT, Tokens, regular, semibold};
 
@@ -93,6 +93,18 @@ fn turn(shape: &mut Shape, rot: Rot2, angle: f32, pivot: Pos2) {
     }
 }
 
+/// The status badge after a frame's name, as a dot when the pill would run past the frame's edge
+/// (`right`) and over its neighbour's name.
+fn badge_within(painter: &Painter, n: &trama_doc::Node, at: Pos2, right: f32) {
+    let Some((label, fill)) = status_label(n) else { return };
+    let width = painter.layout_no_wrap(label.to_string(), semibold(10.0), Color32::WHITE).size().x + 10.0;
+    if at.x + width <= right {
+        status_badge(painter, n, at);
+    } else if at.x + 8.0 <= right + 6.0 {
+        painter.circle_filled(pos2(at.x + 4.0, at.y), 4.0, fill);
+    }
+}
+
 /// Draw the label of `id` (a top-level frame or a section); the area it covers on screen (its
 /// corners) for hit testing.
 pub fn draw(app: &FigApp, painter: &Painter, t: &Tokens, doc: &Document, id: NodeId, selected: bool, hovered: bool) -> Option<[Pos2; 4]> {
@@ -142,7 +154,7 @@ pub fn draw(app: &FigApp, painter: &Painter, t: &Tokens, doc: &Document, id: Nod
         let size = galley.size();
         let end = x + size.x;
         painter.galley(pos2(x, tl.y - 16.0), galley, col);
-        status_badge(painter, n, pos2(end + 6.0, tl.y - 9.0));
+        badge_within(painter, n, pos2(end + 6.0, tl.y - 9.0), tl.x + edge.len);
         Rect::from_min_max(pos2(tl.x, tl.y - 18.0), pos2(end, tl.y - 16.0 + size.y.max(12.0)))
     };
     turn_since(painter, from, tl, edge.angle);

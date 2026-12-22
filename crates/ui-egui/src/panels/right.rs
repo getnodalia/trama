@@ -123,6 +123,7 @@ pub fn right_panel(app: &mut FigApp, ui: &mut Ui) {
     // The panel is an island: the window's colour around it marks its edge.
     app.ui.right_panel_rect = Some(ui.max_rect());
     let w = ui.available_width();
+    let header_card = app.ui.islands.then(|| widgets::Cards::begin(ui));
     // Top bar: people (you and the others in a live session), present, share.
     let (top, _) = ui.allocate_exact_size(vec2(w, 48.0), Sense::hover());
     // As wide as its label needs (longer in some languages).
@@ -164,7 +165,9 @@ pub fn right_panel(app: &mut FigApp, ui: &mut Ui) {
     });
     // Tabs row.
     let (tabs, _) = ui.allocate_exact_size(vec2(w, 40.0), Sense::hover());
-    ui.painter().line_segment([tabs.left_top(), tabs.right_top()], Stroke::new(1.0, t.border));
+    if header_card.is_none() {
+        ui.painter().line_segment([tabs.left_top(), tabs.right_top()], Stroke::new(1.0, t.border));
+    }
     let mut x = tabs.min.x + 8.0;
     for (tab, label) in [(RightTab::Design, tr("Design")), (RightTab::Prototype, tr("Prototype"))] {
         let galley = ui.painter().layout_no_wrap(label.into(), semibold(11.0), t.text);
@@ -234,11 +237,23 @@ pub fn right_panel(app: &mut FigApp, ui: &mut Ui) {
             }
         }
     });
-    ui.painter().line_segment([tabs.left_bottom(), tabs.right_bottom()], Stroke::new(1.0, t.border));
+    match header_card {
+        Some(card) => {
+            card.finish(ui);
+            ui.add_space(widgets::CARD_GAP);
+        }
+        None => {
+            ui.painter().line_segment([tabs.left_bottom(), tabs.right_bottom()], Stroke::new(1.0, t.border));
+        }
+    }
     egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
         ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
+        let cards = app.ui.islands.then(|| widgets::Cards::begin(ui));
         if app.session.tool.tool == trama_engine::ToolId::Comment {
             crate::comments::panel(app, ui);
+            if let Some(cards) = cards {
+                cards.finish(ui);
+            }
             ui.add_space(80.0);
             return;
         }
@@ -248,6 +263,9 @@ pub fn right_panel(app: &mut FigApp, ui: &mut Ui) {
             RightTab::Design => design(app, ui),
             RightTab::Prototype => crate::proto_panel::prototype(app, ui),
             RightTab::Inspect => inspect(app, ui),
+        }
+        if let Some(cards) = cards {
+            cards.finish(ui);
         }
         ui.add_space(80.0);
         a11y::scroll_focus(&mut app.ui.nav, ui);

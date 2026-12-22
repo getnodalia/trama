@@ -125,6 +125,16 @@ pub fn rail(app: &mut FigApp, ui: &mut Ui) {
     }
 }
 
+/// Half the gap between two cards of the left panel: each gives up this much of its own room, so
+/// the panel's rows stay where they are.
+const HALF_GAP: f32 = 4.0;
+
+/// A card of the side panel: an island's fill and corners behind `shape`'s slot.
+fn card(ui: &Ui, shape: egui::layers::ShapeIdx, rect: Rect) {
+    let t = Tokens::get(ui.ctx());
+    ui.painter().set(shape, egui::Shape::rect_filled(rect, CornerRadius::same(crate::theme::ISLAND_RADIUS), t.panel));
+}
+
 /// Draw the left panel: versions when open, otherwise the file/Assets header with in-place
 /// file rename and collapse control, followed by Pages and Layers or the Assets panel.
 pub fn left_panel(app: &mut FigApp, ui: &mut Ui) {
@@ -134,6 +144,8 @@ pub fn left_panel(app: &mut FigApp, ui: &mut Ui) {
     }
     let t = Tokens::get(ui.ctx());
     let full = ui.max_rect();
+    let islands = app.ui.islands;
+    let header_shape = islands.then(|| ui.painter().add(egui::Shape::Noop));
     // Header: file name (or "Assets") + drafts + collapse.
     let (head, _) = ui.allocate_exact_size(vec2(full.width(), 64.0), Sense::hover());
     if app.ui.left_tab == LeftTab::Assets {
@@ -158,13 +170,30 @@ pub fn left_panel(app: &mut FigApp, ui: &mut Ui) {
     if hresp.clicked() {
         app.run("view.minimize", json!({}));
     }
-    ui.painter().line_segment([head.left_bottom(), head.right_bottom()], Stroke::new(1.0, t.border));
+    match header_shape {
+        Some(shape) => card(ui, shape, head.with_max_y(head.max.y - HALF_GAP)),
+        None => {
+            ui.painter().line_segment([head.left_bottom(), head.right_bottom()], Stroke::new(1.0, t.border));
+        }
+    }
     match app.ui.left_tab {
         LeftTab::File => {
             pages(app, ui);
+            let mut rest = ui.available_rect_before_wrap();
+            rest.min.y += HALF_GAP;
+            if islands {
+                let shape = ui.painter().add(egui::Shape::Noop);
+                card(ui, shape, rest);
+            }
             layers(app, ui);
         }
-        LeftTab::Assets => crate::assets_panel::show(app, ui),
+        LeftTab::Assets => {
+            if islands {
+                let shape = ui.painter().add(egui::Shape::Noop);
+                card(ui, shape, ui.available_rect_before_wrap());
+            }
+            crate::assets_panel::show(app, ui)
+        }
     }
 }
 
@@ -178,6 +207,7 @@ fn pages(app: &mut FigApp, ui: &mut Ui) {
         app.ui.rename_page = None;
     }
     let w = ui.available_width();
+    let pages_shape = app.ui.islands.then(|| (ui.painter().add(egui::Shape::Noop), ui.cursor().min));
     let (hr, _) = ui.allocate_exact_size(vec2(w, 40.0), Sense::hover());
     let tresp = ui.interact(Rect::from_min_size(hr.min, vec2(w - 40.0, 40.0)), ui.scope_id().with("pages_toggle"), Sense::click());
     a11y::toggle(&tresp, tr("Pages"), app.ui.pages_open);
@@ -369,6 +399,9 @@ fn pages(app: &mut FigApp, ui: &mut Ui) {
         app.run("page.select", json!({"id": p}));
     }
     // `inner_rect` is the room the list was given; a short list shrinks to its rows.
+    if let Some((shape, top)) = pages_shape {
+        card(ui, shape, Rect::from_min_max(pos2(top.x, top.y + HALF_GAP), pos2(top.x + w, ui.cursor().min.y - HALF_GAP)));
+    }
     pages_edge(app, ui, moved.inner_rect.height().min(moved.content_size.y));
 }
 
@@ -399,6 +432,8 @@ pub(crate) fn pages_list_height(asked: Option<f32>, avail: f32) -> f32 {
 fn pages_edge(app: &mut FigApp, ui: &mut Ui, shown: f32) {
     let t = Tokens::get(ui.ctx());
     let w = ui.available_width();
+    // Between the cards the edge is their gap; a line shows only while it is grabbed.
+    let islands = app.ui.islands;
     let (line, _) = ui.allocate_exact_size(vec2(w, 1.0), Sense::hover());
     let grab = ui.style().interaction.resize_grab_radius_side;
     let id = Id::unique("pages_edge");
@@ -408,7 +443,7 @@ fn pages_edge(app: &mut FigApp, ui: &mut Ui, shown: f32) {
     if active {
         ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeVertical);
     }
-    let (width, colour) = if active { (2.0, ACCENT) } else { (1.0, t.border) };
+    let (width, colour) = if active { (2.0, ACCENT) } else { (1.0, if islands { egui::Color32::TRANSPARENT } else { t.border }) };
     ui.painter().line_segment([line.left_center(), line.right_center()], Stroke::new(width, colour));
     let asked = if resp.double_clicked() {
         Some(None)
