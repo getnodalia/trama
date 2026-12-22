@@ -122,6 +122,21 @@ impl Session {
         self.cancel_interaction()
     }
 
+    /// Whether a stroke is being drawn or erased by hand: it needs every point the pointer goes
+    /// through, where other gestures need only the last one of a frame.
+    pub fn drawing_freehand(&self) -> bool {
+        matches!(self.tool.gesture, Gesture::Pencil { .. } | Gesture::Erase { .. })
+    }
+
+    /// The next press comes from the eraser end of a pen: with the Marker or the Highlighter in hand
+    /// it erases, and the tool in hand comes back when the pen lifts.
+    pub fn erase_with_pen(&mut self) {
+        if matches!(self.tool.tool, ToolId::Marker | ToolId::Highlighter) {
+            self.tool.temp_from = Some(self.tool.tool);
+            self.tool.tool = ToolId::Eraser;
+        }
+    }
+
     /// Feed one pointer event to the current tool.
     pub fn pointer(&mut self, ev: &PointerEvent) -> Result<()> {
         // A held button sends the same move every frame: running the gesture again would only

@@ -22,7 +22,7 @@ No alpha blockers: the alpha gate in [`roadmap.md`](roadmap.md#alpha-gate) passe
 | 6 | Plugins: widgets without timers, a self-hosted directory but no public catalogue; Figma's plugins don't run | Ecosystem | 6–22 | [target-app-parity](target-app-parity.md) |
 | 7 | CPU canvas where Figma uses the GPU | Hardware/performance | 30–60 | [hardware-parity](hardware-parity.md) |
 | 8 | Platform QA: Linux and the browser left (Windows pass done 2026-10-11) | Stability/platforms | 10–20 | [hardware-parity](hardware-parity.md) |
-| 9 | Figma Draw: pen pressure on macOS/Linux tablets (multi-edit, brushes, pressure, text on a path and pattern fills landed) | Feature | 1–3 | [target-app-parity](target-app-parity.md) |
+| 9 | Figma Draw: check pen pressure with real tablets (multi-edit, brushes, pressure on every system, text on a path and pattern fills landed) | Verification | 1–2, human | [target-app-parity](target-app-parity.md) |
 | 10 | Team libraries: no team-wide lists or accounts; analytics count insertions for components only | Feature | 4–8 | [components-parity](components-parity.md) |
 | 11 | Spell check: Language packs for languages other than English, Spanish and French, and the SCOWL data in release builds | Feature | 2–4 | [target-app-parity](target-app-parity.md) |
 | 12 | Video fills; HEIC images | File format | 5–10 | [file-format-parity](file-format-parity.md) |
@@ -360,8 +360,12 @@ No alpha blockers: the alpha gate in [`roadmap.md`](roadmap.md#alpha-gate) passe
   desktop app).
 - **Estimate:** 10–20 h, partly human (hardware).
 
-### 9. Figma Draw: tablet pressure on macOS and Linux
-- **Missing:** pen pressure on macOS and Linux tablets (winit reports none there).
+### 9. Figma Draw: tablet pressure on real hardware
+- **Missing:** a pass with real tablets and pens on macOS, Windows and Linux; so far only simulated
+  pens drew (`tablet_tests`, and the engine's own tests).
+- **Landed (2026-12-22):** pen pressure on macOS and Linux (X11 and Wayland) through Nodalia UI 0.3.0;
+  the Pencil, the Marker and the Highlighter follow every point the pen reports, not one a frame; the
+  eraser end of a pen erases on a board.
 - **Landed (2026-10-12):** multi-edit: several vector layers in edit mode at once (Enter or
   double-click with them selected, `vector.edit.begin {ids}`); points selected, marqueed, dragged,
   nudged, deleted, mirrored and rounded across layers in one undo step; the pen, bend, paint bucket,
@@ -371,11 +375,11 @@ No alpha blockers: the alpha gate in [`roadmap.md`](roadmap.md#alpha-gate) passe
   as text on a path), pattern fills (`PaintKind::Pattern`, `fill.pattern`, the colour picker's
   Pattern tab; SVG `<pattern>`, PDF tiling patterns), stretch and scatter brushes (`stroke.brush`,
   eight presets drawn in code; canvas, PNG, SVG, PDF and outline stroke) and pen pressure for the
-  Pencil (Windows pens and browser styluses; recorded as the stroke's width profile, which brushes
+  Pencil (recorded as the stroke's width profile, which brushes
   follow).
-- **Evidence:** winit reports no pressure on macOS and Linux tablets.
+- **Evidence:** no real tablet was at hand.
 - **Impact:** illustration-flavoured work moved into Figma Draw in 2025.
-- **Estimate:** 1–3 h once winit (or a platform tablet API behind it) reports pressure there.
+- **Estimate:** 1–2 h, human (hardware).
 
 ### 10. Team libraries: no team-wide lists or accounts; analytics count insertions for components only
 - **Missing:** libraries listed for a whole team or organization (each file enables a library by
@@ -630,6 +634,7 @@ No alpha blockers: the alpha gate in [`roadmap.md`](roadmap.md#alpha-gate) passe
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-22 | minor | Pen pressure on macOS and Linux tablets, every point of a stroke and the pen's eraser end on boards (gap 9, now only a check with real tablets) |
 | 2026-11-17 | minor | Gap 7: a pan past the canvas image shows a coarse image of the area around the view (desktop), not the bare page colour; `canvas.uncovered` in `ui.inspect`. Numbers unchanged. Tests: `surround_tests`, `background::tests::the_image_around_the_view_fills_what_the_render_leaves_and_the_page_colour_the_rest` |
 | 2026-11-17 | minor | Gap 7: the strips a pan uncovers render in parallel bands (rows of a tall strip, columns of a wide one), 3–5× quicker pans on effect-heavy pages. Numbers unchanged. Tests: `band_tests::columns_match_one_piece_rendering`, `band_tests::a_tall_or_wide_part_of_a_view_matches_one_piece_rendering`; timings: `pan_bench_tests` |
 | 2026-11-17 | minor | Gap 7: the desktop refines a zoom's preview only once the zoom has paused, as the browser does, so a full render that can't be stopped no longer holds up the next steps of a held zoom. Numbers unchanged. Test: `zoom_preview_tests::the_render_thread_refines_a_zoom_only_once_it_pauses` |

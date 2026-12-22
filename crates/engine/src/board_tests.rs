@@ -348,6 +348,15 @@ fn stamps_and_ink_and_the_eraser() {
     assert_eq!(s.doc().unwrap().nodes().filter(|n| n.board == Some(BoardItem::Ink)).count(), 1, "the marker stroke is gone");
     assert_eq!(s.undo_depth().0, undo + 1, "one step");
     assert_eq!(s.tool.tool, ToolId::Eraser);
+    // The eraser end of a pen, with the highlighter in hand: it erases, and the highlighter is back.
+    s.execute("tool.highlighter", &json!({})).unwrap();
+    s.erase_with_pen();
+    for (k, x) in [(PointerKind::Down, 20.0), (PointerKind::Move, 60.0), (PointerKind::Up, 80.0)] {
+        s.pointer(&PointerEvent::at(k, x, 400.0, 1.0)).unwrap();
+        assert_eq!(s.drawing_freehand(), k != PointerKind::Up);
+    }
+    assert!(s.doc().unwrap().nodes().all(|n| n.board != Some(BoardItem::Ink)), "the highlighter stroke is gone too");
+    assert_eq!(s.tool.tool, ToolId::Highlighter);
 }
 
 /// A stamp sticks to the object it lands on and moves with it (as the incumbent's stamps do); one
