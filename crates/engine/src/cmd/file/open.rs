@@ -2,15 +2,16 @@ use super::import_ids::Renames;
 use super::load::{ext, file_stem, import_summary, load_path, load_with, read, rest_images, sibling_variables, variables_param};
 use super::*;
 
-/// How many files File ▸ Open recent keeps.
+/// How many files File ▸ Open recent keeps unless Preferences say otherwise.
 pub const MAX_RECENT: usize = 20;
 
 /// Put `path` at the top of the recent files.
 pub(super) fn remember(s: &mut Session, path: &str) {
+    let limit = s.prefs.recent_limit;
     let r = &mut s.prefs.recent_files;
     r.retain(|p| p != path);
     r.insert(0, path.to_string());
-    r.truncate(MAX_RECENT);
+    r.truncate(limit);
 }
 
 pub(super) fn open_recent(s: &mut Session, p: &Value) -> Result<Value> {

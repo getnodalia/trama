@@ -154,6 +154,23 @@ fn invert_zoom_reverses_a_plain_mouse_wheel_with_scroll_wheel_zoom_on() {
     assert!(((b.0 / a.0) * (d.0 / c.0) - 1.0).abs() < 1e-3, "by the same factor");
 }
 
+#[test]
+fn the_wheel_zoom_speed_scales_the_wheel_and_leaves_the_pinch() {
+    let zoomed = |speed: f64, event: Event, mods: Modifiers| {
+        let mut c = Canvas::with_invert(false, false);
+        c.app.run("pref.zoomSpeed", json!({"speed": speed}));
+        let (a, b, _) = c.gesture(event, mods);
+        (b.0 / a.0).ln()
+    };
+    let turn = || wheel(MouseWheelUnit::Line, 1.0, Modifiers::COMMAND);
+    let usual = zoomed(1.0, turn(), Modifiers::COMMAND);
+    assert!(usual > 0.0);
+    assert!((zoomed(0.5, turn(), Modifiers::COMMAND) / usual - 0.5).abs() < 1e-2);
+    assert!((zoomed(2.0, turn(), Modifiers::COMMAND) / usual - 2.0).abs() < 1e-2);
+    let pinch = |speed| zoomed(speed, Event::Zoom(1.5), Modifiers::NONE);
+    assert!((pinch(3.0) - pinch(1.0)).abs() < 1e-4);
+}
+
 /// Panning is never inverted: the scroll vector is the same with the preference on and off.
 #[test]
 fn invert_zoom_leaves_panning_unchanged() {

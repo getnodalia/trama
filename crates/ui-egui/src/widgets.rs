@@ -1389,6 +1389,15 @@ pub fn checkbox_tri(ui: &mut Ui, state: Option<bool>, label: &str) -> bool {
     resp.clicked()
 }
 
+/// An on/off switch in `rect`, drawn for a control whose click and name are the caller's.
+pub fn paint_switch(ui: &Ui, rect: Rect, on: bool) {
+    let t = Tokens::get(ui.ctx());
+    let radius = rect.height() / 2.0;
+    ui.painter().rect_filled(rect, radius, if on { t.accent } else { t.border_strong });
+    let x = if on { rect.right() - radius } else { rect.left() + radius };
+    ui.painter().circle_filled(pos2(x, rect.center().y), radius - 2.5, if on { t.accent_on } else { t.panel });
+}
+
 /// A radio button with label; returns whether it was clicked.
 pub fn radio(ui: &mut Ui, on: bool, label: &str) -> bool {
     let t = Tokens::get(ui.ctx());

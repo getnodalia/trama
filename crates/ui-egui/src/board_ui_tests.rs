@@ -346,12 +346,17 @@ fn preferences_set_the_board_grid_and_the_default_dots_keep_their_size() {
         assert!((size * zoom - on_screen).abs() < 1e-9, "at {zoom}: {size}");
     }
     u.app.session.ds_mut().unwrap().view.zoom = 1.0;
-    u.app.ui.preferences = true;
+    crate::preferences::open(&mut u.app, Some("snapping"));
+    // The search leaves the boards' rows alone, all of them in view.
+    u.app.ui.preferences_view.query = "boards".into();
     u.frame(vec![]);
     let shapes = flat(&u.frame_output(vec![]).shapes);
     assert!(has_text(&shapes, "Board grid") && has_text(&shapes, "Spacing"));
     assert!(!has_text(&shapes, "Strong line every") && !has_text(&shapes, "Reset grid"), "dots, as usual");
-    click(&mut u, text_center(&shapes, "Graph paper"));
+    let combo = crate::panel_width_tests::control(&mut u, egui::accesskit::Role::ComboBox, "Board grid").unwrap();
+    click(&mut u, combo);
+    let graph = crate::panel_width_tests::control(&mut u, egui::accesskit::Role::MenuItemCheckBox, "Graph paper").unwrap();
+    click(&mut u, graph);
     assert_eq!(u.app.session.prefs.board_grid.style, trama_engine::board_grid::GridStyle::Graph);
     let shapes = flat(&u.frame_output(vec![]).shapes);
     assert!(has_text(&shapes, "Strong line every"), "graph paper's cells per strong line");

@@ -779,6 +779,19 @@ pub fn specs() -> Vec<CommandSpec> {
                 Ok(json!({"added": true}))
             }
         ),
+        spec!(
+            "text.spell.removeWord",
+            "Remove from dictionary",
+            "{word}  the word added with text.spell.addWord is checked again → {removed (false: it wasn't there)}",
+            false,
+            |s, p| {
+                let word = req_string("text.spell.removeWord", p, "word")?;
+                let before = s.prefs.spell_words.len();
+                s.prefs.spell_words.retain(|w| *w != word);
+                crate::spell::sync_words(&s.prefs.spell_words);
+                Ok(json!({"removed": s.prefs.spell_words.len() < before}))
+            }
+        ),
         spec!("text.spell.ignore", "Ignore spelling", "{word}  nothing flags that word until the app closes", false, |_, p| {
             let word = req_string("text.spell.ignore", p, "word")?;
             let Some(w) = crate::spell::clean_word(&word) else {
