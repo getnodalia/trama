@@ -273,6 +273,9 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
             if !cfg!(target_arch = "wasm32") && crate::widgets::checkbox(ui, prefs.start_on_home, tr("Start on the Home screen")) {
                 toggles.push("pref.startOnHome");
             }
+            if !cfg!(target_arch = "wasm32") && crate::widgets::checkbox(ui, prefs.loading_banner, tr("Show the loading banner")) {
+                toggles.push("pref.loadingBanner");
+            }
             for c in toggles {
                 app.run(c, json!({}));
             }

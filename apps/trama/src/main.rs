@@ -27,6 +27,7 @@ mod graphics;
 mod open_requests;
 mod recovery;
 mod services;
+mod splash;
 mod startup;
 mod window_frame;
 
@@ -180,7 +181,7 @@ fn main() -> eframe::Result {
         nodalia_open::Launch::Forwarded => return Ok(()),
         nodalia_open::Launch::Run(opener) => opener,
     };
-    let opener = &opener;
+    let opener = std::rc::Rc::new(opener);
     // System fonts: index them in the background, then wake the UI (an idle window draws no frames)
     // to lay text out again with them.
     let ctx_slot: Arc<Mutex<Option<egui::Context>>> = Arc::new(Mutex::new(None));
@@ -198,72 +199,17 @@ fn main() -> eframe::Result {
         trama_text::scan_system_fonts();
         fonts_wake();
     });
-    let mut session = Session::empty();
-    // Live sessions: the network threads wake the window when something arrives.
-    session.live.install(Box::new(trama_collab_net::NetLink::new(Arc::new(wake(&ctx_slot)))));
-    // A file that won't open is said in the window too: it may have been double-clicked.
-    let mut failed_open = None;
-    for f in &args.files {
-        if let Err(e) = session.execute("file.open", &json!({"path": f})) {
-            log::error!("{f}: {e}");
-            let name = std::path::Path::new(f).file_name().map_or_else(|| f.into(), |n| n.to_string_lossy());
-            failed_open = Some(format!("{name}: {e}"));
-        }
-    }
-    let opened: Vec<u64> = session.docs.iter().map(|d| d.uid).collect();
-    // Documents a crashed or killed run left unsaved come back; this run keeps its own copies.
-    let recovery_root = services::config_dir().map(|d| d.join("Recovery"));
-    // The preferences first: they hold the online files a recovered document may be one of.
+    // The preferences first: they say what the banner looks like and hold the online files a
+    // recovered document may be one of.
     let recovery = recovery::Shared::default();
     let svc = services::Desktop::load(recovery.clone());
     svc.follow_system_dark(wake(&ctx_slot));
-    if let Some(prefs) = svc.prefs.clone() {
-        session.prefs = prefs;
-    }
-    let recovered = recovery_root.as_deref().map(|r| recovery::recover_all(r, &mut session)).unwrap_or_default();
-    let mut copies = recovery_root.as_deref().and_then(recovery::Recovery::start);
-    // Copies of online files stay until their files arrive from their servers.
-    if let Some(r) = copies.as_mut() {
-        r.adopt(recovered.waiting);
-    }
-    *recovery::lock(&recovery) = copies;
-    // Plugins installed from a server's plugin directory live with the user's settings.
-    session.plugins.install_dir = services::config_dir().map(|d| d.join("Plugins"));
-    // Spanish and French are checked with the dictionaries that ship with the app, put beside the
-    // settings (a folder that cannot be written leaves English and the installed dictionaries).
-    if let Some(dir) = services::config_dir().map(|d| d.join("LanguagePacks"))
-        && let Err(e) = trama_engine::spell::install_bundled(&dir)
-    {
-        log::warn!("bundled dictionaries: {e}");
-    }
-    // Invite links open this app (Windows registers per user at run time; installed builds by
-    // default, never a build from source unless asked).
-    session.live.links = trama_collab_net::links::system();
-    session.invite_links_startup();
+    let svc_dark = trama_ui_egui::Services::system_dark(&svc);
     let first_run = svc.prefs.is_none() && args.join.is_none();
-    if session.docs.is_empty() && opens_new_file(first_run, session.prefs.start_on_home, port.is_some()) {
-        let _ = session.execute("file.new", &json!({}));
-    }
+    let prefs = svc.prefs.clone().unwrap_or_default();
     // The interface language from the first frame on, and for the message when the window can't
     // open (no frame then).
-    trama_ui_egui::i18n::set(&session.prefs.language, trama_ui_egui::Services::system_language(&svc).as_deref());
-    let mut fig = FigApp::new(session, Box::new(svc));
-    fig.set_startup_update_check(true);
-    fig.automation_roots = roots;
-    fig.ui.home = false;
-    // Files named on the command line are the user's too: their missing fonts are listed.
-    fig.ui.font_checks = opened;
-    fig.note_recovered(recovered.copies);
-    if let Some(message) = failed_open {
-        fig.show_error(message);
-    }
-    if let Some(link) = &args.join {
-        trama_ui_egui::live::open_invite(&mut fig, link);
-    }
-    let queue: Arc<Mutex<Vec<ControlRequest>>> = Arc::new(Mutex::new(Vec::new()));
-    if let Some(p) = port {
-        control_server::start(p, graphics::port_wait(), queue.clone(), ctx_slot.clone(), fig.session.events.clone());
-    }
+    trama_ui_egui::i18n::set(&prefs.language, trama_ui_egui::Services::system_language(&svc).as_deref());
     let icon = services::window_icon();
     // The app id is the Wayland app_id and the X11 window class on Linux: the desktop entry's name
     // and StartupWMClass (FreeBSD's package matches the binary's name instead).
@@ -280,9 +226,9 @@ fn main() -> eframe::Result {
     // Hyprland, COSMIC) or an X11 window manager keeps the native frame, while GNOME's Mutter —
     // which draws no server-side frame — leaves it to the app's own custom title bar. This replaces
     // the old bespoke xdg-decoration probe that always drew Trama's custom title bar on KDE.
-    fig.ui.title_bar = desktop_title_bar();
-    viewport = window_chrome(viewport, fig.ui.title_bar);
-    let custom_titlebar = fig.ui.title_bar == trama_ui_egui::TitleBar::Custom;
+    let title_bar = desktop_title_bar();
+    viewport = window_chrome(viewport, title_bar);
+    let custom_titlebar = title_bar == trama_ui_egui::TitleBar::Custom;
     if let Some(icon) = icon {
         viewport = viewport.with_icon(icon);
     }
@@ -290,7 +236,9 @@ fn main() -> eframe::Result {
     let graphics = graphics::Plan::configure(&mut options.wgpu_options);
     // Counts the frames drawn, which tells a window that failed starting up from one that ran.
     let window = ctx_slot.clone();
-    trama_ui_egui::windows::install(fig);
+    let launch_control = port.is_some();
+    // Listens for the desktop's open requests until the window is gone.
+    let listening = opener.clone();
     let result = eframe::run_native(
         "Trama",
         options,
@@ -298,44 +246,112 @@ fn main() -> eframe::Result {
             if let Some(state) = &cc.wgpu_render_state {
                 graphics.opened(&state.adapter.get_info());
             }
-            with_app(|fig| fig.services.set_egui_context(&cc.egui_ctx));
-            // Linux: the menus go to the desktop's top bar when it has one (NDL).
-            with_app(|fig| fig.install_global_menu(&cc.egui_ctx));
-            // winit's own Quit (⌘Q) ends the process through `terminate:` without ever asking the
-            // app, so unsaved changes are lost with no warning (issue #857). This menu's Quit
-            // sends the root window a close request instead, and the unsaved-changes question
-            // asks just as it does for the close button. Failure keeps winit's menu: the app
-            // runs, but ⌘Q ends it without asking.
-            #[cfg(target_os = "macos")]
-            if let Err(e) = nodalia_menu::mac::install_app_menu(&cc.egui_ctx, "Trama") {
-                log::warn!("app menu: kept winit's Quit, which ends the app without asking: {e}");
-            }
-            Ok(Box::new(App {
-                queue,
-                ctx_slot,
-                title: String::new(),
-                recovery,
-                // The custom title bar's undecorated window must stay borderless, or its caption
-                // and border offset the content and the pointer on some Windows systems (#1343).
-                window_frame: window_frame::WindowFrame::new(custom_titlebar),
-                open_requests: {
-                    let ctx = cc.egui_ctx.clone();
-                    opener.set_wake(move || ctx.request_repaint());
-                    opener.inbox()
-                },
-            }))
+            // An automation run gets its document at once, with no banner in its pictures.
+            let banner = if launch_control { None } else { splash::banner(&cc.egui_ctx, &prefs, svc_dark) };
+            // Off the window's thread, while the banner is up.
+            let prepare = |_: &nodalia_splash::Progress| {
+                // Spanish and French are checked with the dictionaries that ship with the app, put
+                // beside the settings (a folder that cannot be written leaves English and the
+                // installed dictionaries).
+                if let Some(dir) = services::config_dir().map(|d| d.join("LanguagePacks"))
+                    && let Err(e) = trama_engine::spell::install_bundled(&dir)
+                {
+                    log::warn!("bundled dictionaries: {e}");
+                }
+            };
+            let load = move |ctx: &egui::Context, ()| {
+                let mut session = Session::empty();
+                // Live sessions: the network threads wake the window when something arrives.
+                session.live.install(Box::new(trama_collab_net::NetLink::new(Arc::new(wake(&ctx_slot)))));
+                // A file that won't open is said in the window too: it may have been double-clicked.
+                let mut failed_open = None;
+                for f in &args.files {
+                    if let Err(e) = session.execute("file.open", &json!({"path": f})) {
+                        log::error!("{f}: {e}");
+                        let name = std::path::Path::new(f).file_name().map_or_else(|| f.into(), |n| n.to_string_lossy());
+                        failed_open = Some(format!("{name}: {e}"));
+                    }
+                }
+                let opened: Vec<u64> = session.docs.iter().map(|d| d.uid).collect();
+                // Documents a crashed or killed run left unsaved come back; this run keeps its own copies.
+                let recovery_root = services::config_dir().map(|d| d.join("Recovery"));
+                session.prefs = prefs;
+                let recovered = recovery_root.as_deref().map(|r| recovery::recover_all(r, &mut session)).unwrap_or_default();
+                let mut copies = recovery_root.as_deref().and_then(recovery::Recovery::start);
+                // Copies of online files stay until their files arrive from their servers.
+                if let Some(r) = copies.as_mut() {
+                    r.adopt(recovered.waiting);
+                }
+                *recovery::lock(&recovery) = copies;
+                // Plugins installed from a server's plugin directory live with the user's settings.
+                session.plugins.install_dir = services::config_dir().map(|d| d.join("Plugins"));
+                // Invite links open this app (Windows registers per user at run time; installed builds by
+                // default, never a build from source unless asked).
+                session.live.links = trama_collab_net::links::system();
+                session.invite_links_startup();
+                if session.docs.is_empty() && opens_new_file(first_run, session.prefs.start_on_home, port.is_some()) {
+                    let _ = session.execute("file.new", &json!({}));
+                }
+                let mut fig = FigApp::new(session, Box::new(svc));
+                fig.set_startup_update_check(true);
+                fig.automation_roots = roots;
+                fig.ui.home = false;
+                // Files named on the command line are the user's too: their missing fonts are listed.
+                fig.ui.font_checks = opened;
+                fig.note_recovered(recovered.copies);
+                if let Some(message) = failed_open {
+                    fig.show_error(message);
+                }
+                if let Some(link) = &args.join {
+                    trama_ui_egui::live::open_invite(&mut fig, link);
+                }
+                let queue: Arc<Mutex<Vec<ControlRequest>>> = Arc::new(Mutex::new(Vec::new()));
+                if let Some(p) = port {
+                    control_server::start(p, graphics::port_wait(), queue.clone(), ctx_slot.clone(), fig.session.events.clone());
+                }
+                fig.ui.title_bar = title_bar;
+                trama_ui_egui::windows::install(fig);
+                with_app(|fig| fig.services.set_egui_context(ctx));
+                // Linux: the menus go to the desktop's top bar when it has one (NDL).
+                with_app(|fig| fig.install_global_menu(ctx));
+                // winit's own Quit (⌘Q) ends the process through `terminate:` without ever asking the
+                // app, so unsaved changes are lost with no warning (issue #857). This menu's Quit
+                // sends the root window a close request instead, and the unsaved-changes question
+                // asks just as it does for the close button. Failure keeps winit's menu: the app
+                // runs, but ⌘Q ends it without asking.
+                #[cfg(target_os = "macos")]
+                if let Err(e) = nodalia_menu::mac::install_app_menu(ctx, "Trama") {
+                    log::warn!("app menu: kept winit's Quit, which ends the app without asking: {e}");
+                }
+                App {
+                    queue,
+                    ctx_slot,
+                    title: String::new(),
+                    recovery,
+                    // The custom title bar's undecorated window must stay borderless, or its caption
+                    // and border offset the content and the pointer on some Windows systems (#1343).
+                    window_frame: window_frame::WindowFrame::new(custom_titlebar),
+                    open_requests: {
+                        let ctx = ctx.clone();
+                        opener.set_wake(move || ctx.request_repaint());
+                        opener.inbox()
+                    },
+                }
+            };
+            Ok(Box::new(nodalia_splash::Boot::start(&cc.egui_ctx, banner, prepare, load)))
         }),
     );
+    drop(listening);
     let frames = window.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref().map_or(0, egui::Context::cumulative_frame_nr);
     // Start again on other graphics, or say why instead of quitting silently: release builds on
     // Windows have no console.
-    graphics.finish(result, frames, port.is_some())
+    graphics.finish(result, frames, launch_control)
 }
 
 /// With nothing to open, whether the window starts in a new file rather than on the home screen.
 /// A first run (no settings kept yet) shows the home screen's tips and templates, and later runs
-/// start in a new file unless the preference asks for Home, which `--control` overrides: its
-/// callers expect a document to act on.
+/// do too unless the preference asks for a new file. `--control` always gets one: its callers expect
+/// a document to act on.
 fn opens_new_file(first_run: bool, start_on_home: bool, control: bool) -> bool {
     !first_run && (!start_on_home || control)
 }
@@ -432,8 +448,8 @@ mod start_tests {
 
     #[test]
     fn the_home_preference_starts_on_home_except_for_control_callers() {
-        assert!(opens_new_file(false, false, false), "a new file by default");
-        assert!(!opens_new_file(false, true, false), "Home when the preference asks");
+        assert!(!opens_new_file(false, true, false), "Home by default");
+        assert!(opens_new_file(false, false, false), "a new file when the preference asks");
         assert!(opens_new_file(false, true, true), "--control still starts with a document");
         assert!(!opens_new_file(true, false, false), "a first run shows the home screen");
     }
