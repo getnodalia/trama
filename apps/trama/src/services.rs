@@ -95,7 +95,7 @@ impl Desktop {
             {
                 p.recent_files = old.iter().filter_map(|v| v.as_str().map(str::to_string)).collect();
             }
-            p.recent_files.truncate(trama_engine::cmd::file::MAX_RECENT);
+            p.recent_files.truncate(p.recent_limit);
             p
         });
         let reduce_motion = Arc::new(AtomicBool::new(false));

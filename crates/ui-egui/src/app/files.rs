@@ -1,6 +1,6 @@
 use super::{
-    AUTO_SAVE_RETRY_SECS, AUTO_SAVE_SECS, AUTOSAVE_SECS, Arc, DialogFuture, FigApp, OPEN_EXTENSIONS, OsStr, Path, PathBuf, PendingDialog, PickFuture,
-    Picked, Poll, RepaintWaker, Services, TaskContext, Value, Waker, dialogs, i18n, json, repaint_in, windows,
+    AUTO_SAVE_RETRY_SECS, AUTOSAVE_SECS, Arc, DialogFuture, FigApp, OPEN_EXTENSIONS, OsStr, Path, PathBuf, PendingDialog, PickFuture, Picked, Poll,
+    RepaintWaker, Services, TaskContext, Value, Waker, dialogs, i18n, json, repaint_in, windows,
 };
 
 impl FigApp {
@@ -232,8 +232,8 @@ impl FigApp {
         repaint_in(ctx, AUTOSAVE_SECS);
     }
 
-    /// With auto-save on, files that have a path are saved [`AUTO_SAVE_SECS`] after they last
-    /// changed (not during a gesture, a live preview or while a version is shown). The file is
+    /// With auto-save on, files that have a path are saved [`Prefs::auto_save_delay`](trama_engine::Prefs) seconds
+    /// after they last changed (not during a gesture, a live preview or while a version is shown). The file is
     /// encoded on a thread of its own, so a big one doesn't hold up the window, and written here.
     pub(super) fn auto_save_tick(&mut self, ctx: &egui::Context, now: f64) {
         let mut failed = self.auto_save_done();
@@ -253,7 +253,7 @@ impl FigApp {
             Some(changes) => {
                 let at = match self.ui.auto_save_at {
                     Some((at, c)) if c == changes && failed.is_none() => at,
-                    _ => now + if failed.is_some() { AUTO_SAVE_RETRY_SECS } else { AUTO_SAVE_SECS },
+                    _ => now + if failed.is_some() { AUTO_SAVE_RETRY_SECS } else { self.session.prefs.auto_save_delay },
                 };
                 self.ui.auto_save_at = Some((at, changes));
                 if now < at || self.session.docs.iter().any(|d| d.interaction.is_some() || d.text_preview.is_some()) {

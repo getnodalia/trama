@@ -160,8 +160,23 @@ pub fn invoke(app: &mut FigApp, id: &str) {
         "edit.findReplace" => app.ui.find = Some((String::new(), String::new())),
         // The Actions palette invokes commands without parameters. These values are edited in
         // Preferences; sending an empty object would either fail or silently reset a preference.
-        "pref.language" | "pref.userName" | "pref.publishServer" | "pref.nudge" => {
-            app.run("app.preferences", json!({}));
+        "pref.language"
+        | "pref.userName"
+        | "pref.publishServer"
+        | "pref.nudge"
+        | "pref.zoomSpeed"
+        | "pref.autoSaveDelay"
+        | "pref.recentLimit"
+        | "text.spell.removeWord" => {
+            let page = match id {
+                "pref.language" => "general",
+                "pref.nudge" => "snapping",
+                "pref.zoomSpeed" => "editing",
+                "pref.autoSaveDelay" | "pref.recentLimit" => "files",
+                "text.spell.removeWord" => "spelling",
+                _ => "collaboration",
+            };
+            app.run("app.preferences", json!({"page": page}));
         }
         // The file name in the left panel's header turns into its editor, the name selected.
         "file.rename" => {

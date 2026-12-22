@@ -28,6 +28,9 @@ pub mod live;
 pub mod menus;
 pub mod pending_open;
 pub mod popover;
+pub mod preferences;
+#[cfg(test)]
+mod preferences_tests;
 pub mod present;
 pub mod shortcuts;
 pub mod tabs;
@@ -478,6 +481,8 @@ pub struct UiState {
     pub variables: Option<variables_panel::Editor>,
     pub about: bool,
     pub preferences: bool,
+    /// The Preferences page showing and what its search field holds.
+    pub preferences_view: preferences::State,
     /// A menu command that needs a value before the engine can run it.
     pub menu_input: Option<dialogs::MenuInput>,
     /// File ▸ Rename: the file name in the left panel starts its inline rename on the next frame.
@@ -695,6 +700,7 @@ impl Default for UiState {
             variables: None,
             about: false,
             preferences: false,
+            preferences_view: Default::default(),
             menu_input: None,
             rename_file: false,
             ui_scale: ui_scale::plan(1.0, None, None),
