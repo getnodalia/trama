@@ -597,6 +597,8 @@ pub struct UiState {
     pub mobile_panel: Option<MobilePanel>,
     /// The window was narrow (one side panel at a time) at the last frame.
     pub narrow: bool,
+    /// The panels are NDL islands this frame (not a phone-sized or minimized window).
+    pub islands: bool,
     /// The window is mirrored for a right-to-left UI language: the icon rail and the layers panel
     /// on the right, the Design panel on the left, popovers beside it on its right.
     pub mirrored: bool,
@@ -668,6 +670,7 @@ impl Default for UiState {
             left_width: PANEL_DEFAULT,
             right_width: PANEL_DEFAULT,
             right_panel_rect: None,
+            islands: false,
             right_tab: RightTab::Design,
             last_right_tab: RightTab::Design,
             left_tab: LeftTab::File,

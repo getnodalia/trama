@@ -16,6 +16,36 @@ mod files;
 mod frame;
 mod ime;
 
+/// The side panels' fill, and the colour of their edge lines to put back inside them. As
+/// islands the panels are the window's colour around their cards, and their edge lines, which
+/// would cross the gaps, are cleared without giving up their room.
+fn side_panel_colours(ui: &mut egui::Ui, t: &theme::Tokens, islands: bool) -> (egui::Color32, egui::Color32) {
+    let edge_line = ui.visuals().widgets.noninteractive.bg_stroke.color;
+    if !islands {
+        return (edge_line, t.panel);
+    }
+    ui.visuals_mut().widgets.noninteractive.bg_stroke.color = egui::Color32::TRANSPARENT;
+    (edge_line, t.bg)
+}
+
+/// How much of the rail's side toward the left panel is window colour between its islands.
+const RAIL_STRIP: f32 = 6.0;
+
+/// The rail's island stops short of the left panel, so the panel's cards stand apart from it.
+/// The strip is painted over, so nothing in either moves; `rail` shrinks to the island.
+fn part_rail_from_panel(painter: &egui::Painter, window: egui::Color32, rail: &mut egui::Rect, mirrored: bool) {
+    let strip = if mirrored {
+        let strip = egui::Rect::from_x_y_ranges(rail.min.x..=rail.min.x + RAIL_STRIP, rail.y_range());
+        rail.min.x = strip.max.x;
+        strip
+    } else {
+        let strip = egui::Rect::from_x_y_ranges(rail.max.x - RAIL_STRIP..=rail.max.x, rail.y_range());
+        rail.max.x = strip.min.x;
+        strip
+    };
+    painter.rect_filled(strip, 0.0, window);
+}
+
 impl FigApp {
     /// Construct `FigApp` from a session and services, taking panel widths and pages height
     /// from preferences and initializing UI, canvas, clocks, capture/IME and transient channel
@@ -358,6 +388,7 @@ impl FigApp {
         // hidden or minimized, and in a phone-sized window, the canvas has the whole window.
         let islands = !hidden && !minimized && !narrow;
         let gap = if islands { theme::ISLAND_GAP } else { 0.0 };
+        self.ui.islands = islands;
         // An island's outer margin on the window's start (left) or end side: `edge` toward the
         // window's edge, `inner` toward the canvas, and the gap below.
         let island = |start: bool, edge: f32, inner: f32| {
@@ -365,6 +396,8 @@ impl FigApp {
             egui::Margin { left: l as i8, right: r as i8, top: 0, bottom: gap as i8 }
         };
         ui.painter().rect_filled(ui.available_rect_before_wrap(), 0.0, t.bg);
+        // The panels' edge lines would cross the gaps: clear their colour, keeping their room.
+        let (edge_line, side_fill) = side_panel_colours(ui, &t, islands);
         let mut rail_rect = None;
         let rail_open = !hidden && !minimized && (!narrow || mobile == Some(MobilePanel::Left));
         if rail_open {
@@ -375,6 +408,7 @@ impl FigApp {
                 .show(ui, |ui| {
                     rail_rect = Some(ui.max_rect());
                     a11y::region(&mut self.ui.nav, ui, a11y::Region::Layers, egui::accesskit::Role::Navigation, i18n::tr("Sidebar"));
+                    ui.visuals_mut().widgets.noninteractive.bg_stroke.color = edge_line;
                     layers::rail(self, ui)
                 });
         }
@@ -398,7 +432,6 @@ impl FigApp {
             let room = ui.available_rect_before_wrap();
             if start != mirrored { (room.min.x + outer + w + gap / 2.0, 1.0) } else { (room.max.x - outer - w - gap / 2.0, -1.0) }
         };
-        let mut left_rect = None;
         if left_open {
             if !narrow {
                 let (x, grows) = edge(ui, true, left_w, 0.0);
@@ -407,15 +440,15 @@ impl FigApp {
             side(true, "left_panel")
                 .resizable(false)
                 .exact_size(left_w + gap / 2.0)
-                .frame(egui::Frame::NONE.fill(t.panel).outer_margin(island(true, 0.0, gap / 2.0)))
+                .frame(egui::Frame::NONE.fill(side_fill).outer_margin(island(true, 0.0, gap / 2.0)))
                 .show(ui, |ui| {
-                    left_rect = Some(ui.max_rect());
                     let label = match self.ui.left_tab {
                         _ if self.ui.versions.open => i18n::tr("Version history"),
                         LeftTab::File => i18n::tr("Layers"),
                         LeftTab::Assets => i18n::tr("Assets"),
                     };
                     a11y::region(&mut self.ui.nav, ui, a11y::Region::Layers, egui::accesskit::Role::Pane, label);
+                    ui.visuals_mut().widgets.noninteractive.bg_stroke.color = edge_line;
                     layers::left_panel(self, ui)
                 });
         }
@@ -428,10 +461,11 @@ impl FigApp {
             side(false, "right_panel")
                 .resizable(false)
                 .exact_size(right_w + gap * 1.5)
-                .frame(egui::Frame::NONE.fill(t.panel).outer_margin(island(false, gap, gap / 2.0)))
+                .frame(egui::Frame::NONE.fill(side_fill).outer_margin(island(false, gap, gap / 2.0)))
                 .show(ui, |ui| {
                     let label = right_tab_label(self.ui.right_tab);
                     a11y::region(&mut self.ui.nav, ui, a11y::Region::Properties, egui::accesskit::Role::Pane, label);
+                    ui.visuals_mut().widgets.noninteractive.bg_stroke.color = edge_line;
                     right::right_panel(self, ui)
                 });
         }
@@ -440,6 +474,7 @@ impl FigApp {
         let (on_left, on_right) = if mirrored { (end_side, start_side) } else { (start_side, end_side) };
         let beside = |panel: bool| if panel { (gap / 2.0) as i8 } else { gap as i8 };
         let canvas_margin = egui::Margin { left: beside(on_left), right: beside(on_right), top: 0, bottom: gap as i8 };
+        ui.visuals_mut().widgets.noninteractive.bg_stroke.color = edge_line;
         let mut canvas_rect = None;
         egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.canvas).outer_margin(canvas_margin)).show(ui, |ui| {
             canvas_rect = Some(ui.max_rect());
@@ -460,12 +495,14 @@ impl FigApp {
                 });
             }
         });
-        // The islands' rounded corners, over what each drew; the rail and the left panel are one.
-        let side_panels = match (rail_rect, left_rect) {
-            (Some(a), Some(b)) => Some(a.union(b)),
-            (a, b) => a.or(b),
-        };
-        for r in [side_panels, self.ui.right_panel_rect.filter(|_| right_open), canvas_rect].into_iter().flatten().filter(|_| islands) {
+        if islands
+            && left_open
+            && let Some(r) = rail_rect.as_mut()
+        {
+            part_rail_from_panel(ui.painter(), t.bg, r, mirrored);
+        }
+        // The islands' rounded corners, over what each drew; the side panels' cards draw their own.
+        for r in [rail_rect, canvas_rect].into_iter().flatten().filter(|_| islands) {
             theme::round_island(ui.painter(), &t, r);
         }
         if narrow {

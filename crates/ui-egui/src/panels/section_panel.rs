@@ -83,6 +83,10 @@ pub fn section(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
     if sel.is_empty() || !sel.iter().all(|i| has_status(doc, *i)) {
         return;
     }
+    // A card of its own starts with a label: give it the card's padding.
+    if app.ui.islands {
+        ui.add_space(6.0);
+    }
     let t = crate::theme::Tokens::get(ui.ctx());
     let ids = sel.to_vec();
     let single_frame = sel.len() == 1 && sel.first().and_then(|id| doc.node(*id)).is_some_and(|n| matches!(n.kind, NodeKind::Frame));
@@ -151,7 +155,7 @@ pub fn section(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
     if !single_frame {
         row(ui, 32.0, |ui| {
             let fit = ui
-                .add_sized(vec2(col * 2.0 + 8.0, widgets::FIELD_H), egui::Button::new(tr("Resize to fit")))
+                .add_sized(vec2(col * 2.0 + 8.0, widgets::FIELD_H), egui::Button::new(tr("Resize to fit")).fill(t.field))
                 .on_hover_text(crate::shortcuts::tip(tr("Fit to contents"), "object.resizeToFit"));
             if fit.clicked() {
                 app.run("object.resizeToFit", json!({"ids": ids}));
