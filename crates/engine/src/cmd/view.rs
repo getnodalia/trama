@@ -46,9 +46,15 @@ const TOGGLES: &[(&str, Slot, bool)] = &[
     ("view.snapPixel", |v| &mut v.snap_pixel, true),
 ];
 
-/// View toggle `id`: the file's view changes, and the preferences remember a kept one.
+/// View toggle `id`: the file's view changes, and the preferences remember a kept one. With no file
+/// open (Preferences on the Home screen) a kept one still changes, for the files opened next.
 fn toggle(s: &mut Session, p: &Value, id: &str) -> Result<Value> {
     let Some(&(_, f, keep)) = TOGGLES.iter().find(|(k, ..)| *k == id) else { return Err(bad(id, "not a View toggle")) };
+    if keep && s.docs.is_empty() {
+        let on = boolean(p, "on").unwrap_or(!setting(s, id).unwrap_or(false));
+        s.prefs.view.insert(id.to_string(), on);
+        return Ok(json!({"on": on}));
+    }
     let r = flag(s, p, f)?;
     if keep && let Some(on) = r.get("on").and_then(Value::as_bool) {
         s.prefs.view.insert(id.to_string(), on);
@@ -73,6 +79,16 @@ pub fn checked(s: &Session, id: &str) -> Option<bool> {
         return Some(v.pixel_preview);
     }
     TOGGLES.iter().find(|(k, ..)| *k == id).map(|(_, f, _)| *f(&mut v))
+}
+
+/// The View toggle `id` as Preferences show it: the open file's, or with none open what the next
+/// file starts with. `None` for a command that isn't one.
+pub fn setting(s: &Session, id: &str) -> Option<bool> {
+    checked(s, id).or_else(|| {
+        let mut v = ViewState::default();
+        apply_kept(&s.prefs, &mut v);
+        TOGGLES.iter().find(|(k, ..)| *k == id).map(|(_, f, _)| *f(&mut v))
+    })
 }
 
 /// Pixel preview: toggles, or turns on at a resolution of 1x or 2x.
@@ -449,6 +465,20 @@ pub fn specs() -> Vec<CommandSpec> {
             false,
             |s, p| pref(s, p, |x| &mut x.invert_zoom)
         ),
+        spec!(
+            "pref.zoomSpeed",
+            "Wheel zoom speed",
+            "{speed (0.25 to 3; 1 is the usual)}  how fast a mouse wheel (with Cmd/Ctrl, or alone with Scroll wheel zoom) zooms; a trackpad pinch is unchanged → {speed}",
+            false,
+            |s, p| {
+                let speed = req_num("pref.zoomSpeed", p, "speed")?;
+                if !speed.is_finite() {
+                    return Err(bad("pref.zoomSpeed", "`speed` must be a finite number"));
+                }
+                s.prefs.zoom_speed = speed.clamp(crate::ZOOM_SPEED.0, crate::ZOOM_SPEED.1);
+                Ok(json!({"speed": s.prefs.zoom_speed}))
+            }
+        ),
         spec!("pref.reduceMotion", "Reduce motion", "{on?}", false, |s, p| pref(s, p, |x| &mut x.reduce_motion)),
         spec!(
             "pref.spellCheck",
@@ -507,6 +537,32 @@ pub fn specs() -> Vec<CommandSpec> {
         ),
         spec!("pref.uiScaleReset", "Default interface size", "{}  back to the system's own size (1) → {scale}", false, |s, _| ui_scale_step(s, 0)),
         spec!("pref.autoSave", "Save files automatically", "{on?}", false, |s, p| pref(s, p, |x| &mut x.auto_save)),
+        spec!(
+            "pref.autoSaveDelay",
+            "Time before saving automatically",
+            "{seconds (1 to 300; 3 by default)}  how long a file rests after its last change before it is saved by itself → {seconds}",
+            false,
+            |s, p| {
+                let secs = req_num("pref.autoSaveDelay", p, "seconds")?;
+                if !secs.is_finite() {
+                    return Err(bad("pref.autoSaveDelay", "`seconds` must be a finite number"));
+                }
+                s.prefs.auto_save_delay = secs.clamp(crate::AUTO_SAVE_DELAY.0, crate::AUTO_SAVE_DELAY.1);
+                Ok(json!({"seconds": s.prefs.auto_save_delay}))
+            }
+        ),
+        spec!(
+            "pref.recentLimit",
+            "Recent files to remember",
+            "{files (5 to 50; 20 by default)}  how many files File ▸ Open recent and the Home screen remember; a smaller number drops the oldest at once → {files}",
+            false,
+            |s, p| {
+                let files = req_index("pref.recentLimit", p, "files")?;
+                s.prefs.recent_limit = files.clamp(crate::RECENT_LIMIT.0, crate::RECENT_LIMIT.1);
+                s.prefs.recent_files.truncate(s.prefs.recent_limit);
+                Ok(json!({"files": s.prefs.recent_limit}))
+            }
+        ),
         spec!("pref.startOnHome", "Start on the Home screen", "{on?}", false, |s, p| pref(s, p, |x| &mut x.start_on_home)),
         spec!("pref.loadingBanner", "Show the loading banner", "{on?}", false, |s, p| pref(s, p, |x| &mut x.loading_banner)),
         spec!("pref.nudge", "Nudge amount", "{small?, big?}", false, |s, p| {
@@ -569,7 +625,16 @@ pub fn specs() -> Vec<CommandSpec> {
                 Ok(json!({"language": s.prefs.language}))
             }
         ),
-        spec!("app.preferences", "Preferences", "{}", false, |s, _| ui(s, "dialog.preferences")),
+        spec!(
+            "app.preferences",
+            "Preferences",
+            "{page?: general|appearance|canvas|snapping|editing|files|spelling|collaboration}  opens the window, on that page when named",
+            false,
+            |s, p| {
+                s.request_ui("dialog.preferences", json!({"page": string(p, "page")}));
+                ok()
+            }
+        ),
         spec!("app.actions", "Actions", "{}", false, |s, _| ui(s, "palette.actions")),
         spec!("help.shortcuts", "Keyboard shortcuts", "{}", false, |s, _| ui(s, "panel.shortcuts")),
         spec!("help.about", "About Trama", "{}", false, |s, _| ui(s, "dialog.about")),
@@ -751,6 +816,38 @@ mod start_on_home_tests {
         assert_eq!(s.execute("pref.loadingBanner", &json!({"on": false})).unwrap()["on"], false);
         let saved: crate::Prefs = serde_json::from_value(serde_json::to_value(&s.prefs).unwrap()).unwrap();
         assert!(!saved.loading_banner);
+    }
+
+    #[test]
+    fn numbers_in_preferences_stay_in_range_and_survive_a_hand_edited_file() {
+        let mut s = Session::new();
+        assert_eq!(s.execute("pref.zoomSpeed", &json!({"speed": 99})).unwrap()["speed"], 3.0);
+        assert_eq!(s.execute("pref.autoSaveDelay", &json!({"seconds": 0})).unwrap()["seconds"], 1.0);
+        s.prefs.recent_files = (0..20).map(|i| format!("/tmp/{i}.trama")).collect();
+        assert_eq!(s.execute("pref.recentLimit", &json!({"files": 1})).unwrap()["files"], 5);
+        assert_eq!(s.prefs.recent_files.len(), 5);
+        for id in ["pref.zoomSpeed", "pref.autoSaveDelay", "pref.recentLimit"] {
+            assert!(s.execute(id, &json!({})).is_err(), "{id} needs its number");
+        }
+        let edited = json!({"theme": "dark", "zoom_speed": "fast", "auto_save_delay": -4, "recent_limit": 1e9});
+        let p: crate::Prefs = serde_json::from_value(edited).unwrap();
+        assert_eq!((p.theme.as_str(), p.zoom_speed, p.auto_save_delay, p.recent_limit), ("dark", 1.0, 1.0, 50));
+        // Files from before these settings keep what the app did.
+        let old: crate::Prefs = serde_json::from_value(json!({"theme": "dark"})).unwrap();
+        assert_eq!((old.zoom_speed, old.auto_save_delay, old.recent_limit), (1.0, 3.0, 20));
+    }
+
+    #[test]
+    fn a_view_switch_with_no_file_open_is_kept_for_the_next_one() {
+        let mut s = Session::empty();
+        assert!(s.docs.is_empty());
+        let before = super::setting(&s, "view.rulers").unwrap();
+        assert_eq!(s.execute("view.rulers", &json!({})).unwrap()["on"], !before);
+        assert_eq!(super::setting(&s, "view.rulers"), Some(!before));
+        s.execute("file.new", &json!({})).unwrap();
+        assert_eq!(s.ds().unwrap().view.rulers, !before);
+        // One that stays with its file still needs a file.
+        assert!(Session::empty().execute("view.outlines", &json!({})).is_err());
     }
 
     #[test]

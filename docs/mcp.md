@@ -737,7 +737,7 @@ on; `key` resolves keys the way the canvas does. Commands behind keys:
   is left out) as `{start, end, word, suggestions}` in chars; nothing for a language without a
   dictionary or past 20,000 chars. `text.spell.replace {start, end, word}` replaces one of them (one
   undo step with the rest of the edit), `text.spell.addWord {word}` keeps a word in the dictionary
-  (the preferences) and `text.spell.ignore {word}` hides it until the app closes.
+  (the preferences), `text.spell.removeWord {word}` takes it out again and `text.spell.ignore {word}` hides it until the app closes.
 - `pref.uiScale {scale?}`: how large the whole interface is drawn, relative to the system's display
   scale: 1 (the default) is the system's own size on every screen, 1.25 means 125 %, not 125; from
   0.75 to 3 (outside the range it stops at the nearest end; `"auto"` is 1). Omit `scale` to read it.
@@ -745,6 +745,14 @@ on; `key` resolves keys the way the canvas does. Commands behind keys:
   it is larger; the choice is kept. In the browser the interface always follows the browser's zoom.
 - `pref.autoSave {on?}`: files that have a path save themselves a few seconds after they change
   (off by default; the desktop app's timer does it, so scripts still call `file.save`).
+- `pref.autoSaveDelay {seconds}`: how long a file rests after its last change before it saves itself
+  (1 to 300, 3 by default; a number outside stops at the nearest end). `pref.recentLimit {files}`: how
+  many recent files are remembered (5 to 50, 20 by default; a lower number drops the oldest now).
+  `pref.zoomSpeed {speed}`: how fast a mouse wheel zooms (0.25 to 3, 1 is the usual; a trackpad pinch
+  keeps its own speed).
+- `app.preferences {page?}`: opens Preferences at a section (`general`, `appearance`, `canvas`,
+  `snapping`, `editing`, `files`, `spelling` or `collaboration`). Like every dialog it never opens from a
+  programmatic call: the menus use it.
 - `pref.loadingBanner {on?}`: the desktop app shows its loading banner while it gets ready
 - `pref.startOnHome {on?}` (on by default): the desktop app starts on the Home screen instead of in a new file
   (off by default; files named on the command line still open, and `--control` starts in a new
