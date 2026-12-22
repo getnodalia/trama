@@ -99,6 +99,11 @@ pub const AGENT: Color32 = Color32::from_rgb(0xF5, 0x9E, 0x0B);
 /// Components, variants and instances on the canvas: magenta, so they never read as the purple
 /// accent of a plain selection.
 pub const COMPONENT: Color32 = Color32::from_rgb(0xD1, 0x2D, 0x8E);
+/// What the desktop app's loading banner says until the window is ready.
+pub fn starting_label() -> &'static str {
+    crate::i18n::tr("Starting…")
+}
+
 /// Handoff status badges (white text on these, in both themes).
 pub const DEV_READY: Color32 = Color32::from_rgb(0x08, 0x7D, 0x4F);
 pub const DEV_CHANGED: Color32 = Color32::from_rgb(0xA7, 0x5B, 0x00);
