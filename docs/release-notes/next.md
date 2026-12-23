@@ -1,6 +1,4 @@
-Trama 0.13.0 estrena los iconos propios de Nodalia y un icono de aplicación nuevo.
-
-*Trama 0.13.0 brings Nodalia's own icons and a new app icon.*
+# Pendiente para la próxima versión · Pending for the next release
 
 ## Español
 
@@ -19,18 +17,3 @@ Trama 0.13.0 estrena los iconos propios de Nodalia y un icono de aplicación nue
 - **One language.** All the Creator apps draw their icons from the same set, so the same command looks the same in every one.
 - **Sharp in light and dark.** Edges are fitted to the pixels of the screen, and a disabled command is drawn in a single tone.
 - **A new app icon.** Charles Babbage is still the face of Trama, now drawn by Nodalia, in front of the punched cards of a loom, in purple and pink. The Creator apps are in full colour, so they are recognised together at a glance.
-
-## Descargas · Downloads
-
-| Sistema · System | Archivo · File |
-|---|---|
-| macOS (Apple Silicon e Intel) | `trama-0.13.0-macos-universal.dmg` |
-| macOS · línea de comandos / CLI | `trama-cli-0.13.0-macos-universal.zip` |
-| Windows x64 | `trama-0.13.0-windows-x64.msi` · `trama-0.13.0-windows-x64-portable.zip` |
-| Linux x86_64 · AppImage | `trama-0.13.0-linux-x86_64.AppImage` |
-| Debian, Ubuntu | `trama-0.13.0-linux-x86_64.deb` |
-| Fedora, openSUSE | `trama-0.13.0-linux-x86_64.rpm` |
-| Linux x86_64 · tar.gz | `trama-0.13.0-linux-x86_64.tar.gz` |
-
-- **AppImage:** `chmod +x trama-0.13.0-linux-x86_64.AppImage` y ábrela · *then run it*.
-- Sumas SHA-256 en `SHA256SUMS`, `SHA256SUMS-macos` y `SHA256SUMS-windows`.
