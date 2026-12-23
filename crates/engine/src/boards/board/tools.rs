@@ -263,6 +263,10 @@ impl Session {
 
     pub(crate) fn erase_up(&mut self) -> Result<()> {
         self.tool.overlay.brush = None;
+        // The eraser end of a pen: back to the tool in hand.
+        if let Some(t) = self.tool.temp_from.take() {
+            self.tool.tool = t;
+        }
         self.commit_interaction()
     }
 

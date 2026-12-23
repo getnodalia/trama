@@ -94,8 +94,7 @@ pub struct CanvasState {
     /// something on the canvas with a cursor of its own has it (a ruler guide, a gradient handle).
     pub cursor: Option<crate::cursors::Shown>,
     preedit: Option<PreeditView>,
-    /// The pen pressure last reported during the current press (pen and stylus touches; the
-    /// winit backends and browsers that report it).
+    /// The pen pressure last reported during the current press.
     pressure: Option<f32>,
     /// The latest scroll came from a mouse wheel rather than a trackpad (Scroll wheel zoom).
     wheel_is_mouse: bool,

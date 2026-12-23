@@ -8,10 +8,11 @@ use trama_doc::geom::{Affine, BezPath, Point};
 use trama_doc::proto::{Action, Direction, Easing, Interaction, OverlayPosition, Transition, Trigger};
 use trama_doc::{
     BoolOp, CellAlign, ContentAlign, CrossAlign, Document, EffectKind, GridAlign, GridKind, GridTrack, HConstraint, LayoutMode, LetterSpacing,
-    LineHeight, MainAlign, Node, NodeId, NodeKind, Sizing, StrokeAlign, StrokeCap, TextAlignH, TextAlignV, TextAutoResize, TextCase, TextDecoration,
-    TextStyle, VConstraint, VariableType, VariableValue,
+    LineHeight, MainAlign, Node, NodeId, NodeKind, ParagraphStyle, Sizing, StrokeAlign, StrokeCap, Style, StyleKind, TextAlignH, TextAlignV,
+    TextAutoResize, TextCase, TextDecoration, TextStyle, VConstraint, VariableType, VariableValue,
 };
 
+use super::library::{self, Library};
 use super::{ROOT_ID, fingerprint, layout_fingerprint, strokes_fingerprint, text_fingerprint, tokens_fingerprint, uuid};
 use crate::{FormatError, io_err};
 
@@ -134,6 +135,7 @@ struct Media {
 
 struct Exporter<'a> {
     doc: &'a Document,
+    library: Library<'a>,
     file_id: String,
     page_ids: Vec<(NodeId, String)>,
     ids: BTreeMap<NodeId, String>,
@@ -209,6 +211,12 @@ fn matches_fingerprint(node: &Node, key: &str, current: Option<String>) -> bool 
 /// Recover preserved content for a layer originally imported as raw SVG.
 fn svg_raw_source(node: &Node) -> Option<Value> {
     node.plugin_data.contains_key("penpot.svgRawStatus").then(|| source_value(node, "content")).flatten()
+}
+
+/// The original tokens an imported file keeps on its first page.
+fn token_source(page: &Node) -> Option<&str> {
+    let (_, source) = page.plugin_data.iter().find(|(k, _)| k.starts_with("penpot.tokens."))?;
+    serde_json::from_str::<Value>(source).is_ok().then_some(source)
 }
 
 /// Serialize finite path elements as Penpot commands, converting quadratics to cubics.
@@ -358,9 +366,10 @@ fn weight_of(style: &str) -> u16 {
 }
 
 /// Preserve an imported provider id or derive an offline family reference.
-fn font_id(node: &Node, family: &str) -> String {
-    for key in ["penpot.googleFontRefs", "penpot.customFontRefs"] {
-        let refs = node.plugin_data.get(key).and_then(|raw| serde_json::from_str::<Value>(raw).ok());
+fn font_id<'n>(nodes: impl IntoIterator<Item = &'n Node>, family: &str) -> String {
+    let keys = ["penpot.googleFontRefs", "penpot.customFontRefs", "penpot.customLibraryFontRefs"];
+    for stored in nodes.into_iter().flat_map(|n| keys.into_iter().filter_map(|k| n.plugin_data.get(k))) {
+        let refs = Some(stored).and_then(|raw| serde_json::from_str::<Value>(raw).ok());
         if let Some(id) = refs
             .as_ref()
             .and_then(Value::as_array)
@@ -379,6 +388,54 @@ fn font_id(node: &Node, family: &str) -> String {
     format!("gfont-{slug}")
 }
 
+/// The font a text style sets, in the fields Penpot's text and typographies share.
+fn font_attrs(style: &TextStyle, font_id: String) -> Map<String, Value> {
+    let weight = weight_of(&style.font_style);
+    let italic = style.font_style.to_ascii_lowercase().contains("italic") || style.font_style.to_ascii_lowercase().contains("oblique");
+    let variant = match (weight, italic) {
+        (400, false) => "regular".to_owned(),
+        (400, true) => "italic".to_owned(),
+        (w, true) => format!("{w}italic"),
+        (w, false) => w.to_string(),
+    };
+    let line_height = match style.line_height {
+        LineHeight::Percent(p) => p / 100.0,
+        LineHeight::Pixels(px) if style.font_size > 0.0 => px / style.font_size,
+        _ => 1.2,
+    };
+    let letter_spacing = match style.letter_spacing {
+        LetterSpacing::Pixels(px) => px,
+        LetterSpacing::Percent(p) => p * style.font_size / 100.0,
+    };
+    let mut out = Map::new();
+    out.insert("fontFamily".into(), json!(style.font_family));
+    out.insert("fontId".into(), json!(font_id));
+    out.insert("fontVariantId".into(), json!(variant));
+    out.insert("fontSize".into(), json!(num_text(style.font_size)));
+    out.insert("fontWeight".into(), json!(weight.to_string()));
+    out.insert("fontStyle".into(), json!(if italic { "italic" } else { "normal" }));
+    out.insert("lineHeight".into(), json!(num_text(line_height)));
+    out.insert("letterSpacing".into(), json!(num_text(letter_spacing)));
+    out.insert(
+        "textDecoration".into(),
+        json!(match style.decoration {
+            TextDecoration::None => "none",
+            TextDecoration::Underline => "underline",
+            TextDecoration::Strikethrough => "line-through",
+        }),
+    );
+    out.insert(
+        "textTransform".into(),
+        json!(match style.case {
+            TextCase::Upper => "uppercase",
+            TextCase::Lower => "lowercase",
+            TextCase::Title => "capitalize",
+            _ => "none",
+        }),
+    );
+    out
+}
+
 impl<'a> Exporter<'a> {
     fn new(doc: &'a Document) -> Self {
         let file_id = doc
@@ -388,8 +445,10 @@ impl<'a> Exporter<'a> {
             .find(|id| uuid(id))
             .cloned()
             .unwrap_or_else(|| derived_id(&format!("file:{}", doc.name)));
+        let keeps_tokens = doc.pages.first().and_then(|p| doc.node(*p)).and_then(token_source).is_some();
         Exporter {
             doc,
+            library: Library::new(doc, &file_id, keeps_tokens, |seed| derived_id(&format!("{file_id}:{seed}"))),
             file_id,
             page_ids: Vec::new(),
             ids: BTreeMap::new(),
@@ -545,6 +604,7 @@ impl<'a> Exporter<'a> {
                 entries.push((format!("{base}/components/{id}.json"), component.clone()));
             }
         }
+        entries.extend(self.library_entries(&base));
         let mut blobs: Vec<(String, Vec<u8>)> = Vec::new();
         for media in self.media.values() {
             entries.push((
@@ -578,6 +638,43 @@ impl<'a> Exporter<'a> {
             writer.add(path, bytes).map_err(io_err)?;
         }
         Ok((writer.finish().map_err(io_err)?, self.warnings))
+    }
+
+    /// The shared colours and typographies, as members of the archive.
+    fn library_entries(&mut self, base: &str) -> Vec<(String, Value)> {
+        if self.library.leaves_out(self.doc) {
+            self.warn(
+                "Penpot's library holds typographies and single colors or gradients; other shared styles were left out and their layers keep their look",
+            );
+        }
+        let styles: Vec<(String, &Style)> = self.library.entries().map(|(id, style)| (id.to_owned(), style)).collect();
+        let mut out = Vec::new();
+        for (id, style) in styles {
+            let mut fields = library::entry(&id, &style.name);
+            let folder = match &style.kind {
+                StyleKind::Paint { paints } => {
+                    let Some(mut paint) = library::single_paint(paints).and_then(|p| self.paint_fields(p, false)) else { continue };
+                    for (key, name) in [("fillColor", "color"), ("fillColorGradient", "gradient"), ("fillOpacity", "opacity")] {
+                        if let Some(value) = paint.remove(key) {
+                            fields.insert(name.into(), value);
+                        }
+                    }
+                    "colors"
+                }
+                StyleKind::Text { style: font, paragraph } => {
+                    if font.decoration != TextDecoration::None || **paragraph != ParagraphStyle::default() {
+                        self.warn("Penpot typographies hold no decoration, paragraph spacing, lists or font features; those of the text styles were left out");
+                    }
+                    let pages = self.doc.pages.iter().filter_map(|p| self.doc.node(*p));
+                    fields.extend(font_attrs(font, font_id(pages, &font.font_family)));
+                    fields.remove("textDecoration");
+                    "typographies"
+                }
+                StyleKind::Effect { .. } | StyleKind::Grid { .. } => continue,
+            };
+            out.push((format!("{base}/{folder}/{id}.json"), Value::Object(fields)));
+        }
+        out
     }
 
     fn page_json(&self, page: NodeId, page_id: &str, index: usize, background: Color) -> Value {
@@ -744,7 +841,9 @@ impl<'a> Exporter<'a> {
         fields.insert("parentId".into(), json!(parent));
         fields.insert("frameId".into(), json!(frame));
         fields.insert("pageId".into(), json!(page_id));
-        fields.insert("fills".into(), Value::Array(self.paints(&node.fills, false)));
+        let mut fills = self.paints(&node.fills, false);
+        self.library.link_paint(&mut fills, "fillColor", node.styles.fill.as_deref(), &node.fills);
+        fields.insert("fills".into(), Value::Array(fills));
         fields.insert("strokes".into(), Value::Array(self.strokes(node, typ)));
         appearance_fields(node, &mut fields);
         self.effects(node, &mut fields);
@@ -851,7 +950,8 @@ impl<'a> Exporter<'a> {
         fields.insert("fills".into(), json!([]));
         let unchanged = matches_fingerprint(node, "text", text_fingerprint(node));
         match (unchanged, source_value(node, "content")) {
-            (true, Some(content)) => {
+            (true, Some(mut content)) => {
+                self.library.relink(&mut content);
                 fields.insert("content".into(), content);
                 if let Some(position) = source_value(node, "positionData") {
                     fields.insert("positionData".into(), position);
@@ -985,12 +1085,14 @@ impl<'a> Exporter<'a> {
 
     fn strokes(&mut self, node: &Node, typ: &str) -> Vec<Value> {
         if matches_fingerprint(node, "strokes", strokes_fingerprint(node))
-            && let Some(Value::Array(source)) = source_value(node, "strokes")
+            && let Some(Value::Array(mut source)) = source_value(node, "strokes")
             && !source.iter().any(|s| s.get("strokeImage").is_some())
         {
+            source.iter_mut().for_each(|s| self.library.relink(s));
             return source;
         }
         let mut strokes = self.paints(&node.strokes, true);
+        self.library.link_paint(&mut strokes, "strokeColor", node.styles.stroke.as_deref(), &node.strokes);
         let props = &node.stroke;
         let w = props.weight;
         let near = |a: &[f64], b: &[f64]| a.len() == b.len() && a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-6);
@@ -1266,53 +1368,16 @@ impl<'a> Exporter<'a> {
     }
 
     fn text_attrs(&mut self, node: &Node, style: &TextStyle, align: &str) -> Map<String, Value> {
-        let weight = weight_of(&style.font_style);
-        let italic = style.font_style.to_ascii_lowercase().contains("italic") || style.font_style.to_ascii_lowercase().contains("oblique");
-        let variant = match (weight, italic) {
-            (400, false) => "regular".to_owned(),
-            (400, true) => "italic".to_owned(),
-            (w, true) => format!("{w}italic"),
-            (w, false) => w.to_string(),
-        };
-        let line_height = match style.line_height {
-            LineHeight::Percent(p) => p / 100.0,
-            LineHeight::Pixels(px) if style.font_size > 0.0 => px / style.font_size,
-            _ => 1.2,
-        };
-        let letter_spacing = match style.letter_spacing {
-            LetterSpacing::Pixels(px) => px,
-            LetterSpacing::Percent(p) => p * style.font_size / 100.0,
-        };
         let fills = match &style.fills {
             Some(fills) => self.paints(fills, false),
-            None => self.paints(&node.fills, false),
+            None => {
+                let mut fills = self.paints(&node.fills, false);
+                self.library.link_paint(&mut fills, "fillColor", node.styles.fill.as_deref(), &node.fills);
+                fills
+            }
         };
-        let mut out = Map::new();
-        out.insert("fontFamily".into(), json!(style.font_family));
-        out.insert("fontId".into(), json!(font_id(node, &style.font_family)));
-        out.insert("fontVariantId".into(), json!(variant));
-        out.insert("fontSize".into(), json!(num_text(style.font_size)));
-        out.insert("fontWeight".into(), json!(weight.to_string()));
-        out.insert("fontStyle".into(), json!(if italic { "italic" } else { "normal" }));
-        out.insert("lineHeight".into(), json!(num_text(line_height)));
-        out.insert("letterSpacing".into(), json!(num_text(letter_spacing)));
-        out.insert(
-            "textDecoration".into(),
-            json!(match style.decoration {
-                TextDecoration::None => "none",
-                TextDecoration::Underline => "underline",
-                TextDecoration::Strikethrough => "line-through",
-            }),
-        );
-        out.insert(
-            "textTransform".into(),
-            json!(match style.case {
-                TextCase::Upper => "uppercase",
-                TextCase::Lower => "lowercase",
-                TextCase::Title => "capitalize",
-                _ => "none",
-            }),
-        );
+        let mut out = font_attrs(style, font_id([node], &style.font_family));
+        self.library.link_text(&mut out, style);
         out.insert("textAlign".into(), json!(align));
         out.insert("fills".into(), Value::Array(fills));
         out
@@ -1702,8 +1767,7 @@ impl<'a> Exporter<'a> {
     /// warning, so no reference may name it.
     fn tokens_json(&mut self) -> Option<String> {
         let first = self.doc.pages.first().and_then(|p| self.node(*p));
-        let source = first.and_then(|p| p.plugin_data.iter().find(|(k, _)| k.starts_with("penpot.tokens.")).map(|(_, v)| v.clone()));
-        if let Some(source) = source.filter(|s| serde_json::from_str::<Value>(s).is_ok()) {
+        if let Some(source) = first.and_then(token_source).map(str::to_owned) {
             if first.and_then(|p| p.plugin_data.get("penpot.fp.tokens")) != tokens_fingerprint(self.doc).as_ref() {
                 self.warn("Variables edited since the Penpot import are not exported; the file keeps its original Penpot tokens");
             }

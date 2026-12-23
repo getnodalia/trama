@@ -25,6 +25,9 @@ mod embedded_fonts;
 mod export;
 #[cfg(test)]
 mod export_tests;
+mod library;
+#[cfg(test)]
+mod library_tests;
 mod prototype;
 
 pub use export::export;
@@ -670,10 +673,12 @@ pub fn import(bytes: &[u8]) -> Result<(Document, Vec<String>), FormatError> {
         }
     }
     doc.repair();
+    library::settle_links(&mut doc);
     link_local_instances(&mut doc, &mut warnings);
     // Map safe, unambiguous Penpot applied-token references to native bindings
     // after the instance graph is built, without changing the imported paint/geometry.
     bind_applied_tokens(&mut doc, &active_modes, &mut warnings);
+    library::prefer_tokens(&mut doc);
     // The prototype links name shapes by their Penpot ids, which only resolve once every
     // page is in the document.
     import_prototype_links(&mut doc, &mut warnings);
@@ -709,14 +714,22 @@ pub(crate) fn layout_fingerprint(doc: &Document, id: NodeId) -> Option<String> {
 /// Fingerprint native text and its paints for source-preserving export.
 pub(crate) fn text_fingerprint(node: &trama_doc::Node) -> Option<String> {
     match &node.kind {
-        NodeKind::Text(text) => fingerprint(&serde_json::json!({"text": text, "fills": node.fills})),
+        NodeKind::Text(text) => fingerprint(&with_style(serde_json::json!({"text": text, "fills": node.fills}), &node.styles.fill)),
         _ => None,
     }
 }
 
 /// Fingerprint stroke paints and stroke geometry settings.
 pub(crate) fn strokes_fingerprint(node: &trama_doc::Node) -> Option<String> {
-    fingerprint(&serde_json::json!({"strokes": node.strokes, "stroke": node.stroke}))
+    fingerprint(&with_style(serde_json::json!({"strokes": node.strokes, "stroke": node.stroke}), &node.styles.stroke))
+}
+
+/// `value` with the colour style it is linked to, if any: unlinking alone is an edit too.
+fn with_style(mut value: Value, style: &Option<String>) -> Value {
+    if let (Some(style), Some(fields)) = (style, value.as_object_mut()) {
+        fields.insert("style".into(), Value::from(style.as_str()));
+    }
+    value
 }
 
 /// Fingerprint native variables for source-preserving token export.
@@ -1016,7 +1029,8 @@ fn match_instance_tree(
         || blocks(copy.guides != source.guides)
         || blocks(copy.exports != source.exports)
         || blocks(copy.interactions != source.interactions)
-        || copy.styles != source.styles
+        || copy.styles.effect != source.styles.effect
+        || copy.styles.grid != source.styles.grid
         || copy.bound != source.bound
         || blocks(copy.var_modes != source.var_modes)
     {
@@ -1026,10 +1040,11 @@ fn match_instance_tree(
     if copy.name != source.name {
         overrides.insert("name".into());
     }
-    if copy.fills != source.fills {
+    // A link to a shared style travels with the values it sets.
+    if copy.fills != source.fills || copy.styles.fill != source.styles.fill {
         overrides.insert("fills".into());
     }
-    if copy.strokes != source.strokes || copy.stroke != source.stroke {
+    if copy.strokes != source.strokes || copy.stroke != source.stroke || copy.styles.stroke != source.styles.stroke {
         overrides.insert("strokes".into());
     }
     if copy.effects != source.effects {
@@ -1068,6 +1083,7 @@ fn match_instance_tree(
             || a.features != b.features
             || a.leading_trim != b.leading_trim
             || a.path != b.path
+            || copy.styles.text != source.styles.text
         {
             overrides.insert("textStyle".into());
         }
@@ -1093,7 +1109,7 @@ fn differing_fields(copy: &trama_doc::Node, source: &trama_doc::Node) -> Vec<&'s
         ("guides", copy.guides != source.guides),
         ("exports", copy.exports != source.exports),
         ("interactions", copy.interactions != source.interactions),
-        ("styles", copy.styles != source.styles),
+        ("styles", copy.styles.effect != source.styles.effect || copy.styles.grid != source.styles.grid),
         ("variable bindings", copy.bound != source.bound),
         ("variable modes", copy.var_modes != source.var_modes),
     ]
@@ -1485,36 +1501,41 @@ fn import_document_colors(z: &mut ZipArchive<Cursor<&[u8]>>, base: &str, doc: &m
     }
     for path in paths.into_iter().take(2048) {
         if let Ok(value) = json(z, &path, budget) {
-            if let Some(color) = string(&value, "color").and_then(Color::from_hex) {
-                let color = color.with_alpha((color.a as f64 * number(&value, "opacity", 1.0).clamp(0.0, 1.0)) as f32);
-                if !doc.document_colors.contains(&color) {
-                    doc.document_colors.push(color);
+            let opacity = number(&value, "opacity", 1.0).clamp(0.0, 1.0);
+            let mut paint = if let Some(color) = string(&value, "color").and_then(Color::from_hex) {
+                let shown = color.with_alpha((color.a as f64 * opacity) as f32);
+                if !doc.document_colors.contains(&shown) {
+                    doc.document_colors.push(shown);
                 }
-                if doc.styles.len() < 8192
-                    && let (Some(id), Some(name)) = (string(&value, "id").filter(|s| uuid(s)), string(&value, "name"))
-                {
-                    let full_name = match string(&value, "path").filter(|s| !s.is_empty()) {
-                        Some(path) => format!("{path}/{name}"),
-                        None => name.to_owned(),
-                    };
-                    doc.styles.push(Style {
-                        id: format!("penpot:color:{base}:{id}"),
-                        name: full_name.chars().take(256).collect(),
-                        description: "Imported from Penpot color library".into(),
-                        kind: StyleKind::Paint { paints: vec![Paint::solid(color)] },
-                        bound: BTreeMap::new(),
-                    });
+                Paint::solid(color)
+            } else if let Some(gradient) = value.get("gradient").and_then(gradient) {
+                Paint::gradient(gradient)
+            } else {
+                if value.get("image").is_some() {
+                    warn(warnings, "Image swatches of the Penpot library stay on the layers that use them; they are not added as styles".into());
                 }
-            } else if value.get("gradient").is_some() || value.get("image").is_some() {
-                warn(warnings, "Gradient/image library swatches kept on imported shapes; not added to the solid color palette".into());
+                continue;
+            };
+            // As on a layer, so one that uses the swatch has the paint the style holds.
+            paint.opacity = opacity as f32;
+            if doc.styles.len() < 8192
+                && let (Some(id), Some(name)) = (string(&value, "id").filter(|s| uuid(s)), string(&value, "name"))
+            {
+                doc.styles.push(Style {
+                    id: library::color_id(base, id),
+                    name: library::full_name(&value, name),
+                    description: "Imported from Penpot color library".into(),
+                    kind: StyleKind::Paint { paints: vec![paint] },
+                    bound: BTreeMap::new(),
+                });
             }
         }
     }
 }
 
 /// Import named Penpot typography assets as native reusable Trama text styles.
-/// Keep original values on the text nodes: attaching a shared style automatically
-/// would override local formatting unless the source explicitly links it.
+/// Text layers keep their own values; those that name a typography and show it are linked to it
+/// ([`library::settle_links`]).
 fn import_typography_styles(
     z: &mut ZipArchive<Cursor<&[u8]>>,
     base: &str,
@@ -1547,10 +1568,6 @@ fn import_typography_styles(
         let Some(name) = string(&value, "name").filter(|s| !s.is_empty()) else {
             continue;
         };
-        let name = match string(&value, "path").filter(|s| !s.is_empty()) {
-            Some(path) => format!("{path}/{name}"),
-            None => name.to_owned(),
-        };
         // Typography-library assets can reference a Penpot-managed font that
         // has no matching text run yet. Retain that reference on the page for
         // diagnosing missing/custom families without claiming to own its bytes.
@@ -1561,8 +1578,8 @@ fn import_typography_styles(
         }
         let style = text_style(&value, &TextStyle::default());
         doc.styles.push(Style {
-            id: format!("penpot:text:{base}:{id}"),
-            name: name.chars().take(256).collect(),
+            id: library::text_id(base, id),
+            name: library::full_name(&value, name),
             description: "Imported from Penpot typography library".into(),
             kind: StyleKind::Text { style, paragraph: Default::default() },
             bound: BTreeMap::new(),
@@ -1680,7 +1697,7 @@ fn import_composite_token_styles(source: &Value, base: &str, doc: &mut Document,
             }
             if let Some(kind) = composite_token_style(token) {
                 doc.styles.push(Style {
-                    id: format!("penpot:token-style:{base}:{set_name}:{name}"),
+                    id: format!("{}{base}:{set_name}:{name}", library::TOKEN_STYLE),
                     name: format!("Penpot tokens/{set_name}/{name}").chars().take(256).collect(),
                     description: "Imported from a literal compound Penpot token; theme aliases remain source metadata".into(),
                     kind,
@@ -3409,6 +3426,8 @@ impl LayerImport<'_, '_> {
             // Unlike Node::new's design-tool defaults, absence of a Penpot fill means no fill.
             node.fills = fills;
             node.strokes = strokes;
+            node.styles.fill = if typ == "text" { library::text_paint_link(v) } else { library::paint_link(v, "fills") };
+            node.styles.stroke = library::paint_link(v, "strokes");
             apply_appearance(node, v);
             node.effects = effects(v, self.warnings);
             if node.kind.is_frame_like() {
@@ -3683,8 +3702,28 @@ fn text_style(v: &Value, base: &TextStyle) -> TextStyle {
     if !paints.is_empty() {
         style.fills = Some(paints);
     }
+    // Whether the text shows that style is settled once the document is whole.
+    style.style_id = library::typography_link(v);
     style
 }
+
+/// Text properties a paragraph or run takes from the levels above it unless it sets its own.
+const TEXT_KEYS: &[&str] = &[
+    "fontFamily",
+    "fontId",
+    "fontVariantId",
+    "fontSize",
+    "fontWeight",
+    "fontStyle",
+    "textDecoration",
+    "textTransform",
+    "letterSpacing",
+    "lineHeight",
+    "fills",
+    "textAlign",
+    "typographyRefId",
+    "typographyRefFile",
+];
 
 /// Penpot nests paragraphs, lines and character runs. Keep runs at Unicode character offsets;
 /// bytes would truncate multibyte characters when the user edits the resulting Trama text.
@@ -3695,22 +3734,9 @@ fn text_node(v: &Value) -> TextData {
         // Inherit explicit properties down the tree rather than losing them if
         // the actual text run only contains the `text` field.
         let mut style = inherited.clone();
-        for key in [
-            "fontFamily",
-            "fontId",
-            "fontVariantId",
-            "fontSize",
-            "fontWeight",
-            "fontStyle",
-            "textDecoration",
-            "textTransform",
-            "letterSpacing",
-            "lineHeight",
-            "fills",
-            "textAlign",
-        ] {
-            if let Some(value) = v.get(key) {
-                style.insert(key.into(), value.clone());
+        for key in TEXT_KEYS {
+            if let Some(value) = v.get(*key) {
+                style.insert((*key).into(), value.clone());
             }
         }
         if v.get("fills").is_none() && (v.get("fillColor").is_some() || v.get("fillColorGradient").is_some()) {
@@ -3745,40 +3771,14 @@ fn text_node(v: &Value) -> TextData {
     }
     let mut initial = serde_json::Map::new();
     if let Some(root) = v.get("content") {
-        for key in [
-            "fontFamily",
-            "fontId",
-            "fontVariantId",
-            "fontSize",
-            "fontWeight",
-            "fontStyle",
-            "textDecoration",
-            "textTransform",
-            "letterSpacing",
-            "lineHeight",
-            "fills",
-            "textAlign",
-        ] {
-            if let Some(value) = v.get(key) {
-                initial.insert(key.into(), value.clone());
+        for key in TEXT_KEYS {
+            if let Some(value) = v.get(*key) {
+                initial.insert((*key).into(), value.clone());
             }
         }
-        for key in [
-            "fontFamily",
-            "fontId",
-            "fontVariantId",
-            "fontSize",
-            "fontWeight",
-            "fontStyle",
-            "textDecoration",
-            "textTransform",
-            "letterSpacing",
-            "lineHeight",
-            "fills",
-            "textAlign",
-        ] {
-            if let Some(value) = root.get(key) {
-                initial.insert(key.into(), value.clone());
+        for key in TEXT_KEYS {
+            if let Some(value) = root.get(*key) {
+                initial.insert((*key).into(), value.clone());
             }
         }
         walk(root, &mut fragments, 0, &initial);
