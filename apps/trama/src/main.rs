@@ -243,6 +243,8 @@ fn main() -> eframe::Result {
         "Trama",
         options,
         Box::new(|cc| {
+            // Number fields and sliders follow the system's decimal mark.
+            cc.egui_ctx.options_mut(|o| o.decimal_separator = nodalia_region::system().decimal);
             if let Some(state) = &cc.wgpu_render_state {
                 graphics.opened(&state.adapter.get_info());
             }
