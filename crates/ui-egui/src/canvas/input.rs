@@ -1,3 +1,5 @@
+use egui::{PointerPathKind, PointerPathPoint};
+
 use super::{FigApp, Point, PointerKind, Pos2, Rect, Ui, json, pointer_event};
 
 /// What a hover was found in: the event (where, the modifiers, the zoom) and what decides what it
@@ -374,27 +376,37 @@ pub(super) fn input(app: &mut FigApp, ui: &mut Ui, resp: &egui::Response) -> boo
         }
         None
     };
-    // Pen pressure comes with touch events (a pen on Windows, a stylus in a browser); a mouse,
-    // macOS and Linux tablets report none and draw at the stroke weight.
-    let force = ctx.input(|i| {
-        i.events.iter().rev().find_map(|e| match e {
-            egui::Event::Touch { force: Some(f), .. } if f.is_finite() && *f > 0.0 => Some(f.clamp(0.0, 1.0)),
-            _ => None,
-        })
-    });
-    if force.is_some() {
-        app.canvas.pressure = force;
-    }
-    if let Some(k) = kind {
-        let at = if matches!(k, PointerKind::Down) { press_pos.unwrap_or(pos) } else { pos };
-        send(app, k, at, &mods);
-        // The pointer also let go within this frame (a quick click, or a slow frame): the tools get
-        // the release too, so the press's gesture ends — a quick click with a shape tool still
-        // draws and returns to Move, and a double-click right after drawing finds the Move tool.
-        if matches!(k, PointerKind::Down) && primary_released {
-            app.canvas.dragging = false;
-            send(app, PointerKind::Up, release_pos.unwrap_or(pos), &mods);
+    // Every point the pointer went through this frame, in order: a tablet reports several, each with
+    // its pressure (a mouse has none and draws at the stroke weight).
+    let path = ctx.input(|i| i.pointer_path());
+    let pressed = path.iter().position(|p| p.kind == PointerPathKind::Pressed(egui::PointerButton::Primary));
+    let released = path.iter().rposition(|p| p.kind == PointerPathKind::Released(egui::PointerButton::Primary));
+    // The pen lifts with no pressure left: the release is not a point of the stroke.
+    let held = |from: usize| path.get(from..released.unwrap_or(path.len()).max(from)).unwrap_or_default();
+    match kind {
+        Some(PointerKind::Down) => {
+            app.canvas.pressure = pressed.and_then(|i| path.get(i)).and_then(PointerPathPoint::pressure);
+            // The eraser end of a pen erases what the marker or the highlighter in hand draws.
+            if pressed.and_then(|i| path.get(i)).is_some_and(PointerPathPoint::is_eraser) {
+                app.session.erase_with_pen();
+            }
+            send(app, PointerKind::Down, press_pos.unwrap_or(pos), &mods);
+            draw_on(app, held(pressed.map_or(0, |i| i + 1)), &mods);
+            // The pointer also let go within this frame (a quick click, or a slow frame): the tools get
+            // the release too, so the press's gesture ends — a quick click with a shape tool still
+            // draws and returns to Move, and a double-click right after drawing finds the Move tool.
+            if primary_released {
+                app.canvas.dragging = false;
+                send(app, PointerKind::Up, release_pos.unwrap_or(pos), &mods);
+            }
         }
+        Some(PointerKind::Move) if app.session.drawing_freehand() => draw_on(app, held(0), &mods),
+        Some(PointerKind::Up) => {
+            draw_on(app, held(0), &mods);
+            send(app, PointerKind::Up, pos, &mods);
+        }
+        Some(k) => send(app, k, pos, &mods),
+        None => {}
     }
     // Padding hover changes the cursor without skipping the normal hover and context-menu paths.
     if let Some(cursor) = handle_cursor {
@@ -402,6 +414,18 @@ pub(super) fn input(app: &mut FigApp, ui: &mut Ui, resp: &egui::Response) -> boo
         false
     } else {
         true
+    }
+}
+
+/// The points of a frame, to a stroke being drawn or erased: it has corners without all of them. Any
+/// other gesture needs only the last one, which it gets as its move.
+fn draw_on(app: &mut FigApp, points: &[PointerPathPoint], m: &egui::Modifiers) {
+    if !app.session.drawing_freehand() {
+        return;
+    }
+    for p in points {
+        app.canvas.pressure = p.pressure().or(app.canvas.pressure);
+        send(app, PointerKind::Move, p.pos, m);
     }
 }
 
