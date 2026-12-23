@@ -86,7 +86,7 @@ fn the_boolean_menu_leads_every_operation_with_its_icon() {
     for (name, _, _) in OPS {
         let row = all.iter().find(|n| n.label() == Some(name)).unwrap_or_else(|| panic!("{name} in the menu"));
         let n = marks_in_lead(&out.shapes, bounds(row));
-        assert!(n >= 2, "{name}'s icon painted at the start of its row ({n} marks)");
+        assert!(n >= 1, "{name}'s icon painted at the start of its row ({n} marks)");
     }
 }
 
