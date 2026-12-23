@@ -186,7 +186,9 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
     if let Some(glyph) = icon.ndl().and_then(nodalia_theme::icons::get) {
         let side = rect.width().min(rect.height());
         let square = Rect::from_center_size(rect.center(), vec2(side, side));
-        nodalia_theme::icons::paint(painter, square, glyph, nodalia_theme::icons::Style::bold(color));
+        let t = crate::theme::Tokens::get(painter.ctx());
+        let accent = if color == t.text_tertiary { color } else { t.accent };
+        nodalia_theme::icons::suite::paint_tool(painter, square, glyph, color, accent);
         return;
     }
     paint_own(painter, rect, icon, color);
