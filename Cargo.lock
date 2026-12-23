@@ -3074,7 +3074,7 @@ dependencies = [
 [[package]]
 name = "nodalia-theme"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/getnodalia/nodalia-design?rev=735934bd604975220f85c197dad824013e488d4d#735934bd604975220f85c197dad824013e488d4d"
+source = "git+https://github.com/getnodalia/nodalia-design?rev=c5d6fa758d99dd209a10d31271021f1053bb43d5#c5d6fa758d99dd209a10d31271021f1053bb43d5"
 dependencies = [
  "egui",
 ]
@@ -5181,7 +5181,7 @@ dependencies = [
 
 [[package]]
 name = "trama"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "arboard",
  "eframe",
@@ -5214,7 +5214,7 @@ dependencies = [
 
 [[package]]
 name = "trama-cli"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "clap",
  "clap_complete",
@@ -5232,7 +5232,7 @@ dependencies = [
 
 [[package]]
 name = "trama-collab"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -5250,7 +5250,7 @@ dependencies = [
 
 [[package]]
 name = "trama-collab-net"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "base64 0.22.1",
  "getrandom 0.4.3",
@@ -5273,7 +5273,7 @@ dependencies = [
 
 [[package]]
 name = "trama-color"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "kurbo",
  "serde",
@@ -5282,7 +5282,7 @@ dependencies = [
 
 [[package]]
 name = "trama-doc"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "imbl",
  "serde",
@@ -5295,7 +5295,7 @@ dependencies = [
 
 [[package]]
 name = "trama-engine"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "base64 0.22.1",
  "deunicode",
@@ -5330,7 +5330,7 @@ dependencies = [
 
 [[package]]
 name = "trama-format"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "flate2",
  "image",
@@ -5352,7 +5352,7 @@ dependencies = [
 
 [[package]]
 name = "trama-geom"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "kurbo",
  "serde",
@@ -5360,7 +5360,7 @@ dependencies = [
 
 [[package]]
 name = "trama-layout"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "trama-doc",
  "trama-geom",
@@ -5368,7 +5368,7 @@ dependencies = [
 
 [[package]]
 name = "trama-mcp"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "base64 0.22.1",
  "image",
@@ -5384,7 +5384,7 @@ dependencies = [
 
 [[package]]
 name = "trama-pathops"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "linesweeper",
  "trama-doc",
@@ -5393,7 +5393,7 @@ dependencies = [
 
 [[package]]
 name = "trama-pdf"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "flate2",
  "krilla",
@@ -5410,7 +5410,7 @@ dependencies = [
 
 [[package]]
 name = "trama-plugin"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -5423,7 +5423,7 @@ dependencies = [
 
 [[package]]
 name = "trama-render"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "crc32fast",
  "image",
@@ -5442,7 +5442,7 @@ dependencies = [
 
 [[package]]
 name = "trama-server"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "chrono",
  "crc32fast",
@@ -5467,7 +5467,7 @@ dependencies = [
 
 [[package]]
 name = "trama-svg"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "base64 0.22.1",
  "flate2",
@@ -5484,7 +5484,7 @@ dependencies = [
 
 [[package]]
 name = "trama-text"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "core-text",
  "harfrust 0.13.3",
@@ -5502,7 +5502,7 @@ dependencies = [
 
 [[package]]
 name = "trama-ui-egui"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -5534,7 +5534,7 @@ dependencies = [
 
 [[package]]
 name = "trama-vectordrawable"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "nodalia-vectordrawable",
  "roxmltree 0.21.2",
@@ -5549,7 +5549,7 @@ dependencies = [
 
 [[package]]
 name = "trama-web"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "base64 0.22.1",
  "eframe",
@@ -6854,7 +6854,7 @@ checksum = "9440ea3e5aeabb0ac63af70daf835274065238cdd0cec83418f417eae38bacee"
 
 [[package]]
 name = "xtask"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "serde_json",
  "trama-engine",
