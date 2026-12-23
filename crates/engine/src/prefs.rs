@@ -38,6 +38,35 @@ fn read_spell_words<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Resu
     Ok(words)
 }
 
+/// How fast a wheel zooms (1.0: egui's own rate).
+pub const ZOOM_SPEED: (f64, f64) = (0.25, 3.0);
+
+/// Seconds without a change before a file is saved by itself: the least and the most.
+pub const AUTO_SAVE_DELAY: (f64, f64) = (1.0, 300.0);
+pub const AUTO_SAVE_DELAY_DEFAULT: f64 = 3.0;
+
+/// How many recent files can be remembered, at least and at most.
+pub const RECENT_LIMIT: (usize, usize) = (5, 50);
+
+/// Reads a number kept in `range`; anything else reads as `usual`, so a settings file edited by
+/// hand never costs the other preferences.
+fn read_within<'de, D: serde::Deserializer<'de>>(d: D, (lo, hi): (f64, f64), usual: f64) -> std::result::Result<f64, D::Error> {
+    Ok(Value::deserialize(d)?.as_f64().filter(|v| v.is_finite()).map_or(usual, |v| v.clamp(lo, hi)))
+}
+
+fn read_zoom_speed<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<f64, D::Error> {
+    read_within(d, ZOOM_SPEED, 1.0)
+}
+
+fn read_auto_save_delay<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<f64, D::Error> {
+    read_within(d, AUTO_SAVE_DELAY, AUTO_SAVE_DELAY_DEFAULT)
+}
+
+fn read_recent_limit<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<usize, D::Error> {
+    let (lo, hi) = RECENT_LIMIT;
+    Ok(read_within(d, (lo as f64, hi as f64), cmd::file::MAX_RECENT as f64)? as usize)
+}
+
 /// App-wide preferences that commands read (nudge amounts, behaviours).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -55,6 +84,10 @@ pub struct Prefs {
     /// Wheel zoom goes the other way: Cmd/Ctrl+wheel (and a plain mouse wheel with Scroll wheel
     /// zoom on) zooms out where it would zoom in. A trackpad pinch is unchanged.
     pub invert_zoom: bool,
+    /// How fast a wheel zooms, relative to the usual rate (kept within [`ZOOM_SPEED`]). A trackpad
+    /// pinch is unchanged.
+    #[serde(deserialize_with = "read_zoom_speed")]
+    pub zoom_speed: f64,
     /// "system" by default; an explicit "light" or "dark" choice stays saved.
     pub theme: String,
     /// The widths of the main window's left and right panels (the interface keeps them within its
@@ -89,6 +122,9 @@ pub struct Prefs {
     /// Files that have a path are saved by themselves a few seconds after they change (the app's
     /// timer; off: only File ▸ Save writes them).
     pub auto_save: bool,
+    /// Seconds without a change before a file is saved by itself (kept within [`AUTO_SAVE_DELAY`]).
+    #[serde(deserialize_with = "read_auto_save_delay")]
+    pub auto_save_delay: f64,
     /// The desktop app starts on the Home screen instead of in a new file. Kept under a name of its
     /// own: files from when a new file was the default hold `start_on_home: false` without anybody
     /// having chosen it.
@@ -114,8 +150,11 @@ pub struct Prefs {
     /// chose another; empty: online sharing is off (saved as empty, so it stays off).
     pub publish_server: String,
     /// Recently opened or saved files, newest first (File ▸ Open recent; at most
-    /// [`cmd::file::MAX_RECENT`]).
+    /// [`Prefs::recent_limit`]).
     pub recent_files: Vec<String>,
+    /// How many recent files are remembered (kept within [`RECENT_LIMIT`]).
+    #[serde(deserialize_with = "read_recent_limit")]
+    pub recent_limit: usize,
     /// The files you put on a server without its key, with their owner tokens (passwords: see
     /// [`online`]), most recently opened first, at most [`online::MAX_ONLINE_FILES`].
     #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "online::read")]
@@ -171,6 +210,7 @@ impl Default for Prefs {
             show_dimensions: true,
             scroll_wheel_zoom: false,
             invert_zoom: false,
+            zoom_speed: 1.0,
             theme: "system".into(),
             panel_widths: (240.0, 240.0),
             pages_height: None,
@@ -182,6 +222,7 @@ impl Default for Prefs {
             spell_words: Vec::new(),
             ui_scale: 1.0,
             auto_save: false,
+            auto_save_delay: AUTO_SAVE_DELAY_DEFAULT,
             start_on_home: true,
             loading_banner: true,
             invite_links: None,
@@ -190,6 +231,7 @@ impl Default for Prefs {
             plugin_directory: None,
             publish_server: live::DEFAULT_SERVER.into(),
             recent_files: Vec::new(),
+            recent_limit: cmd::file::MAX_RECENT,
             online_files: Vec::new(),
             getting_started_dismissed: false,
             link_notice_skipped: false,

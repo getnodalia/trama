@@ -52,7 +52,7 @@ fn the_join_dialog_shows_your_name_and_changes_it() {
 #[test]
 fn preferences_call_it_your_name_and_the_default_shows_empty() {
     let (mut h, kept) = harness();
-    h.app.ui.preferences = true;
+    crate::preferences::open(&mut h.app, Some("collaboration"));
     let shapes = h.frames(3);
     assert!(has_text(&shapes, "Your name") && !has_text(&shapes, "Your name in comments"));
     assert!(!has_text(&shapes, "You"), "the default isn't a name to edit");

@@ -46,7 +46,7 @@ mod tests {
         z.write_all(&vec![0; 100_000]).unwrap();
         let bytes = z.finish().unwrap().into_inner();
         let mut z = ZipArchive::new(Cursor::new(bytes.as_slice())).unwrap();
-        let mut budget = InflateBudget::new();
+        let mut budget = InflateBudget::new(0);
         let before = budget.remaining;
         let mut warnings = Vec::new();
         report(&mut z, &mut warnings, &mut budget);

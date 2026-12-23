@@ -570,63 +570,6 @@ pub(crate) fn grid_spacing(zoom: f64, base: f64, major: u32, min_gap: f64) -> Op
     (gap.is_finite() && gap >= min_gap).then(|| (step, ((gap - min_gap) / min_gap).clamp(0.0, 1.0) as f32))
 }
 
-/// The Preferences dialog's board grid settings (`board.grid`): its style, then (with a grid)
-/// how far apart, how large and how strong its marks are, and graph paper's cells per strong line.
-pub(crate) fn grid_settings(app: &mut FigApp, ui: &mut Ui) {
-    let g = app.session.prefs.board_grid.clone().sanitized();
-    let mut set = None;
-    ui.horizontal(|ui| {
-        ui.label(tr("Board grid"));
-        let styles = [
-            (GridStyle::Dots, tr_noop("Dots")),
-            (GridStyle::Lines, tr_noop("Lines")),
-            (GridStyle::Graph, tr_noop("Graph paper")),
-            (GridStyle::None, tr_noop("None")),
-        ];
-        for (style, label) in styles {
-            if ui.selectable_label(g.style == style, tr(label)).clicked() {
-                set = Some(json!({"style": style.id()}));
-            }
-        }
-    });
-    if g.style != GridStyle::None {
-        ui.horizontal(|ui| {
-            let (mut spacing, mut major) = (g.spacing, g.major);
-            ui.label(tr("Spacing"));
-            let (lo, hi) = trama_engine::board_grid::SPACING;
-            if ui.add(egui::DragValue::new(&mut spacing).range(lo..=hi)).changed() {
-                set = Some(json!({"spacing": spacing}));
-            }
-            if g.style == GridStyle::Graph {
-                ui.label(tr("Strong line every"));
-                let (lo, hi) = trama_engine::board_grid::MAJOR;
-                if ui.add(egui::DragValue::new(&mut major).range(lo..=hi)).changed() {
-                    set = Some(json!({"major": major}));
-                }
-            }
-        });
-        ui.horizontal(|ui| {
-            let (mut size, mut contrast) = (g.size, g.contrast);
-            ui.label(tr("Size"));
-            let (lo, hi) = trama_engine::board_grid::SIZE;
-            if ui.add(nodalia_theme::slider::Slider::new(&mut size, lo..=hi).max_decimals(2)).changed() {
-                set = Some(json!({"size": size}));
-            }
-            ui.label(tr("Contrast"));
-            let (lo, hi) = trama_engine::board_grid::CONTRAST;
-            if ui.add(nodalia_theme::slider::Slider::new(&mut contrast, lo..=hi).max_decimals(2)).changed() {
-                set = Some(json!({"contrast": contrast}));
-            }
-        });
-        if g != Default::default() && crate::widgets::button(ui, tr("Reset grid"), false, true).clicked() {
-            set = Some(json!({"reset": true}));
-        }
-    }
-    if let Some(p) = set {
-        app.run("board.grid", p);
-    }
-}
-
 /// The name of the person who placed the stamp under the pointer, beside it.
 pub fn stamp_author(app: &FigApp, painter: &egui::Painter, pointer: Option<Pos2>) {
     let (Some(at), Ok(ds)) = (pointer, app.session.ds()) else { return };

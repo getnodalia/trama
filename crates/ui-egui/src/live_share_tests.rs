@@ -568,7 +568,7 @@ fn the_join_dialog_is_the_same_field() {
 #[test]
 fn the_server_preference_resets_and_turns_online_sharing_off() {
     let (mut h, script) = harness();
-    h.app.ui.preferences = true;
+    crate::preferences::open(&mut h.app, Some("collaboration"));
     let shapes = h.frames(2);
     assert!(has_text(&shapes, "Server for online sharing") && has_text(&shapes, "Reset"));
     click(&mut h, &shapes, "Reset");

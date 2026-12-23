@@ -482,6 +482,29 @@ fn a_window_that_stopped_drawing_answers_from_its_logic_passes() {
 }
 
 #[test]
+fn auto_save_waits_as_long_as_preferences_say() {
+    let dir = std::env::temp_dir().join(format!("trama-auto-save-delay-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("auto.trama").to_string_lossy().to_string();
+    let (mut h, _) = document();
+    h.run("file.save", json!({"path": path}));
+    h.run("pref.autoSave", json!({"on": true}));
+    h.run("pref.autoSaveDelay", json!({"seconds": 20}));
+    h.run("shape.rectangle", json!({"x": 500, "y": 300, "width": 40, "height": 40}));
+    h.frame(vec![]);
+    h.time += 19.0;
+    h.frame(vec![]);
+    assert!(h.app.ui.auto_saving.is_empty(), "still waiting");
+    h.time += 1.5;
+    h.frame(vec![]);
+    assert!(!h.app.ui.auto_saving.is_empty() || !h.app.session.ds().unwrap().is_dirty(), "saving once the wait is over");
+    for (_, save) in h.app.ui.auto_saving.drain(..) {
+        let _ = save.join();
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn auto_save_writes_a_changed_file_then_rests() {
     let dir = std::env::temp_dir().join(format!("trama-auto-save-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
