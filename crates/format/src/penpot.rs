@@ -30,7 +30,14 @@ mod prototype;
 pub use export::export;
 
 const MAX_JSON: u64 = 16 * 1024 * 1024;
-const MAX_JSON_VALUES: usize = 4_000_000;
+/// JSON values and keys any archive may hold, however small it is ([`json_value_budget`]).
+const MIN_JSON_VALUES: usize = 4_000_000;
+/// The most JSON values and keys an archive may hold. 32-bit targets (wasm32) have 4 GB of
+/// address space in all, so theirs is lower: the file is refused instead of running out of memory.
+#[cfg(not(target_pointer_width = "32"))]
+const MAX_JSON_VALUES: usize = 32_000_000;
+#[cfg(target_pointer_width = "32")]
+const MAX_JSON_VALUES: usize = 16_000_000;
 const MAX_PAGE_SHAPES_BYTES: u64 = 128 * 1024 * 1024;
 const MAX_IMAGE: u64 = 128 * 1024 * 1024;
 const MAX_ARCHIVE: usize = 512 * 1024 * 1024;
@@ -44,6 +51,32 @@ const ROOT_ID: &str = "00000000-0000-0000-0000-000000000000";
 /// Report a malformed archive through the shared format error type.
 fn corrupt(msg: impl Into<String>) -> FormatError {
     FormatError::Corrupt(format!("Penpot: {}", msg.into()))
+}
+
+/// The JSON values and keys an archive of `packed` bytes may hold: one per byte it carries, within
+/// [`MIN_JSON_VALUES`] and [`MAX_JSON_VALUES`]. Real design systems reach 0.4 per byte, so they
+/// open whole, while a small archive can't unpack into a huge tree.
+fn json_value_budget(packed: usize) -> usize {
+    packed.clamp(MIN_JSON_VALUES, MAX_JSON_VALUES)
+}
+
+/// How Penpot's binary exports start (its versions before 2.x wrote them): not a ZIP.
+const OLD_BINARY_MAGIC: &[u8] = &[0x01, 0x0b, 0x1a, 0x86];
+
+/// A file from a Penpot older than 2.x: a binary export, or a ZIP of SVG pages.
+fn old_format() -> FormatError {
+    corrupt("this file uses an old Penpot format, which Trama can't read. Import it into a current Penpot and export it again")
+}
+
+/// Why `bytes` can't be read as a ZIP, in words that say what to do about it.
+fn not_a_zip(bytes: &[u8], error: &zip::result::ZipError) -> FormatError {
+    if bytes.starts_with(OLD_BINARY_MAGIC) {
+        old_format()
+    } else if bytes.starts_with(b"PK") {
+        corrupt(format!("the archive is damaged or incomplete ({error})"))
+    } else {
+        corrupt("this isn't a Penpot export")
+    }
 }
 
 /// Accept UUID-shaped identifiers before using them in archive member paths.
@@ -61,8 +94,9 @@ struct InflateBudget {
 }
 
 impl InflateBudget {
-    fn new() -> Self {
-        Self { remaining: MAX_DECOMPRESSED, exceeded: false, json_values: MAX_JSON_VALUES, json_exceeded: false }
+    /// The budget for importing an archive of `packed` bytes.
+    fn new(packed: usize) -> Self {
+        Self { remaining: MAX_DECOMPRESSED, exceeded: false, json_values: json_value_budget(packed), json_exceeded: false }
     }
 
     fn check(&self) -> Result<(), FormatError> {
@@ -366,7 +400,7 @@ pub fn import(bytes: &[u8]) -> Result<(Document, Vec<String>), FormatError> {
     if bytes.len() > MAX_ARCHIVE {
         return Err(corrupt("archive exceeds 512 MiB"));
     }
-    let mut z = ZipArchive::new(Cursor::new(bytes)).map_err(|e| corrupt(format!("invalid ZIP: {e}")))?;
+    let mut z = ZipArchive::new(Cursor::new(bytes)).map_err(|e| not_a_zip(bytes, &e))?;
     if z.len() > MAX_ENTRIES {
         return Err(corrupt("too many ZIP members"));
     }
@@ -395,8 +429,11 @@ pub fn import(bytes: &[u8]) -> Result<(Document, Vec<String>), FormatError> {
             return Err(corrupt("ZIP contents exceed 1 GiB"));
         }
     }
-    let mut inflate_budget = InflateBudget::new();
+    let mut inflate_budget = InflateBudget::new(bytes.len());
     let manifest = json(&mut z, "manifest.json", &mut inflate_budget)?;
+    if manifest.get("type").is_none() && manifest.get("teamId").is_some() && manifest.get("files").is_some_and(Value::is_object) {
+        return Err(old_format());
+    }
     if string(&manifest, "type") != Some("penpot/export-files") {
         return Err(corrupt("not a Penpot export-files archive"));
     }
@@ -4357,7 +4394,7 @@ mod tests {
     #[test]
     fn inflate_budget_counts_bytes_read_even_when_headers_claim_less() {
         // Two independent readers share the same actual output limit.
-        let mut budget = InflateBudget { remaining: 5, ..InflateBudget::new() };
+        let mut budget = InflateBudget { remaining: 5, ..InflateBudget::new(0) };
         let mut first = Vec::new();
         BudgetReader { inner: Cursor::new(b"abcd"), budget: &mut budget }.read_to_end(&mut first).unwrap();
         assert_eq!(first, b"abcd");
@@ -4379,7 +4416,7 @@ mod tests {
         }
         let bytes = writer.finish().unwrap().into_inner();
         let mut archive = ZipArchive::new(Cursor::new(bytes.as_slice())).unwrap();
-        let mut budget = InflateBudget { json_values: 6, ..InflateBudget::new() };
+        let mut budget = InflateBudget { json_values: 6, ..InflateBudget::new(0) };
         let mut page_bytes = MAX_PAGE_SHAPES_BYTES;
         assert_eq!(json(&mut archive, "tokens.json", &mut budget).unwrap(), serde_json::json!([0, 0]));
         assert_eq!(shape_json(&mut archive, "shape.json", &mut budget, &mut page_bytes).unwrap(), serde_json::json!([0, 0]));
@@ -4394,25 +4431,87 @@ mod tests {
         // The malformed tail would cause a serde syntax error after allocating the array.
         // Admission must reject it for structure first, while the input is still only bytes.
         let dense = "[".to_owned() + &"0,".repeat(10_000);
-        let mut budget = InflateBudget { json_values: 100, ..InflateBudget::new() };
+        let mut budget = InflateBudget { json_values: 100, ..InflateBudget::new(0) };
         let err = budget.parse_json(dense.as_bytes(), "shape.json").unwrap_err();
         assert!(err.to_string().contains("value budget"), "{err}");
         assert!(budget.check().is_err());
     }
 
     #[test]
+    fn large_archives_get_a_larger_json_value_budget() {
+        assert_eq!(json_value_budget(0), MIN_JSON_VALUES);
+        assert_eq!(json_value_budget(1 << 20), MIN_JSON_VALUES);
+        // Published files that were refused, as (packed bytes, values and keys): Ant Design System,
+        // Labyrinth UI, CoreUI Icon Pack (the densest of them) and Material Design Icons.
+        for (packed, values) in [(59_077_196, 10_735_805), (62_839_458, 8_511_309), (20_716_195, 7_739_569), (28_469_963, 6_562_313)] {
+            assert!(json_value_budget(packed) >= values, "{packed} bytes hold {values} values");
+        }
+        assert_eq!(json_value_budget(MAX_ARCHIVE), MAX_JSON_VALUES);
+    }
+
+    /// An archive with one rectangle whose JSON has `extra` values nothing reads, next to an unused
+    /// stored member of `padding` bytes.
+    fn dense_archive(extra: usize, padding: usize) -> Vec<u8> {
+        let id = "11111111-1111-1111-1111-111111111111";
+        let bytes = archive_with_shapes(&[(id, serde_json::json!({"id":id,"type":"rect"}))]);
+        let mut source = ZipArchive::new(Cursor::new(bytes.as_slice())).unwrap();
+        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        for index in 0..source.len() {
+            let mut member = source.by_index(index).unwrap();
+            let name = member.name().unwrap().to_string();
+            writer.start_file(&name, crate::json_options()).unwrap();
+            if name.ends_with(&format!("/{id}.json")) {
+                write!(writer, r#"{{"id":"{id}","type":"rect","unused":[{}0]}}"#, "0,".repeat(extra)).unwrap();
+            } else {
+                io::copy(&mut member, &mut writer).unwrap();
+            }
+        }
+        writer.start_file("objects/unused.bin", SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored)).unwrap();
+        writer.write_all(&vec![7; padding]).unwrap();
+        writer.finish().unwrap().into_inner()
+    }
+
+    #[test]
+    fn a_large_archive_opens_past_the_smallest_value_budget() {
+        let extra = MIN_JSON_VALUES + 100_000;
+        let err = import(&dense_archive(extra, 0)).unwrap_err();
+        assert!(err.to_string().contains("value budget"), "a small archive stays refused: {err}");
+        let (doc, _) = import(&dense_archive(extra, MIN_JSON_VALUES + 200_000)).unwrap();
+        assert_eq!(doc.pages.len(), 1);
+    }
+
+    #[test]
+    fn files_that_are_not_zip_exports_say_what_they_are() {
+        let refusal = |bytes: &[u8]| import(bytes).unwrap_err().to_string();
+        let old = refusal(&[OLD_BINARY_MAGIC, &[0; 64]].concat());
+        assert!(old.contains("old Penpot format") && old.contains("export it again"), "{old}");
+        assert!(refusal(OLD_BINARY_MAGIC).contains("old Penpot format"));
+        // The ZIP of SVG pages came before that one: its manifest has no type and keys the files.
+        let mut svg_pages = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        svg_pages.start_file("manifest.json", SimpleFileOptions::default()).unwrap();
+        svg_pages.write_all(br#"{"teamId":"t","fileId":"f","files":{"f":{"name":"Old","pages":[]}}}"#).unwrap();
+        assert!(refusal(&svg_pages.finish().unwrap().into_inner()).contains("old Penpot format"));
+        // The start of the signature alone doesn't tell.
+        for other in [&b""[..], b"\x01\x0b", b"version https://git-lfs.github.com/spec/v1"] {
+            assert!(refusal(other).contains("isn't a Penpot export"), "{other:?}");
+        }
+        let whole = dense_archive(1, 0);
+        assert!(refusal(&whole[..whole.len() / 2]).contains("damaged or incomplete"));
+    }
+
+    #[test]
     fn json_value_budget_handles_strings_escapes_and_empty_input() {
         for text in ["[{,:", "\\", "\\\"[{,:", "é"] {
             let value = Value::String(text.into());
-            let mut budget = InflateBudget { json_values: 1, ..InflateBudget::new() };
+            let mut budget = InflateBudget { json_values: 1, ..InflateBudget::new(0) };
             assert_eq!(budget.parse_json(&serde_json::to_vec(&value).unwrap(), "shape.json").unwrap(), value);
             assert!(budget.check().is_ok());
         }
         // An escaped backslash before a closing quote must not hide later containers.
-        let mut budget = InflateBudget { json_values: 3, ..InflateBudget::new() };
+        let mut budget = InflateBudget { json_values: 3, ..InflateBudget::new(0) };
         assert!(budget.parse_json(br#"["\\",[0,0]]"#, "shape.json").is_err());
         assert!(budget.check().is_err());
-        let mut budget = InflateBudget { json_values: 0, ..InflateBudget::new() };
+        let mut budget = InflateBudget { json_values: 0, ..InflateBudget::new(0) };
         assert!(budget.parse_json(b"", "shape.json").is_err());
         assert!(budget.check().is_err());
     }
@@ -4423,7 +4522,7 @@ mod tests {
         let bytes = archive_with_shapes(&[(id, serde_json::json!({"id":id,"type":"rect"}))]);
         let mut source = ZipArchive::new(Cursor::new(bytes.as_slice())).unwrap();
         let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
-        let dense = format!(r#"{{"id":"{id}","type":"rect","unused":[{}0]}}"#, "0,".repeat(MAX_JSON_VALUES));
+        let dense = format!(r#"{{"id":"{id}","type":"rect","unused":[{}0]}}"#, "0,".repeat(MIN_JSON_VALUES));
         assert!(dense.len() < MAX_JSON as usize);
         for index in 0..source.len() {
             let mut member = source.by_index(index).unwrap();
@@ -4488,13 +4587,13 @@ mod tests {
         let bytes = z.finish().unwrap().into_inner();
         let mut archive = ZipArchive::new(Cursor::new(bytes.as_slice())).unwrap();
 
-        let mut inflate_budget = InflateBudget::new();
+        let mut inflate_budget = InflateBudget::new(0);
         let mut page_budget = 10u64; // Too small for the shape JSON (~60 bytes)
         let res = shape_json(&mut archive, "shape.json", &mut inflate_budget, &mut page_budget);
         assert!(res.is_err());
 
         let mut archive2 = ZipArchive::new(Cursor::new(bytes.as_slice())).unwrap();
-        let mut inflate_budget2 = InflateBudget::new();
+        let mut inflate_budget2 = InflateBudget::new(0);
         let mut page_budget2 = 1000u64;
         let res2 = shape_json(&mut archive2, "shape.json", &mut inflate_budget2, &mut page_budget2);
         assert!(res2.is_ok());

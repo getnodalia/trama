@@ -82,12 +82,17 @@ pub fn node_icon(doc: &Document, id: NodeId) -> Icon {
 /// The slim icon rail at the far left: main menu, File, Assets, Variables.
 pub fn rail(app: &mut FigApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
-    let r = ui.max_rect();
+    // Centred in the island, which stops short of the open left panel.
+    let mut r = ui.max_rect();
+    if app.ui.islands && !app.ui.left_collapsed {
+        crate::app::cut_rail_strip(&mut r, app.ui.mirrored);
+    }
     let mut y = r.min.y + 8.0;
     // The main menu (NDL's hamburger) is in the top bar.
     y += 4.0;
     let items =
         [(Icon::Page, tr("File"), Some(LeftTab::File)), (Icon::Assets, tr("Assets"), Some(LeftTab::Assets)), (Icon::Styles, tr("Variables"), None)];
+    let radius = CornerRadius::same(nodalia_theme::creator::layout::CONTROL_RADIUS);
     for (icon, label, tab) in items {
         let ir = Rect::from_center_size(pos2(r.center().x, y + 18.0), vec2(40.0, 36.0));
         let hit = Rect::from_min_max(pos2(r.min.x, y), pos2(r.max.x, y + 56.0));
@@ -97,12 +102,12 @@ pub fn rail(app: &mut FigApp, ui: &mut Ui) {
             a11y::tab(&resp, label, active);
         }
         if active {
-            ui.painter().rect_filled(ir, CornerRadius::same(6), t.selected_row);
+            ui.painter().rect_filled(ir, radius, t.selected_row);
         } else if resp.hovered() {
-            ui.painter().rect_filled(ir, CornerRadius::same(6), t.hover);
+            ui.painter().rect_filled(ir, radius, t.hover);
         }
         icons::paint(ui.painter(), Rect::from_center_size(ir.center(), Vec2::splat(RAIL_ICON)), icon, if active { t.accent_text } else { t.icon });
-        let shown = crate::widgets::elide_font(ui, label, (r.width() - 6.0).max(0.0), regular(10.0));
+        let shown = crate::widgets::elide_font(ui, label, (r.width() - 2.0).max(0.0), regular(10.0));
         ui.painter().text(pos2(r.center().x, y + 46.0), Align2::CENTER_CENTER, shown, regular(10.0), t.text);
         if resp.clicked() {
             match tab {
