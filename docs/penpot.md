@@ -35,6 +35,7 @@ trama-cli export editable.trama -o out.penpot --format penpot
 | Structure | Pages, boards, groups, masks, nested frames, editable shapes and vectors |
 | Appearance | Solid, gradient and image fills; strokes, shadows, blur, opacity, blending and transforms |
 | Text | Paragraphs, styled runs, alignment, sizing, decorations and original font references |
+| Shared library | Colors and gradients as color styles, typographies as text styles, both ways, with the links from fills, strokes and text; image swatches stay on the layers that use them |
 | Layout | Constraints, guides, display grids and supported flex/grid layout with fixed, content-sized and fractional tracks |
 | Components | Local main components, linked copies, overrides and variant sets; unresolved external copies remain independent with a warning |
 | Tokens | Supported scalar tokens, aliases, theme modes, expressions and matching property bindings; literal compound typography/shadow tokens can become native styles |
@@ -44,6 +45,17 @@ Penpot source ids and selected source properties remain in layer metadata.
 Fingerprints let export reuse unchanged text, layout, strokes, interactions and
 tokens instead of regenerating them. Edited supported values are generated from
 Trama's model. New layers receive deterministic UUIDs.
+
+## Shared library
+
+A layer is linked to a style when Penpot links it and the layer shows what the
+style holds. A layer whose value was changed after linking keeps its own look
+and no link; so does one linked to a library that isn't in the archive.
+Exported styles keep their Penpot ids, and styles made in Trama receive
+deterministic ones. Penpot has no equivalent for effect and grid styles, for
+color styles with several paints, or for the decoration, paragraph and font
+feature settings of a text style: export leaves them out with a warning, and
+the layers keep their look.
 
 ## Fonts
 
