@@ -4,7 +4,8 @@
 the Jacquard loom, which wove a picture thread by thread, row by row: a design laid on a grid, as an
 interface is (*trama* is the weft).
 
-**Style:** the figure drawn in four flat tones, head and shoulders, full colour, over one big shape in a second colour taken from woven threads. Pure vector:
+**Style:** the figure in flat colours, head and shoulders, with skin, hair and clothes each in
+their own tones and the features in a layer of ink, full colour, over one big drawing of its trade: the punched cards of a Jacquard loom. Pure vector:
 no raster, no gradients. Nodalia icon family: one historical figure per app, one treatment per suite.
 
 **Tile:** Trama purple, `#7B27CC`; 512 × 512 viewBox,
@@ -12,7 +13,7 @@ rounded square `rx=112`, clipped; no border or roundel.
 
 **Provenance:** the drawing is made after the photograph "Charles Babbage - 1860.jpg" (author unknown) on
 [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Charles_Babbage_-_1860.jpg)
-(public domain). It was redrawn as flat tone planes with nodalia-design's
+(public domain). It was redrawn in flat pieces with nodalia-design's
 `tools/app-icon`. Licence: see [LICENSE.txt](LICENSE.txt).
 
 ## Files
