@@ -108,3 +108,16 @@ fn a_word_leaves_the_dictionary() {
     click(&mut u, at);
     assert!(u.app.session.prefs.spell_words.is_empty());
 }
+
+#[test]
+fn how_long_the_banner_stays_shows_only_while_there_is_a_banner() {
+    let mut u = window("general");
+    let at = control(&mut u, Role::ComboBox, "Keep the banner on screen").expect("the minimum time");
+    click(&mut u, at);
+    let at = control(&mut u, Role::MenuItemCheckBox, "At least 3 s").expect("3 seconds");
+    click(&mut u, at);
+    assert_eq!(u.app.session.prefs.loading_banner_stay, 3);
+    u.app.run("pref.loadingBanner", json!({"on": false}));
+    u.frame(vec![]);
+    assert!(control(&mut u, Role::ComboBox, "Keep the banner on screen").is_none());
+}

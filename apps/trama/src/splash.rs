@@ -26,6 +26,11 @@ pub fn banner(ctx: &egui::Context, prefs: &trama_engine::Prefs, system_dark: Opt
     if let Some(icon) = crate::services::window_icon() {
         splash = splash.with_icon_rgba(icon.rgba, icon.width, icon.height);
     }
+    let language = trama_ui_egui::i18n::current().map_or("en", |l| l.code);
+    splash = splash.with_home(crate::services::config_dir(), &[crate::services::STATE], language);
+    if prefs.loading_banner_stay > 0 {
+        splash = splash.with_min_visible(std::time::Duration::from_secs(prefs.loading_banner_stay.min(10)));
+    }
     Some(splash)
 }
 
