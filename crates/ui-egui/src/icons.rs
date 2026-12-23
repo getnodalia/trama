@@ -543,6 +543,7 @@ mod tests {
                 Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
                 Shape::LineSegment { points, .. } => out.extend(points),
                 Shape::Path(p) => out.extend(&p.points),
+                Shape::Mesh(m) => out.extend(m.vertices.iter().map(|v| v.pos)),
                 Shape::Circle(c) => out.push(c.center),
                 _ => {}
             }
