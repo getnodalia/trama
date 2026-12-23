@@ -328,7 +328,25 @@ fn general(app: &mut FigApp, ui: &mut Ui, rows: &mut Rows) {
         rows.section(tr("When Trama opens"));
         rows.toggle(app, ui, prefs.start_on_home, tr("Start on the Home screen"), tr("Off: Trama opens with a new file."), "pref.startOnHome");
         rows.toggle(app, ui, prefs.loading_banner, tr("Show the loading banner"), "", "pref.loadingBanner");
+        #[cfg(not(target_arch = "wasm32"))]
+        if prefs.loading_banner {
+            banner_stay(app, ui, rows, prefs.loading_banner_stay);
+        }
     }
+}
+
+/// How long the banner stays: until the window is ready, or at least a few seconds. Its texts come
+/// with the banner, in every language.
+#[cfg(not(target_arch = "wasm32"))]
+fn banner_stay(app: &mut FigApp, ui: &mut Ui, rows: &mut Rows, stay: u64) {
+    let texts = nodalia_splash::texts(i18n::current().map_or("en", |l| l.code));
+    let options: Vec<_> = nodalia_splash::preference::STAYS.iter().map(|s| (s.to_string(), texts.stay_option(*s))).collect();
+    let options: Vec<_> = options.iter().map(|(id, label)| (id.as_str(), label.as_str())).collect();
+    rows.row(ui, texts.stay, "", |ui| {
+        if let Some(seconds) = choice(ui, texts.stay, &options, &stay.to_string()).and_then(|id| id.parse::<u64>().ok()) {
+            app.run("pref.loadingBannerStay", json!({"seconds": seconds}));
+        }
+    });
 }
 
 fn appearance(app: &mut FigApp, ui: &mut Ui, rows: &mut Rows) {

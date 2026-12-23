@@ -565,6 +565,11 @@ pub fn specs() -> Vec<CommandSpec> {
         ),
         spec!("pref.startOnHome", "Start on the Home screen", "{on?}", false, |s, p| pref(s, p, |x| &mut x.start_on_home)),
         spec!("pref.loadingBanner", "Show the loading banner", "{on?}", false, |s, p| pref(s, p, |x| &mut x.loading_banner)),
+        spec!("pref.loadingBannerStay", "Keep the banner on screen", "{seconds?}", false, |s, p| {
+            // 0 (or nothing) closes it as soon as the app is ready.
+            s.prefs.loading_banner_stay = num(p, "seconds").unwrap_or(0.0).clamp(0.0, 10.0) as u64;
+            Ok(json!({"seconds": s.prefs.loading_banner_stay}))
+        }),
         spec!("pref.nudge", "Nudge amount", "{small?, big?}", false, |s, p| {
             s.prefs.nudge_small = num(p, "small").unwrap_or(s.prefs.nudge_small).clamp(0.01, 1000.0);
             s.prefs.nudge_big = num(p, "big").unwrap_or(s.prefs.nudge_big).clamp(0.01, 10000.0);
@@ -816,6 +821,10 @@ mod start_on_home_tests {
         assert_eq!(s.execute("pref.loadingBanner", &json!({"on": false})).unwrap()["on"], false);
         let saved: crate::Prefs = serde_json::from_value(serde_json::to_value(&s.prefs).unwrap()).unwrap();
         assert!(!saved.loading_banner);
+        assert_eq!(s.execute("pref.loadingBannerStay", &json!({"seconds": 3})).unwrap()["seconds"], 3);
+        assert_eq!(s.prefs.loading_banner_stay, 3);
+        assert_eq!(s.execute("pref.loadingBannerStay", &json!({"seconds": -4})).unwrap()["seconds"], 0);
+        assert_eq!(s.execute("pref.loadingBannerStay", &json!({"seconds": 1e300})).unwrap()["seconds"], 10);
     }
 
     #[test]

@@ -132,6 +132,8 @@ pub struct Prefs {
     pub start_on_home: bool,
     /// The desktop app shows its loading banner while it gets ready.
     pub loading_banner: bool,
+    /// Seconds the banner stays at least; 0 closes it as soon as the app is ready.
+    pub loading_banner_stay: u64,
     /// `trama://` invite links open this app (`collab.registerLinks`); `None`: on for installed
     /// builds, off for development builds.
     pub invite_links: Option<bool>,
@@ -225,6 +227,7 @@ impl Default for Prefs {
             auto_save_delay: AUTO_SAVE_DELAY_DEFAULT,
             start_on_home: true,
             loading_banner: true,
+            loading_banner_stay: 0,
             invite_links: None,
             plugins: Vec::new(),
             plugin_settings: BTreeMap::new(),

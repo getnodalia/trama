@@ -754,6 +754,8 @@ on; `key` resolves keys the way the canvas does. Commands behind keys:
   `snapping`, `editing`, `files`, `spelling` or `collaboration`). Like every dialog it never opens from a
   programmatic call: the menus use it.
 - `pref.loadingBanner {on?}`: the desktop app shows its loading banner while it gets ready
+- `pref.loadingBannerStay {seconds?}`: the least time the banner stays on screen, 0 to 10 seconds
+  (0 by default: it closes as soon as the app is ready)
 - `pref.startOnHome {on?}` (on by default): the desktop app starts on the Home screen instead of in a new file
   (off by default; files named on the command line still open, and `--control` starts in a new
   file anyway, so control callers have a document).
