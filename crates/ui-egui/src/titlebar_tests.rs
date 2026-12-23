@@ -236,6 +236,45 @@ fn closing_a_tab_before_the_active_one_keeps_the_active_file() {
     assert_eq!(u.app.session.docs[u.app.session.active].uid, active_uid);
 }
 
+/// Open, hovered and Home tabs are NDL pills: rounded, clear of the bar's edges, with no divider
+/// lines between them.
+#[test]
+fn tabs_are_rounded_pills_without_dividers() {
+    let mut u = Ui::new(TitleBar::Custom);
+    u.app.session.execute("file.new", &json!({"name": "Two"})).unwrap();
+    u.frame(vec![]);
+    let t = crate::theme::Tokens::get(&u.ctx);
+    // Over the first tab, which is not the open one; then on Home.
+    for home in [false, true] {
+        u.app.ui.home = home;
+        u.frame(vec![Event::PointerMoved(pos2(100.0 + AT, 20.0))]);
+        u.time += 1.0;
+        let input = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, SIZE)), time: Some(u.time), ..Default::default() };
+        let app = &mut u.app;
+        let mut out = u.ctx.run_ui(input, |ui| app.ui(ui));
+        out.textures_delta.clear();
+        let mut pills = 0;
+        for shape in out.shapes.into_iter().map(|s| s.shape) {
+            match shape {
+                egui::Shape::Rect(r)
+                    if r.rect.max.y <= crate::tabs::HEIGHT
+                        && (r.fill == t.tab_active || r.fill == crate::tabs::bar_hover(&t))
+                        && r.rect.max.x < 500.0 =>
+                {
+                    assert!(r.corner_radius.nw >= 6 && r.corner_radius.se >= 6, "square: {r:?}");
+                    assert!(r.rect.min.y >= 4.0 && r.rect.max.y <= crate::tabs::HEIGHT - 4.0, "touches the bar's edge: {:?}", r.rect);
+                    pills += 1;
+                }
+                egui::Shape::LineSegment { points: [a, b], .. } if a.x == b.x && a.y.max(b.y) <= crate::tabs::HEIGHT && a.x < 500.0 => {
+                    assert!((a.y - b.y).abs() < 20.0, "divider at {}", a.x);
+                }
+                _ => {}
+            }
+        }
+        assert!(pills >= 2, "home {home}: {pills}");
+    }
+}
+
 #[test]
 fn dragging_a_tab_along_the_bar_reorders_it_without_detaching() {
     let mut u = Ui::new(TitleBar::Custom);

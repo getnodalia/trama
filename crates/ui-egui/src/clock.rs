@@ -6,7 +6,7 @@ pub(crate) const CJK_CHANGES: usize = 10_000;
 
 /// With auto-save on: how long after a file last changed it is saved, and how long a failed save
 /// waits before trying again (seconds).
-pub const AUTO_SAVE_SECS: f64 = 3.0;
+pub const AUTO_SAVE_SECS: f64 = trama_engine::AUTO_SAVE_DELAY_DEFAULT;
 
 pub(crate) const AUTO_SAVE_RETRY_SECS: f64 = 60.0;
 

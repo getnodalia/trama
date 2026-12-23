@@ -62,13 +62,15 @@ destination Penpot team.
 
 ## Limits
 
-- Penpot 1.x binary exports are unsupported; re-export from Penpot 2.x.
+- Penpot's old formats (binary, and a ZIP of SVG pages) are unsupported, and the error says so: import the file
+  into a current Penpot and export it again.
 - Malformed archives, oversized members and excessive nesting/layer counts are
   rejected or bounded. Unsupported features produce import/export warnings.
 - ZIP output is limited to 1 GiB of bytes actually read, with at most 16 MiB per
   JSON member and 128 MiB of shape JSON per page. All JSON members share a
-  conservative four-million-value/key budget, checked before allocating parsed
-  trees. Dense arrays cannot bypass it with small compressed or serialized sizes.
+  budget of values and keys, checked before allocating parsed trees: one per byte of
+  the archive, at least 4 million and at most 32 million (16 million on the web).
+  Dense arrays cannot bypass it with small compressed or serialized sizes.
 - Token expressions share nesting and work budgets across aliases and theme
   modes. Grid-cell membership is indexed once per parent.
 - Raw SVG uses Trama's SVG importer where possible and retains source metadata.
