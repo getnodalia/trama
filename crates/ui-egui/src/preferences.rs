@@ -393,6 +393,16 @@ fn appearance(app: &mut FigApp, ui: &mut Ui, rows: &mut Rows) {
         });
         ui.add_space(6.0);
     });
+    // The web build installs no icon to choose.
+    if nodalia_app_icon::installed(ui.ctx()) {
+        let language = crate::i18n::current().map_or("en", |l| l.code);
+        let title = nodalia_app_icon::texts(language).title;
+        rows.block(ui, &[title], |ui| {
+            ui.label(title);
+            nodalia_app_icon::preferences(ui, language);
+            ui.add_space(6.0);
+        });
+    }
     let scale = app.session.prefs.ui_scale;
     interface_size(app, ui, rows, scale);
     let note = if app.services.reduce_motion() { tr("Your system asks for reduced motion: animations stay off.") } else { "" };

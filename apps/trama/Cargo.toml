@@ -24,6 +24,7 @@ trama-text = { workspace = true }
 # nodalia-libs#217 branch and must be repointed to a merged `rev` before this PR is mergeable.
 nodalia-window = { workspace = true }
 # The loading banner (NDL), shared by the Engineering and Creator apps.
+nodalia-app-icon = { workspace = true }
 nodalia-splash = { workspace = true, features = ["boot", "jpeg"] }
 # The suite's settings folder: `TRAMA_CONFIG_DIR`, a portable marker, then the platform folder.
 nodalia-settings = { workspace = true }

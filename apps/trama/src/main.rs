@@ -226,7 +226,7 @@ fn main() -> eframe::Result {
     // The interface language from the first frame on, and for the message when the window can't
     // open (no frame then).
     trama_ui_egui::i18n::set(&prefs.language, trama_ui_egui::Services::system_language(&svc).as_deref());
-    let icon = services::window_icon();
+    let icon = services::app_icon();
     // The app id is the Wayland app_id and the X11 window class on Linux: the desktop entry's name
     // and StartupWMClass (FreeBSD's package matches the binary's name instead).
     let mut viewport = egui::ViewportBuilder::default()
@@ -245,9 +245,7 @@ fn main() -> eframe::Result {
     let title_bar = desktop_title_bar();
     viewport = window_chrome(viewport, title_bar);
     let custom_titlebar = title_bar == trama_ui_egui::TitleBar::Custom;
-    if let Some(icon) = icon {
-        viewport = viewport.with_icon(icon);
-    }
+    viewport = viewport.with_icon(icon.window_icon());
     let mut options = eframe::NativeOptions { viewport, renderer: eframe::Renderer::Wgpu, ..Default::default() };
     let graphics = graphics::Plan::configure(&mut options.wgpu_options);
     // Counts the frames drawn, which tells a window that failed starting up from one that ran.
@@ -261,6 +259,9 @@ fn main() -> eframe::Result {
         Box::new(|cc| {
             // Number fields and sliders follow the system's decimal mark.
             cc.egui_ctx.options_mut(|o| o.decimal_separator = nodalia_region::system().decimal);
+            if let Err(e) = services::app_icon().install(&cc.egui_ctx) {
+                log::warn!("the app icon was not shown in the system: {e}");
+            }
             if let Some(state) = &cc.wgpu_render_state {
                 graphics.opened(&state.adapter.get_info());
             }

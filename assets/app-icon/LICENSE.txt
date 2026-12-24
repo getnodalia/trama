@@ -1,11 +1,8 @@
 Trama app icon (trama.svg, trama-linux.svg and every file derived from them in this directory:
 trama-<size>.png, trama.ico, hicolor/).
 
-The source portrait of Charles Babbage, the photograph "Charles Babbage - 1860.jpg" (author
-unknown), is in the public domain:
-https://commons.wikimedia.org/wiki/File:Charles_Babbage_-_1860.jpg
-
-The icon is a drawing after it, in flat tones. It is licensed
+The icon is the face of Charles Babbage, an original drawing by Nodalia written in code in
+nodalia-design's packages/app-icon. No portrait or other picture is traced or copied. It is licensed
 like the rest of Trama, under either of
 
   * Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0)

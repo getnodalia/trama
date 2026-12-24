@@ -9,6 +9,7 @@ description = "Trama egui frontend (the Figma-style UI: canvas, toolbar, layers,
 workspace = true
 
 [dependencies]
+nodalia-app-icon = { workspace = true }
 nodalia-theme = { workspace = true, features = ["creator"] }
 nodalia-typography = { workspace = true }
 nodalia-ui = { workspace = true }

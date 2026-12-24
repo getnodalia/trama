@@ -1,4 +1,4 @@
-//! The loading banner: Trama's portrait beside Kandinsky's *Composition 8* while the window gets
+//! The loading banner: Trama's icon beside Kandinsky's *Composition 8* while the window gets
 //! ready. The Nodalia apps share it (`nodalia-splash`).
 
 use nodalia_splash::{Colors, Splash};
@@ -23,7 +23,8 @@ pub fn banner(ctx: &egui::Context, prefs: &trama_engine::Prefs, system_dark: Opt
     let colors = Colors::new(t.bg, t.panel, t.text, t.text_secondary, t.accent, t.border_strong);
     let mut splash =
         Splash::new("Trama", env!("CARGO_PKG_VERSION"), colors).with_status(theme::starting_label()).with_backdrop_jpeg(BACKDROP).with_credit(CREDIT);
-    if let Some(icon) = crate::services::window_icon() {
+    let icon = crate::services::app_icon().picture(256);
+    if icon.width > 0 {
         splash = splash.with_icon_rgba(icon.rgba, icon.width, icon.height);
     }
     let language = trama_ui_egui::i18n::current().map_or("en", |l| l.code);
