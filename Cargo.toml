@@ -6,7 +6,7 @@ exclude = ["plugins"]
 # default-members = ["crates/*", "apps/trama", "apps/trama-cli", "xtask"]
 
 [workspace.package]
-version = "0.13.0"
+version = "0.14.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
@@ -33,6 +33,7 @@ trama-collab = { path = "crates/collab" }
 trama-engine = { path = "crates/engine" }
 trama-ui-egui = { path = "crates/ui-egui" }
 trama-mcp = { path = "crates/mcp" }
+nodalia-assistant = { git = "https://github.com/getnodalia/nodalia-design", rev = "011120c7b1f10d776bd5383918013b0120861979" }
 trama-collab-net = { path = "crates/collab-net" }
 trama-plugin = { path = "crates/plugin" }
 
@@ -51,8 +52,9 @@ nodalia-docpath = { version = "0.1.0", git = "https://github.com/getnodalia/foun
 nodalia-window = { git = "https://github.com/getnodalia/foundation", rev = "982fb243742abf00b428f49831962bbf2e08eb87" }
 # The Nodalia Design Language: tokens, Trama's accent and the creator suite's shared parts.
 # The loading banner. Its own pin: nodalia-design#181.
+nodalia-app-icon = { git = "https://github.com/getnodalia/nodalia-design", rev = "39bd314b7a2cb09b6634251e7f200e9ddbad7ec3", features = ["egui"] }
 nodalia-splash = { git = "https://github.com/getnodalia/nodalia-design", rev = "b015b4a21a26275705ae4d8d24bdbe20ecb3936d" }
-nodalia-theme = { git = "https://github.com/getnodalia/nodalia-design", rev = "c5d6fa758d99dd209a10d31271021f1053bb43d5" }
+nodalia-theme = { git = "https://github.com/getnodalia/nodalia-design", rev = "011120c7b1f10d776bd5383918013b0120861979" }
 nodalia-typography = { git = "https://github.com/getnodalia/nodalia-design", rev = "b074532239ef2316d963b1cbf36b00eb3a7d4159" }
 # In-app updates, shared by the Nodalia apps: check getnodalia/trama's releases, verify the
 # package, replace the AppImage or Trama.app, install the MSI.

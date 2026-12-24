@@ -569,16 +569,10 @@ impl Services for Desktop {
     }
 }
 
-/// The window icon from the bundled app icon (if present).
-pub fn window_icon() -> Option<egui::IconData> {
-    // macOS wants Apple's padded grid; the other platforms the rounded tile edge to edge.
-    #[cfg(target_os = "macos")]
-    let bytes = include_bytes!("../../../assets/app-icon/trama-256.png");
-    #[cfg(not(target_os = "macos"))]
-    let bytes = include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/dev.danielmiguelt.Trama.png");
-    let img = image::load_from_memory(bytes).ok()?.to_rgba8();
-    let (w, h) = img.dimensions();
-    Some(egui::IconData { rgba: img.into_raw(), width: w, height: h })
+/// The app's icon, in the drawing the person chose in Preferences (La cara until they do). The
+/// macOS and Windows bundles carry the official one in `assets/app-icon`.
+pub fn app_icon() -> nodalia_app_icon::Chooser {
+    nodalia_app_icon::Chooser::load(&nodalia_app_icon::apps::TRAMA, config_dir())
 }
 
 #[cfg(test)]

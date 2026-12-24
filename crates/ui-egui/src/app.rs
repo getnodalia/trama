@@ -63,6 +63,8 @@ impl FigApp {
         let (left_width, right_width) = (within(left_width, LEFT_PANEL), within(right_width, RIGHT_PANEL));
         let pages_height = session.prefs.pages_height;
         Self {
+            #[cfg(not(target_arch = "wasm32"))]
+            assistant_rt: Default::default(),
             #[cfg(target_os = "linux")]
             global_menu: None,
             ui: UiState { left_width, right_width, pages_height, ..UiState::default() },
@@ -328,6 +330,11 @@ impl FigApp {
         // Control/window work and this pass's physical tab click may have replaced the owner.
         // A shared field ID in that replacement must never consume the old commit marker.
         let field_save = shortcuts::revalidate_field_save(self, &ctx, field_save);
+        // Docked at the window's edge, outside the panels; not over a presentation.
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.ui.present.is_none() {
+            self.assistant_panel(ui);
+        }
         if self.ui.present.is_some() {
             // A close request can arrive while the presenter fills the window. Let its unsaved
             // changes dialog take Escape and draw above the player just as it does in the editor.

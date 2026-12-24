@@ -141,6 +141,7 @@ status = "draft — needs native review"
 "As typed" = "যেমনটি টাইপ করা হয়েছে"
 "Asking the server…" = "সার্ভারকে জিজ্ঞাসা করা হচ্ছে..."
 "Assets" = "অ্যাসেট"
+"Assistant" = "সহকারী"
 "Aug" = "আগস্ট"
 "Auto" = "অটো"
 "Auto (space around)" = "অটো (চারপাশে স্পেস)"
@@ -2008,6 +2009,7 @@ status = "draft — needs native review"
 "Exported {n} files; some content was changed or left out" = { one = "{n}টি ফাইল এক্সপোর্ট হয়েছে; কিছু কন্টেন্ট বদলানো বা বাদ দেওয়া হয়েছে", other = "{n}টি ফাইল এক্সপোর্ট হয়েছে; কিছু কন্টেন্ট বদলানো বা বাদ দেওয়া হয়েছে" }
 
 [commands]
+"app.assistant" = "সহকারী"
 "board.addConnected" = "সংযুক্ত আকার যোগ করুন"
 "board.connector" = "সংযোগকারী"
 "board.ink" = "মার্কারের টান"

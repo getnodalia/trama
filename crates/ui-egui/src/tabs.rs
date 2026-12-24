@@ -158,7 +158,8 @@ pub fn tab_bar(app: &mut FigApp, ui: &mut Ui) {
         });
         let preferred: Vec<f32> = document_tabs.iter().map(|&i| preferred_width(app, i)).collect();
         // Leave the new-tab button, the workspace selector, window controls and a draggable gap free.
-        let room = (rect.max.x - buttons_w - WORKSPACE_W - 24.0 - x - 34.0).max(0.0);
+        let assistant_w = assistant_button_width(app);
+        let room = (rect.max.x - buttons_w - WORKSPACE_W - 24.0 - x - 34.0 - assistant_w).max(0.0);
         let present_pref: Vec<f32> = app.ui.presents.iter().map(present_tab_width).collect();
         let present_on = app.ui.present.as_ref().and(app.ui.present_active);
         let active_present = present_on.and_then(|id| app.ui.presents.iter().position(|p| p.id == id));
@@ -282,6 +283,7 @@ pub fn tab_bar(app: &mut FigApp, ui: &mut Ui) {
             app.ui.home = false;
         }
         let right_end = workspace_selector(app, ui, &t, rect, buttons_w);
+        let right_end = assistant_button_at(app, ui, rect, right_end, assistant_w);
         if app.ui.title_bar != TitleBar::Native {
             drag_free_space(ui, rect, nr.max.x, right_end);
         }
@@ -310,6 +312,33 @@ pub fn tab_bar(app: &mut FigApp, ui: &mut Ui) {
             ui.ctx().request_repaint();
         }
     });
+}
+
+/// The room the assistant's button takes at the bar's end: none when the window doesn't offer it.
+fn assistant_button_width(app: &FigApp) -> f32 {
+    #[cfg(not(target_arch = "wasm32"))]
+    if app.assistant_offered() && app.ui.present.is_none() {
+        return BAR_BUTTON + 6.0;
+    }
+    #[cfg(target_arch = "wasm32")]
+    let _ = app;
+    0.0
+}
+
+/// The assistant's button left of `end`, `width` wide; returns where the room before it ends.
+fn assistant_button_at(app: &mut FigApp, ui: &mut Ui, rect: Rect, end: f32, width: f32) -> f32 {
+    if width <= 0.0 {
+        return end;
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let r = Rect::from_center_size(pos2(end - width / 2.0, rect.center().y), Vec2::splat(BAR_BUTTON));
+        let mut button = ui.new_child(egui::UiBuilder::new().max_rect(r));
+        app.assistant_button(&mut button, BAR_BUTTON);
+    }
+    #[cfg(target_arch = "wasm32")]
+    let _ = (app, ui, rect);
+    end - width
 }
 
 /// The chevron button at `at` that opens a menu of the tabs that did not fit.

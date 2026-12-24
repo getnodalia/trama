@@ -140,7 +140,23 @@ impl eframe::App for App {
     }
 }
 
+/// `trama --mcp` answers the person's own agents over stdio, through the open window.
+fn agent_pipe() -> bool {
+    if !nodalia_assistant::live::wanted() {
+        return false;
+    }
+    if let Err(e) = nodalia_assistant::live::stdio("trama", "Trama") {
+        eprintln!("trama: {e}");
+        std::process::exit(1);
+    }
+    true
+}
+
 fn main() -> eframe::Result {
+    // Before anything is read or started: stdout carries only the protocol.
+    if agent_pipe() {
+        return Ok(());
+    }
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--version" || a == "-V") {
@@ -210,7 +226,7 @@ fn main() -> eframe::Result {
     // The interface language from the first frame on, and for the message when the window can't
     // open (no frame then).
     trama_ui_egui::i18n::set(&prefs.language, trama_ui_egui::Services::system_language(&svc).as_deref());
-    let icon = services::window_icon();
+    let icon = services::app_icon();
     // The app id is the Wayland app_id and the X11 window class on Linux: the desktop entry's name
     // and StartupWMClass (FreeBSD's package matches the binary's name instead).
     let mut viewport = egui::ViewportBuilder::default()
@@ -229,9 +245,7 @@ fn main() -> eframe::Result {
     let title_bar = desktop_title_bar();
     viewport = window_chrome(viewport, title_bar);
     let custom_titlebar = title_bar == trama_ui_egui::TitleBar::Custom;
-    if let Some(icon) = icon {
-        viewport = viewport.with_icon(icon);
-    }
+    viewport = viewport.with_icon(icon.window_icon());
     let mut options = eframe::NativeOptions { viewport, renderer: eframe::Renderer::Wgpu, ..Default::default() };
     let graphics = graphics::Plan::configure(&mut options.wgpu_options);
     // Counts the frames drawn, which tells a window that failed starting up from one that ran.
@@ -245,6 +259,9 @@ fn main() -> eframe::Result {
         Box::new(|cc| {
             // Number fields and sliders follow the system's decimal mark.
             cc.egui_ctx.options_mut(|o| o.decimal_separator = nodalia_region::system().decimal);
+            if let Err(e) = services::app_icon().install(&cc.egui_ctx) {
+                log::warn!("the app icon was not shown in the system: {e}");
+            }
             if let Some(state) = &cc.wgpu_render_state {
                 graphics.opened(&state.adapter.get_info());
             }
@@ -296,6 +313,7 @@ fn main() -> eframe::Result {
                 }
                 let mut fig = FigApp::new(session, Box::new(svc));
                 fig.set_startup_update_check(true);
+                fig.enable_assistant();
                 fig.automation_roots = roots;
                 fig.ui.home = false;
                 // Files named on the command line are the user's too: their missing fonts are listed.

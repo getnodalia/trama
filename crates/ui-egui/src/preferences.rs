@@ -30,10 +30,25 @@ pub enum Page {
     Files,
     Spelling,
     Collaboration,
+    /// The AI assistant's choices (desktop only).
+    Assistant,
 }
 
 impl Page {
-    /// The sidebar, top to bottom.
+    /// The sidebar, top to bottom. A browser build has no keychain, so no assistant.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub const ALL: [Page; 9] = [
+        Page::General,
+        Page::Appearance,
+        Page::Canvas,
+        Page::Snapping,
+        Page::Editing,
+        Page::Files,
+        Page::Spelling,
+        Page::Collaboration,
+        Page::Assistant,
+    ];
+    #[cfg(target_arch = "wasm32")]
     pub const ALL: [Page; 8] =
         [Page::General, Page::Appearance, Page::Canvas, Page::Snapping, Page::Editing, Page::Files, Page::Spelling, Page::Collaboration];
 
@@ -48,6 +63,7 @@ impl Page {
             Page::Files => "files",
             Page::Spelling => "spelling",
             Page::Collaboration => "collaboration",
+            Page::Assistant => "assistant",
         }
     }
 
@@ -65,6 +81,7 @@ impl Page {
             Page::Files => tr_noop("Files"),
             Page::Spelling => tr_noop("Spelling"),
             Page::Collaboration => tr_noop("Collaboration"),
+            Page::Assistant => tr_noop("Assistant"),
         }
     }
 }
@@ -303,7 +320,19 @@ fn draw(app: &mut FigApp, ui: &mut Ui, rows: &mut Rows, page: Page) {
         Page::Files => files(app, ui, rows),
         Page::Spelling => spelling(app, ui, rows),
         Page::Collaboration => collaboration(app, ui, rows),
+        Page::Assistant => assistant(app, ui, rows),
     }
+}
+
+/// The suite's own page: its controls keep what they change as it is made.
+fn assistant(app: &mut FigApp, ui: &mut Ui, rows: &mut Rows) {
+    if !rows.begin(ui, &[tr("Assistant"), "AI", "MCP"]) {
+        return;
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    app.assistant_preferences(ui);
+    #[cfg(target_arch = "wasm32")]
+    let _ = app;
 }
 
 fn general(app: &mut FigApp, ui: &mut Ui, rows: &mut Rows) {
@@ -364,6 +393,16 @@ fn appearance(app: &mut FigApp, ui: &mut Ui, rows: &mut Rows) {
         });
         ui.add_space(6.0);
     });
+    // The web build installs no icon to choose.
+    if nodalia_app_icon::installed(ui.ctx()) {
+        let language = crate::i18n::current().map_or("en", |l| l.code);
+        let title = nodalia_app_icon::texts(language).title;
+        rows.block(ui, &[title], |ui| {
+            ui.label(title);
+            nodalia_app_icon::preferences(ui, language);
+            ui.add_space(6.0);
+        });
+    }
     let scale = app.session.prefs.ui_scale;
     interface_size(app, ui, rows, scale);
     let note = if app.services.reduce_motion() { tr("Your system asks for reduced motion: animations stay off.") } else { "" };
