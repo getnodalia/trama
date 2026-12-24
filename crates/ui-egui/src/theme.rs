@@ -1,6 +1,6 @@
 //! Design tokens (the Nodalia Design Language, light and dark, with Trama's accent) and fonts.
 
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 use egui::{Color32, Context, FontData, FontDefinitions, FontFamily, FontId, Stroke, TextStyle, Visuals};
 
@@ -427,24 +427,14 @@ pub fn paint_wordmark(painter: &egui::Painter, left_center: egui::Pos2, size: f3
     painter.text(left_center, egui::Align2::LEFT_CENTER, "Trama", brand(size), t.text);
 }
 
-/// Paint Trama's app icon (Babbage) from its 64 px render.
+/// Paint Trama's app icon (Babbage), drawn at the size of `rect` so it stays sharp.
 pub fn paint_app_icon(ui: &egui::Ui, rect: egui::Rect) {
-    static ICON: OnceLock<Option<egui::ColorImage>> = OnceLock::new();
-    let image = ICON.get_or_init(|| {
-        let rgba = image::load_from_memory(include_bytes!("../../../assets/app-icon/trama-64.png")).ok()?.to_rgba8();
-        Some(egui::ColorImage::from_rgba_unmultiplied([rgba.width() as usize, rgba.height() as usize], rgba.as_raw()))
-    });
-    let Some(image) = image else {
+    let texture = nodalia_app_icon::texture(ui.ctx(), &nodalia_app_icon::apps::TRAMA, nodalia_app_icon::Style::Face, rect.width());
+    let Some(texture) = texture else {
         ui.painter().rect_filled(rect, egui::CornerRadius::same(5), BRAND);
         crate::icons::paint(ui.painter(), rect.shrink(rect.width() * 0.22), crate::icons::Icon::Logo, ACCENT_ON);
         return;
     };
-    let id = egui::Id::unique("trama_original_app_icon");
-    let texture = ui.ctx().data(|data| data.get_temp::<egui::TextureHandle>(id)).unwrap_or_else(|| {
-        let texture = ui.ctx().load_texture("trama-original-app-icon", image.clone(), egui::TextureOptions::LINEAR);
-        ui.ctx().data_mut(|data| data.insert_temp(id, texture.clone()));
-        texture
-    });
     ui.painter().image(texture.id(), rect, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
 }
 
