@@ -52,7 +52,7 @@ nodalia-docpath = { version = "0.1.0", git = "https://github.com/getnodalia/foun
 nodalia-window = { git = "https://github.com/getnodalia/foundation", rev = "982fb243742abf00b428f49831962bbf2e08eb87" }
 # The Nodalia Design Language: tokens, Trama's accent and the creator suite's shared parts.
 # The loading banner. Its own pin: nodalia-design#181.
-nodalia-app-icon = { git = "https://github.com/getnodalia/nodalia-design", rev = "78e5aad7bb3fb241d80b66b5eb6102df0c8ce9ab", features = ["egui"] }
+nodalia-app-icon = { git = "https://github.com/getnodalia/nodalia-design", rev = "2b2b30e6b1f6b7330fb17d3b338e4d3593668240", features = ["egui"] }
 nodalia-splash = { git = "https://github.com/getnodalia/nodalia-design", rev = "b015b4a21a26275705ae4d8d24bdbe20ecb3936d" }
 nodalia-theme = { git = "https://github.com/getnodalia/nodalia-design", rev = "011120c7b1f10d776bd5383918013b0120861979" }
 nodalia-typography = { git = "https://github.com/getnodalia/nodalia-design", rev = "b074532239ef2316d963b1cbf36b00eb3a7d4159" }
