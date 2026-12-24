@@ -15,6 +15,8 @@ pub const UPDATE_APP: nodalia_update::App =
 pub const UPDATE_ACCENT: [u8; 3] = [0x8b, 0x2f, 0xd6];
 
 pub mod a11y;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod assistant;
 pub mod bidi;
 pub mod canvas;
 pub mod cjk;
@@ -806,6 +808,8 @@ pub(crate) struct PendingAck {
 
 /// The whole Trama UI.
 pub struct FigApp {
+    #[cfg(not(target_arch = "wasm32"))]
+    assistant_rt: assistant::Runtime,
     /// The menus exported to the desktop's top bar (Linux with a global menu), and when they were
     /// last sent (at most twice a second).
     #[cfg(target_os = "linux")]

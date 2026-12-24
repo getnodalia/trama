@@ -10,6 +10,7 @@ name = "English"
 [ui]
 "A trackpad pinch keeps its own speed." = "A trackpad pinch keeps its own speed."
 "Arrow keys" = "Arrow keys"
+"Assistant" = "Assistant"
 "Boards" = "Boards"
 "Clear" = "Clear"
 "Collaboration" = "Collaboration"

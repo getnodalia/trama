@@ -128,6 +128,8 @@ impl FigApp {
                 "dialog.missingFonts" => missing_fonts::request(self),
                 "dialog.createFromColor" => crate::sampled_color::request(self, &r.data),
                 "panel.shortcuts" => self.ui.shortcuts_panel = !self.ui.shortcuts_panel,
+                #[cfg(not(target_arch = "wasm32"))]
+                "panel.assistant" => self.toggle_assistant(),
                 "palette.actions" => menus::toggle_palette(&mut self.ui),
                 "panel.design" if self.session.doc().is_ok_and(trama_engine::board::is_board) => self.ui.board_panel = !self.ui.board_panel,
                 "panel.design" => self.ui.right_tab = RightTab::Design,
@@ -307,6 +309,8 @@ impl FigApp {
     /// lay out anything.
     pub fn background_tick(&mut self, ctx: &egui::Context) {
         crate::control::background(self, ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        self.tick_assistant(ctx);
         // What happened in a live session (the network woke us for it).
         if self.session.live_poll() {
             if let Some(m) = self.session.message.take() {

@@ -30,10 +30,25 @@ pub enum Page {
     Files,
     Spelling,
     Collaboration,
+    /// The AI assistant's choices (desktop only).
+    Assistant,
 }
 
 impl Page {
-    /// The sidebar, top to bottom.
+    /// The sidebar, top to bottom. A browser build has no keychain, so no assistant.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub const ALL: [Page; 9] = [
+        Page::General,
+        Page::Appearance,
+        Page::Canvas,
+        Page::Snapping,
+        Page::Editing,
+        Page::Files,
+        Page::Spelling,
+        Page::Collaboration,
+        Page::Assistant,
+    ];
+    #[cfg(target_arch = "wasm32")]
     pub const ALL: [Page; 8] =
         [Page::General, Page::Appearance, Page::Canvas, Page::Snapping, Page::Editing, Page::Files, Page::Spelling, Page::Collaboration];
 
@@ -48,6 +63,7 @@ impl Page {
             Page::Files => "files",
             Page::Spelling => "spelling",
             Page::Collaboration => "collaboration",
+            Page::Assistant => "assistant",
         }
     }
 
@@ -65,6 +81,7 @@ impl Page {
             Page::Files => tr_noop("Files"),
             Page::Spelling => tr_noop("Spelling"),
             Page::Collaboration => tr_noop("Collaboration"),
+            Page::Assistant => tr_noop("Assistant"),
         }
     }
 }
@@ -303,7 +320,19 @@ fn draw(app: &mut FigApp, ui: &mut Ui, rows: &mut Rows, page: Page) {
         Page::Files => files(app, ui, rows),
         Page::Spelling => spelling(app, ui, rows),
         Page::Collaboration => collaboration(app, ui, rows),
+        Page::Assistant => assistant(app, ui, rows),
     }
+}
+
+/// The suite's own page: its controls keep what they change as it is made.
+fn assistant(app: &mut FigApp, ui: &mut Ui, rows: &mut Rows) {
+    if !rows.begin(ui, &[tr("Assistant"), "AI", "MCP"]) {
+        return;
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    app.assistant_preferences(ui);
+    #[cfg(target_arch = "wasm32")]
+    let _ = app;
 }
 
 fn general(app: &mut FigApp, ui: &mut Ui, rows: &mut Rows) {

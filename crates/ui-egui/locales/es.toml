@@ -10,6 +10,7 @@ status = "draft — needs native review"
 [ui]
 "A trackpad pinch keeps its own speed." = "El gesto de pinza del panel táctil mantiene su propia velocidad."
 "Arrow keys" = "Teclas de flecha"
+"Assistant" = "Asistente"
 "Boards" = "Pizarras"
 "Clear" = "Vaciar"
 "Collaboration" = "Colaboración"
@@ -2054,6 +2055,7 @@ status = "draft — needs native review"
 "Small" = "Pequeño"
 
 [commands]
+"app.assistant" = "Asistente"
 "pref.autoSaveDelay" = "Espera antes de guardar automáticamente"
 "pref.recentLimit" = "Archivos recientes que se recuerdan"
 "pref.zoomSpeed" = "Velocidad del zoom con la rueda"

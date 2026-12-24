@@ -172,6 +172,16 @@ Or in a project's `.mcp.json`:
 }
 ```
 
+### The open window
+
+The desktop app has its own door for your agents, separate from `trama-cli mcp`. Turn on **Preferences → Assistant → let agents use this app**, keep Trama open, and register `trama --mcp`:
+
+```bash
+claude mcp add trama-window -- trama --mcp
+```
+
+It gives the tools of the assistant in the window: read and look at the design, create and change layers, and run commands. The connection is loopback with a new secret at each launch. Each call that changes the design is one undo step, and nothing can open, save, export or reach the network. It is off until you turn it on.
+
 ## Conventions agents must know
 
 - Coordinates are **page units** (1 unit = 1 px at 100% zoom), x right, **y down**.

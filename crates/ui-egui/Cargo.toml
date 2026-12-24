@@ -45,5 +45,7 @@ egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"
 nodalia-global-menu = { git = "https://github.com/getnodalia/nodalia-design", rev = "fa9f561bd22930a4f75dad023234125e4f8192ae" }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+nodalia-assistant = { workspace = true, features = ["egui"] }
+trama-mcp = { workspace = true }
 nodalia-splash = { workspace = true }
 nodalia-update = { workspace = true }

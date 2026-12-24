@@ -633,7 +633,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "app.preferences",
             "Preferences",
-            "{page?: general|appearance|canvas|snapping|editing|files|spelling|collaboration}  opens the window, on that page when named",
+            "{page?: general|appearance|canvas|snapping|editing|files|spelling|collaboration|assistant}  opens the window, on that page when named",
             false,
             |s, p| {
                 s.request_ui("dialog.preferences", json!({"page": string(p, "page")}));
@@ -641,6 +641,7 @@ pub fn specs() -> Vec<CommandSpec> {
             }
         ),
         spec!("app.actions", "Actions", "{}", false, |s, _| ui(s, "palette.actions")),
+        spec!("app.assistant", "Assistant", "{}  opens or closes the AI assistant's chat (desktop only)", false, |s, _| ui(s, "panel.assistant")),
         spec!("help.shortcuts", "Keyboard shortcuts", "{}", false, |s, _| ui(s, "panel.shortcuts")),
         spec!("help.about", "About Trama", "{}", false, |s, _| ui(s, "dialog.about")),
         spec!("help.page", "Help page", "{}", false, |s, _| ui(s, "open.help")),

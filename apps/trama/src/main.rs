@@ -140,7 +140,23 @@ impl eframe::App for App {
     }
 }
 
+/// `trama --mcp` answers the person's own agents over stdio, through the open window.
+fn agent_pipe() -> bool {
+    if !nodalia_assistant::live::wanted() {
+        return false;
+    }
+    if let Err(e) = nodalia_assistant::live::stdio("trama", "Trama") {
+        eprintln!("trama: {e}");
+        std::process::exit(1);
+    }
+    true
+}
+
 fn main() -> eframe::Result {
+    // Before anything is read or started: stdout carries only the protocol.
+    if agent_pipe() {
+        return Ok(());
+    }
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--version" || a == "-V") {
@@ -296,6 +312,7 @@ fn main() -> eframe::Result {
                 }
                 let mut fig = FigApp::new(session, Box::new(svc));
                 fig.set_startup_update_check(true);
+                fig.enable_assistant();
                 fig.automation_roots = roots;
                 fig.ui.home = false;
                 // Files named on the command line are the user's too: their missing fonts are listed.
