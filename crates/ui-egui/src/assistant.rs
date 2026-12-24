@@ -380,7 +380,8 @@ impl FigApp {
         let behind = Tokens::get(ui.ctx()).bg;
         let ctx = ui.ctx().clone();
         let width = nodalia_assistant::ui::PANEL_WIDTH.min((ui.available_width() * 0.45).max(280.0));
-        let panel = egui::Panel::right("assistant-panel").resizable(false).exact_size(width).show_separator_line(false).frame(egui::Frame::NONE.fill(behind));
+        let panel =
+            egui::Panel::right("assistant-panel").resizable(false).exact_size(width).show_separator_line(false).frame(egui::Frame::NONE.fill(behind));
         let outcome = panel.show(ui, |ui| self.with_assistant(&ctx, |a, hands| nodalia_assistant::ui::panel(ui, &look, a, hands))).inner;
         if outcome.is_some_and(|o| o.open_preferences) {
             crate::preferences::open(self, Some(PAGE));
