@@ -14,7 +14,7 @@ repository = "https://github.com/getnodalia/trama"
 
 [workspace.dependencies]
 nodalia-region = { git = "https://github.com/getnodalia/nodalia-design", rev = "52cb30424ba9668129deaf54a210c6ba4ea83802" }
-nodalia-xml = { version = "0.1.0", git = "https://github.com/getnodalia/foundation", rev = "0bc9b26d35a15861d39c744bf3ca77318772ea60" }
+nodalia-xml = { version = "1.0.0", git = "https://github.com/getnodalia/foundation", rev = "98a42a44e8260daa522c950fb3f2a79a62761b12" }
 nodalia-vectordrawable = { version = "0.1.0", git = "https://github.com/getnodalia/foundation", rev = "c9416375c05c910cbc8e9285cb2755100f3e9742" }
 # internal
 trama-geom = { path = "crates/geom" }
