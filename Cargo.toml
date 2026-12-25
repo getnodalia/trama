@@ -65,7 +65,7 @@ nodalia-update = { git = "https://github.com/getnodalia/nodalia-design", rev = "
 nodalia-font-store = { git = "https://github.com/getnodalia/foundation", rev = "982fb243742abf00b428f49831962bbf2e08eb87" }
 nodalia-font-catalog = { git = "https://github.com/getnodalia/foundation", rev = "982fb243742abf00b428f49831962bbf2e08eb87" }
 # Shared dropdown menus: a combo box whose menu grows back after shrinking (nodalia-libs).
-nodalia-ui = { git = "https://github.com/getnodalia/foundation", rev = "982fb243742abf00b428f49831962bbf2e08eb87" }
+nodalia-ui = { git = "https://github.com/getnodalia/foundation", rev = "683a63151749f17f6462f990324aeb38e006eeda" }
 # The macOS app menu whose Quit (⌘Q) asks the app before quitting, like the window's close button
 # (nodalia-libs; the menu it replaces quits straight through `terminate:` and loses unsaved work).
 nodalia-menu = { git = "https://github.com/getnodalia/foundation", rev = "982fb243742abf00b428f49831962bbf2e08eb87" }
