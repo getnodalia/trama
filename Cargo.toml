@@ -44,7 +44,7 @@ nodalia-proof = { version = "=0.1.0", git = "https://github.com/getnodalia/found
 
 # Keep coupled nodalia-libs crates (from getnodalia/foundation) on one rev.
 # Which paths stored in a document may be followed (nodalia-libs).
-nodalia-docpath = { version = "0.1.0", git = "https://github.com/getnodalia/foundation", rev = "982fb243742abf00b428f49831962bbf2e08eb87" }
+nodalia-docpath = { version = "1.0.0", git = "https://github.com/getnodalia/foundation", rev = "98a42a44e8260daa522c950fb3f2a79a62761b12" }
 # Who draws the window frame on Linux — the compositor or the app — so every Nodalia app shows the
 # same native titlebar per desktop (nodalia-libs). Trama only reads the probe result and maps it
 # to its own `TitleBar`, so it does not enable nodalia-window's optional `egui` helpers (which would
