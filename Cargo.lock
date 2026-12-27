@@ -3309,8 +3309,8 @@ dependencies = [
 
 [[package]]
 name = "nodalia-web-api"
-version = "0.1.0"
-source = "git+https://github.com/getnodalia/foundation?rev=f547adb35d48fcd26d3c67f4c23c8fc6b96255c9#f547adb35d48fcd26d3c67f4c23c8fc6b96255c9"
+version = "1.0.0"
+source = "git+https://github.com/getnodalia/foundation?rev=98a42a44e8260daa522c950fb3f2a79a62761b12#98a42a44e8260daa522c950fb3f2a79a62761b12"
 dependencies = [
  "js-sys",
  "serde_json",
@@ -3320,9 +3320,10 @@ dependencies = [
 
 [[package]]
 name = "nodalia-web-host"
-version = "0.1.0"
-source = "git+https://github.com/getnodalia/foundation?rev=f547adb35d48fcd26d3c67f4c23c8fc6b96255c9#f547adb35d48fcd26d3c67f4c23c8fc6b96255c9"
+version = "1.0.0"
+source = "git+https://github.com/getnodalia/foundation?rev=98a42a44e8260daa522c950fb3f2a79a62761b12#98a42a44e8260daa522c950fb3f2a79a62761b12"
 dependencies = [
+ "js-sys",
  "wasm-bindgen",
  "web-sys",
 ]
@@ -3337,11 +3338,11 @@ dependencies = [
 
 [[package]]
 name = "nodalia-xml"
-version = "0.1.0"
-source = "git+https://github.com/getnodalia/foundation?rev=0bc9b26d35a15861d39c744bf3ca77318772ea60#0bc9b26d35a15861d39c744bf3ca77318772ea60"
+version = "1.0.0"
+source = "git+https://github.com/getnodalia/foundation?rev=98a42a44e8260daa522c950fb3f2a79a62761b12#98a42a44e8260daa522c950fb3f2a79a62761b12"
 dependencies = [
- "quick-xml",
- "thiserror 2.0.21",
+ "memchr",
+ "serde",
 ]
 
 [[package]]
