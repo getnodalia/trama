@@ -197,7 +197,15 @@ fn blend_style(b: trama_color::BlendMode) -> String {
 
 // Shared XML wire escaping and character validity; layer-name policy stays below.
 // Attribute escaping also preserves tabs/LF/CR through XML readers' whitespace normalization.
-use nodalia_xml::{esc_attr as esc, is_xml_char as xml_char};
+use nodalia_xml::{esc_attr as esc, is_xml_char as xml_char, push_esc_attr};
+
+/// Append directly to the export buffer. Keep the same whitespace references
+/// for all text runs, including the fallback used when no font is available.
+fn push_tspan(out: &mut String, x: f64, y: f64, paint: &str, text: &str) {
+    let _ = write!(out, "<tspan x=\"{}\" y=\"{}\"{paint}>", num(x), num(y));
+    push_esc_attr(out, text);
+    out.push_str("</tspan>");
+}
 
 fn hex(c: Color) -> String {
     format!("#{}", c.to_hex())
@@ -470,11 +478,15 @@ impl W<'_> {
             return;
         }
         let xf = xf * n.transform;
-        let id_attr = if self.opts.include_ids { format!(" id=\"{}\"", esc(&self.unique_id(&n.name))) } else { String::new() };
-        if self.raster_whole(id, n, &id_attr) {
+        let mut attrs = String::new();
+        if self.opts.include_ids {
+            attrs.push_str(" id=\"");
+            push_esc_attr(&mut attrs, &self.unique_id(&n.name));
+            attrs.push('"');
+        }
+        if self.raster_whole(id, n, &attrs) {
             return;
         }
-        let mut attrs = id_attr;
         if n.opacity < 0.999 {
             let _ = write!(attrs, " opacity=\"{}\"", num(f64::from(n.opacity)));
         }
@@ -744,7 +756,7 @@ impl W<'_> {
                             }
                             None => String::new(),
                         };
-                        let _ = write!(spans, "<tspan x=\"{}\" y=\"{}\"{own}>{}</tspan>", num(glyphs[i].x), num(glyphs[i].y), esc(&text));
+                        push_tspan(&mut spans, glyphs[i].x, glyphs[i].y, &own, &text);
                         start = end;
                         i = j;
                     }
@@ -755,12 +767,12 @@ impl W<'_> {
                 let before = line.char_start.checked_sub(2).and_then(|k| chars.get(k)).copied();
                 let text = st.case.apply_between(text.trim_end_matches(['\n', '\r']), before, prev);
                 let (x, y) = layout.glyphs.get(line.glyph_start).map_or((0.0, line.baseline), |g| (g.x, g.y));
-                let _ = write!(spans, "<tspan x=\"{}\" y=\"{}\">{}</tspan>", num(x), num(y), esc(&text));
+                push_tspan(&mut spans, x, y, "", &text);
             }
         }
         if spans.is_empty() {
             // No fonts laid it out: one line on the first baseline.
-            let _ = write!(spans, "<tspan x=\"0\" y=\"{}\">{}</tspan>", num(st.font_size * 0.8), esc(&st.case.apply(&t.characters)));
+            push_tspan(&mut spans, 0.0, st.font_size * 0.8, "", &st.case.apply(&t.characters));
         }
         let italic = if st.italic() { " font-style=\"italic\"" } else { "" };
         let spacing = match st.letter_spacing {

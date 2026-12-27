@@ -463,3 +463,18 @@ fn shared_xml_escaping_keeps_markup_controls_and_attribute_whitespace() {
         assert!(!super::xml_char(c));
     }
 }
+
+#[test]
+fn adjacent_text_runs_escape_once_and_preserve_style_and_position() {
+    let mut svg = String::from("<svg><text>");
+    push_tspan(&mut svg, -0.0, 3.125, " fill=\"#00ff80\"", "<é>\t&\r\n\u{1}文字");
+    push_tspan(&mut svg, 4.0, 5.0, "", "\"&amp;\"");
+    svg.push_str("</text></svg>");
+    let root = nodalia_xml::Options::default().strict().parse(svg.as_bytes()).unwrap();
+    let runs: Vec<_> = root.child("text").unwrap().children("tspan").collect();
+    assert_eq!(runs.len(), 2);
+    assert_eq!((runs[0].attr("x"), runs[0].attr("y"), runs[0].attr("fill")), (Some("0"), Some("3.125"), Some("#00ff80")));
+    assert_eq!(runs[0].text(), "<é>\t&\r\n文字");
+    assert_eq!(runs[1].attr("fill"), None);
+    assert_eq!(runs[1].text(), "\"&amp;\"");
+}
