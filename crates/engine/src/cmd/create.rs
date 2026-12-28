@@ -477,6 +477,12 @@ fn add_image_fill(node: &mut Node, image: String, mode: ImageScaleMode) {
 
 /// Place an image as a rectangle with an image fill (Figma's image layer).
 pub fn place_image(s: &mut Session, p: &Value) -> Result<Value> {
+    place_image_with(s, p, || image_bytes("image.place", p))
+}
+
+/// File import already owns the image bytes. The command reader stays lazy
+/// so an invalid target is still rejected before any file access.
+pub(super) fn place_image_with(s: &mut Session, p: &Value, read: impl FnOnce() -> Result<Vec<u8>>) -> Result<Value> {
     let cmd = "image.place";
     let target = opt_id(cmd, p, "target")?;
     if let Some(id) = target {
@@ -485,7 +491,7 @@ pub fn place_image(s: &mut Session, p: &Value) -> Result<Value> {
             return Err(bad(cmd, "`target` must be a layer that can have a fill"));
         }
     }
-    let bytes = image_bytes(cmd, p)?;
+    let bytes = read()?;
     let mode = match string(p, "mode").unwrap_or_default().to_ascii_lowercase().as_str() {
         "fit" => ImageScaleMode::Fit,
         "crop" => ImageScaleMode::Crop,

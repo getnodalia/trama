@@ -1,6 +1,8 @@
 use super::import_ids::Renames;
 use super::load::{ext, file_stem, import_summary, load_path, load_with, read, rest_images, sibling_variables, variables_param};
-use super::*;
+use super::{
+    DocState, Document, EngineError, Node, NodeId, NodeKind, Result, Session, Value, bad, boolean, json, num, req_index, req_string, string,
+};
 
 /// How many files File ▸ Open recent keeps unless Preferences say otherwise.
 pub const MAX_RECENT: usize = 20;
@@ -208,13 +210,11 @@ pub(super) fn import(s: &mut Session, p: &Value) -> Result<Value> {
             }
             Ok(out)
         }
-        _ => {
-            let b64 = nodalia_base64::encode(&bytes);
-            crate::cmd::create::place_image(
-                s,
-                &json!({"data": b64, "x": x.unwrap_or(center.0), "y": y.unwrap_or(center.1), "name": file_stem(&name)}),
-            )
-        }
+        _ => crate::cmd::create::place_image_with(
+            s,
+            &json!({"x": x.unwrap_or(center.0), "y": y.unwrap_or(center.1), "name": file_stem(&name)}),
+            || Ok(bytes),
+        ),
     }
 }
 
