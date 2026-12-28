@@ -1,7 +1,7 @@
 use super::export::export_fig;
 use super::load::{ext, file_stem, write};
 use super::open::remember;
-use super::*;
+use super::{Arc, DocState, Document, EngineError, NodeId, NodeKind, Result, Session, Value, Version, bad, boolean, json, string};
 
 /// Thumbnail PNG of the chosen frame, or the first page's content (file browsers / home screen).
 pub fn thumbnail(doc: &Document) -> Option<Vec<u8>> {
@@ -195,7 +195,9 @@ fn save_to(s: &mut Session, path: Option<String>) -> Result<Value> {
     let Some(path) = path else {
         // The download can still be refused: the caller marks the file saved once it was delivered.
         let name = format!("{}.trama", ds.doc.name);
-        return Ok(json!({"name": name, "bytes": bytes.len(), "data": base64::engine::general_purpose::STANDARD.encode(&bytes)}));
+        let mut result = json!({"name": name, "bytes": bytes.len()});
+        result["data"] = Value::String(nodalia_base64::encode(&bytes));
+        return Ok(result);
     };
     write(&path, &bytes)?;
     ds.doc = snapshot.doc;

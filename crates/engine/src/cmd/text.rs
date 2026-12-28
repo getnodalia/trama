@@ -875,10 +875,9 @@ pub fn specs() -> Vec<CommandSpec> {
             true,
             |s, p| {
                 let cmd = "text.loadFont";
-                let bytes = if let Some(b64) = string(p, "data") {
-                    use base64::Engine as _;
-                    let b64 = b64.split_once(',').map(|(_, d)| d.to_string()).unwrap_or(b64);
-                    base64::engine::general_purpose::STANDARD.decode(b64.trim()).map_err(|e| bad(cmd, format!("`data`: {e}")))?
+                let bytes = if let Some(b64) = crate::params::string_view(p, "data") {
+                    let b64 = b64.split_once(',').map_or(b64.as_ref(), |(_, d)| d);
+                    nodalia_base64::decode(b64.trim()).ok_or_else(|| bad(cmd, "`data`: invalid base64"))?
                 } else if let Some(path) = string(p, "path") {
                     super::file::read_capped(&path, trama_text::fontdb::MAX_FONT_FILE)?
                 } else {

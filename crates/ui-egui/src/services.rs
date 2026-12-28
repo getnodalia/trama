@@ -120,10 +120,7 @@ impl Picked {
     pub(crate) fn file_params(self) -> Result<Value, String> {
         match self {
             Picked::Path(p) => Ok(json!({"path": p.to_string_lossy()})),
-            Picked::Contents(name, bytes) => {
-                use base64::Engine as _;
-                Ok(json!({"data": base64::engine::general_purpose::STANDARD.encode(&bytes), "name": name}))
-            }
+            Picked::Contents(name, bytes) => Ok(json!({"data": nodalia_base64::encode(&bytes), "name": name})),
             Picked::Unreadable(why) => Err(why),
         }
     }

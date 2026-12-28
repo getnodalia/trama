@@ -17,6 +17,10 @@ trama-render = { workspace = true }
 trama-text = { workspace = true }
 trama-pathops = { workspace = true }
 usvg = { workspace = true }
-base64 = { workspace = true }
+nodalia-base64 = { workspace = true }
 flate2 = { workspace = true }
 thiserror = { workspace = true }
+
+[dev-dependencies]
+# Independent reference for SVG data URI tests.
+base64 = { workspace = true }

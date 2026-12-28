@@ -2,7 +2,6 @@
 //! [`Backend`]. Every tool reduces to control-channel methods, so headless and attached sessions
 //! behave the same.
 
-use base64::Engine as _;
 use serde_json::{Map, Value, json};
 use trama_engine::params::normalize_paint;
 
@@ -29,7 +28,7 @@ impl ToolResult {
     pub fn image(bytes: &[u8], mime: &str, info: &Value) -> Self {
         Self {
             content: vec![
-                json!({"type": "image", "data": base64::engine::general_purpose::STANDARD.encode(bytes), "mimeType": mime}),
+                json!({"type": "image", "data": nodalia_base64::encode(bytes), "mimeType": mime}),
                 json!({"type": "text", "text": info.to_string()}),
             ],
             is_error: false,
@@ -1090,7 +1089,7 @@ fn export(b: &mut dyn Backend, a: &Map<String, Value>) -> Result<ToolResult, Str
             Ok(out)
         }
         other => {
-            let mut out = json!({"format": other, "bytes": bytes.len(), "data": base64::engine::general_purpose::STANDARD.encode(&bytes)});
+            let mut out = json!({"format": other, "bytes": bytes.len(), "data": nodalia_base64::encode(&bytes)});
             if let Some(w) = r.get("warnings") {
                 out["warnings"] = w.clone();
             }

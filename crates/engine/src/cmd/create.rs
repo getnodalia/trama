@@ -453,10 +453,9 @@ pub(crate) fn add_readable_image(doc: &mut Document, bytes: Vec<u8>) -> std::res
 
 /// The image `cmd` was given: `data` (base64) or a `path`, whose size is capped.
 pub(super) fn image_bytes(cmd: &str, p: &Value) -> Result<Vec<u8>> {
-    if let Some(b64) = string(p, "data") {
-        use base64::Engine as _;
-        let b64 = b64.split_once(',').map(|(_, d)| d.to_string()).unwrap_or(b64);
-        base64::engine::general_purpose::STANDARD.decode(b64.trim()).map_err(|e| bad(cmd, format!("`data`: {e}")))
+    if let Some(b64) = crate::params::string_view(p, "data") {
+        let b64 = b64.split_once(',').map_or(b64.as_ref(), |(_, d)| d);
+        nodalia_base64::decode(b64.trim()).ok_or_else(|| bad(cmd, "`data`: invalid base64"))
     } else if let Some(path) = string(p, "path") {
         read_path(&path)
     } else {
@@ -478,6 +477,12 @@ fn add_image_fill(node: &mut Node, image: String, mode: ImageScaleMode) {
 
 /// Place an image as a rectangle with an image fill (Figma's image layer).
 pub fn place_image(s: &mut Session, p: &Value) -> Result<Value> {
+    place_image_with(s, p, || image_bytes("image.place", p))
+}
+
+/// File import already owns the image bytes. The command reader stays lazy
+/// so an invalid target is still rejected before any file access.
+pub(super) fn place_image_with(s: &mut Session, p: &Value, read: impl FnOnce() -> Result<Vec<u8>>) -> Result<Value> {
     let cmd = "image.place";
     let target = opt_id(cmd, p, "target")?;
     if let Some(id) = target {
@@ -486,7 +491,7 @@ pub fn place_image(s: &mut Session, p: &Value) -> Result<Value> {
             return Err(bad(cmd, "`target` must be a layer that can have a fill"));
         }
     }
-    let bytes = image_bytes(cmd, p)?;
+    let bytes = read()?;
     let mode = match string(p, "mode").unwrap_or_default().to_ascii_lowercase().as_str() {
         "fit" => ImageScaleMode::Fit,
         "crop" => ImageScaleMode::Crop,

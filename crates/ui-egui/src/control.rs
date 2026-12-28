@@ -946,8 +946,7 @@ fn encode_shot(img: &egui::ColorImage, path: Option<&str>) -> Result<EncodedShot
                 // Refuse before the base64 string (4/3 of the PNG) is allocated.
                 return Err(format!("the encoded screenshot is {} bytes, over the reply budget", png.len()));
             }
-            use base64::Engine as _;
-            Ok(EncodedShot::Data(json!({"format": "png", "width": w, "height": h, "data": base64::engine::general_purpose::STANDARD.encode(&png)})))
+            Ok(EncodedShot::Data(json!({"format": "png", "width": w, "height": h, "data": nodalia_base64::encode(&png)})))
         }
     }
 }

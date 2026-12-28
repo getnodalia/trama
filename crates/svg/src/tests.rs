@@ -463,3 +463,39 @@ fn shared_xml_escaping_keeps_markup_controls_and_attribute_whitespace() {
         assert!(!super::xml_char(c));
     }
 }
+
+#[test]
+fn adjacent_text_runs_escape_once_and_preserve_style_and_position() {
+    let mut svg = String::from("<svg><text>");
+    push_tspan(&mut svg, -0.0, 3.125, " fill=\"#00ff80\"", "<é>\t&\r\n\u{1}文字");
+    push_tspan(&mut svg, 4.0, 5.0, "", "\"&amp;\"");
+    svg.push_str("</text></svg>");
+    let root = nodalia_xml::Options::default().strict().parse(svg.as_bytes()).unwrap();
+    let runs: Vec<_> = root.child("text").unwrap().children("tspan").collect();
+    assert_eq!(runs.len(), 2);
+    assert_eq!((runs[0].attr("x"), runs[0].attr("y"), runs[0].attr("fill")), (Some("0"), Some("3.125"), Some("#00ff80")));
+    assert_eq!(runs[0].text(), "<é>\t&\r\n文字");
+    assert_eq!(runs[1].attr("fill"), None);
+    assert_eq!(runs[1].text(), "\"&amp;\"");
+}
+
+#[test]
+fn data_href_preserves_binary_tail_padding_and_surrounding_attributes() {
+    use base64::Engine as _;
+    let reference = base64::engine::general_purpose::STANDARD;
+    let binary: Vec<u8> = (0..=255).cycle().take(515).collect();
+    for len in 0..=binary.len() {
+        let data = &binary[..len];
+        let mut out = String::from("<image width=\"7\"");
+        push_data_href(&mut out, "image/png", data);
+        out.push_str(" height=\"3\"/>");
+        assert_eq!(out, format!("<image width=\"7\" href=\"data:image/png;base64,{}\" height=\"3\"/>", reference.encode(data)));
+    }
+    let mut filter = String::from("<feImage");
+    let svg = "<svg><text>á &amp; 字</text></svg>";
+    push_data_href(&mut filter, "image/svg+xml", svg.as_bytes());
+    filter.push_str("/>");
+    let image = nodalia_xml::Options::default().strict().parse(filter.as_bytes()).unwrap();
+    let payload = image.attr("href").unwrap().strip_prefix("data:image/svg+xml;base64,").unwrap();
+    assert_eq!(reference.decode(payload).unwrap(), svg.as_bytes());
+}

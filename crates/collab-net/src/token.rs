@@ -1,12 +1,10 @@
 //! Session secrets from the operating system's random number generator.
 
-use base64::Engine as _;
-
 /// A session token: 128 random bits, URL-safe base64 (22 characters).
 pub fn secret() -> Result<String, String> {
     let mut b = [0u8; 16];
     getrandom::fill(&mut b).map_err(|e| format!("no secure random numbers: {e}"))?;
-    Ok(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(b))
+    Ok(nodalia_base64::encode_url_no_pad(&b))
 }
 
 /// A file's session id: 64 random bits as hex (not a secret; it tells sessions apart).

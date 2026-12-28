@@ -30,7 +30,6 @@ use std::pin::Pin;
 use std::rc::Rc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use base64::Engine as _;
 use nodalia_web_api::methods::Methods;
 use nodalia_web_api::page::{PageApi, Request};
 use serde_json::{Value, json};
@@ -170,7 +169,7 @@ pub fn install() -> Result<(), JsValue> {
         &obj,
         "openFile",
         Closure::<dyn Fn(String, js_sys::Uint8Array) -> JsValue>::new(move |name: String, bytes: js_sys::Uint8Array| {
-            let data = base64::engine::general_purpose::STANDARD.encode(bytes.to_vec());
+            let data = nodalia_base64::encode(&bytes.to_vec());
             execute
                 .call2(&this, &"file.open".into(), &to_js(&json!({"name": name, "data": data})))
                 .unwrap_or_else(|e| js_sys::Promise::reject(&e).into())

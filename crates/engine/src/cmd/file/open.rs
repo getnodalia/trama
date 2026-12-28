@@ -1,6 +1,8 @@
 use super::import_ids::Renames;
 use super::load::{ext, file_stem, import_summary, load_path, load_with, read, rest_images, sibling_variables, variables_param};
-use super::*;
+use super::{
+    DocState, Document, EngineError, Node, NodeId, NodeKind, Result, Session, Value, bad, boolean, json, num, req_index, req_string, string,
+};
 
 /// How many files File ▸ Open recent keeps unless Preferences say otherwise.
 pub const MAX_RECENT: usize = 20;
@@ -60,7 +62,7 @@ pub(super) fn open_recent(s: &mut Session, p: &Value) -> Result<Value> {
 pub(crate) fn open(s: &mut Session, p: &Value) -> Result<Value> {
     let variables = variables_param("file.open", p)?;
     if string(p, "path").is_none()
-        && let Some(d) = string(p, "data")
+        && let Some(d) = crate::params::string_view(p, "data")
     {
         return open_data(s, &d, p, variables.as_ref());
     }
@@ -138,7 +140,7 @@ pub(super) fn revert(s: &mut Session) -> Result<()> {
 fn open_data(s: &mut Session, data: &str, p: &Value, variables: Option<&Value>) -> Result<Value> {
     let name = req_string("file.open", p, "name")?;
     let data = data.split_once(',').map_or(data, |(_, b)| b);
-    let bytes = base64::engine::general_purpose::STANDARD.decode(data.trim()).map_err(|e| bad("file.open", e.to_string()))?;
+    let bytes = nodalia_base64::decode(data.trim()).ok_or_else(|| bad("file.open", "invalid base64 data"))?;
     let (loaded, rest) = load_with(&bytes, &name, variables, &trama_format::rest::no_images)?;
     let warnings = rest || matches!(ext(&name).as_str(), "svg" | "penpot");
     let summary = import_summary(&loaded.doc);
@@ -154,10 +156,10 @@ pub(super) fn import(s: &mut Session, p: &Value) -> Result<Value> {
     let variables = variables_param("file.import", p)?;
     let (bytes, name) = if let Some(path) = &path {
         (read(path)?, path.clone())
-    } else if let Some(d) = string(p, "data") {
-        let d = d.split_once(',').map(|(_, b)| b.to_string()).unwrap_or(d);
+    } else if let Some(d) = crate::params::string_view(p, "data") {
+        let d = d.split_once(',').map_or(d.as_ref(), |(_, b)| b);
         (
-            base64::engine::general_purpose::STANDARD.decode(d.trim()).map_err(|e| bad("file.import", e.to_string()))?,
+            nodalia_base64::decode(d.trim()).ok_or_else(|| bad("file.import", "invalid base64 data"))?,
             string(p, "name").unwrap_or_else(|| "import.png".into()),
         )
     } else {
@@ -208,13 +210,11 @@ pub(super) fn import(s: &mut Session, p: &Value) -> Result<Value> {
             }
             Ok(out)
         }
-        _ => {
-            let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
-            crate::cmd::create::place_image(
-                s,
-                &json!({"data": b64, "x": x.unwrap_or(center.0), "y": y.unwrap_or(center.1), "name": file_stem(&name)}),
-            )
-        }
+        _ => crate::cmd::create::place_image_with(
+            s,
+            &json!({"x": x.unwrap_or(center.0), "y": y.unwrap_or(center.1), "name": file_stem(&name)}),
+            || Ok(bytes),
+        ),
     }
 }
 

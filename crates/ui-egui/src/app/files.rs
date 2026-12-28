@@ -130,8 +130,7 @@ impl FigApp {
     /// Hand a command result's base64 `data` over as a download named `name`, where the platform
     /// saves by downloads rather than save dialogs (the browser, #969). Says so when nothing arrived.
     pub(crate) fn download(&mut self, name: &str, result: &Value) -> bool {
-        use base64::Engine as _;
-        let bytes = result["data"].as_str().and_then(|d| base64::engine::general_purpose::STANDARD.decode(d).ok());
+        let bytes = result["data"].as_str().and_then(nodalia_base64::decode);
         if bytes.is_some_and(|b| self.services.download(name, &b)) {
             return true;
         }

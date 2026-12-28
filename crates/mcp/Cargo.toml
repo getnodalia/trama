@@ -15,9 +15,10 @@ trama-doc = { workspace = true }
 trama-geom = { workspace = true }
 trama-render = { workspace = true }
 serde_json = { workspace = true }
-base64 = { workspace = true }
+nodalia-base64 = { workspace = true }
 log = { workspace = true }
 
 [dev-dependencies]
+base64 = { workspace = true }
 proptest = { workspace = true }
 image = { workspace = true }
