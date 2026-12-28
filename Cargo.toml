@@ -50,7 +50,7 @@ nodalia-docpath = { version = "=1.0.0", git = "https://github.com/getnodalia/fou
 # same native titlebar per desktop (nodalia-libs). Trama only reads the probe result and maps it
 # to its own `TitleBar`, so it does not enable nodalia-window's optional `egui` helpers (which would
 # pull a second egui family version).
-nodalia-window = { git = "https://github.com/getnodalia/foundation", rev = "982fb243742abf00b428f49831962bbf2e08eb87" }
+nodalia-window = { git = "https://github.com/getnodalia/foundation", rev = "e012978d3f53286f3dc3f540dbdccdd000d242f2" }
 # The Nodalia Design Language: tokens, Trama's accent and the creator suite's shared parts.
 # The loading banner. Its own pin: nodalia-design#181.
 nodalia-app-icon = { git = "https://github.com/getnodalia/nodalia-design", rev = "39bd314b7a2cb09b6634251e7f200e9ddbad7ec3", features = ["egui"] }
@@ -63,15 +63,15 @@ nodalia-open = { git = "https://github.com/getnodalia/nodalia-design", rev = "9f
 nodalia-update = { git = "https://github.com/getnodalia/nodalia-design", rev = "ab812bf438e0b089d6bf0ef39e7925a4dc9f7b00", features = ["egui"] }
 # The suite's font store: exact lookup of a missing font in the pinned Google Fonts and Noto
 # indexes, and checksum-verified installs into the one folder every Nodalia app reads (nodalia-libs).
-nodalia-font-store = { git = "https://github.com/getnodalia/foundation", rev = "982fb243742abf00b428f49831962bbf2e08eb87" }
-nodalia-font-catalog = { git = "https://github.com/getnodalia/foundation", rev = "982fb243742abf00b428f49831962bbf2e08eb87" }
+nodalia-font-store = { git = "https://github.com/getnodalia/foundation", rev = "e012978d3f53286f3dc3f540dbdccdd000d242f2" }
+nodalia-font-catalog = { git = "https://github.com/getnodalia/foundation", rev = "e012978d3f53286f3dc3f540dbdccdd000d242f2" }
 # Shared dropdown menus: a combo box whose menu grows back after shrinking (nodalia-libs).
-nodalia-ui = { git = "https://github.com/getnodalia/foundation", rev = "982fb243742abf00b428f49831962bbf2e08eb87" }
+nodalia-ui = { git = "https://github.com/getnodalia/foundation", rev = "e012978d3f53286f3dc3f540dbdccdd000d242f2" }
 # The macOS app menu whose Quit (⌘Q) asks the app before quitting, like the window's close button
 # (nodalia-libs; the menu it replaces quits straight through `terminate:` and loses unsaved work).
-nodalia-menu = { git = "https://github.com/getnodalia/foundation", rev = "982fb243742abf00b428f49831962bbf2e08eb87" }
+nodalia-menu = { git = "https://github.com/getnodalia/foundation", rev = "e012978d3f53286f3dc3f540dbdccdd000d242f2" }
 # Where the settings live: the suite's folder rules, portable mode included (nodalia-libs).
-nodalia-settings = { git = "https://github.com/getnodalia/foundation", rev = "982fb243742abf00b428f49831962bbf2e08eb87" }
+nodalia-settings = { git = "https://github.com/getnodalia/foundation", rev = "e012978d3f53286f3dc3f540dbdccdd000d242f2" }
 
 # Penpot export container only; JSON values cross this boundary, not shared model types.
 nodalia-penpot = { git = "https://github.com/getnodalia/foundation", rev = "9edb99ff59b9bb98ff6c3952c44fc8948a0d4fe3" }
@@ -211,10 +211,4 @@ winit = { git = "https://github.com/getnodalia/nodalia-ui", rev = "7977e172083c0
 
 # nodalia-libs' vendored krilla 0.8.2: decoded PNGs are capped at 1 GiB and reserved fallibly, and a
 # panic while drawing unwinds without aborting.
-krilla = { git = "https://github.com/getnodalia/foundation", rev = "982fb243742abf00b428f49831962bbf2e08eb87" }
-
-# Temporary re-exports for legacy transitive consumers. Remove each patch when
-# its last 0.1 caller moves to Foundation 1.0 (see nodalia-design/compat/foundation).
-[patch."https://github.com/getnodalia/foundation"]
-nodalia-fonts-build = { git = "https://github.com/getnodalia/nodalia-design", rev = "1dee88b886156b2c81a104b6a43820135b26ae7a", version = "=0.1.0" }
-nodalia-i18n = { git = "https://github.com/getnodalia/nodalia-design", rev = "1dee88b886156b2c81a104b6a43820135b26ae7a", version = "=0.1.0" }
+krilla = { git = "https://github.com/getnodalia/foundation", rev = "e012978d3f53286f3dc3f540dbdccdd000d242f2" }

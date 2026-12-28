@@ -2688,7 +2688,7 @@ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 [[package]]
 name = "krilla"
 version = "0.8.2"
-source = "git+https://github.com/getnodalia/foundation?rev=982fb243742abf00b428f49831962bbf2e08eb87#982fb243742abf00b428f49831962bbf2e08eb87"
+source = "git+https://github.com/getnodalia/foundation?rev=e012978d3f53286f3dc3f540dbdccdd000d242f2#e012978d3f53286f3dc3f540dbdccdd000d242f2"
 dependencies = [
  "base64 0.22.1",
  "bumpalo",
@@ -3008,7 +3008,7 @@ dependencies = [
 [[package]]
 name = "nodalia-atomic"
 version = "0.1.0"
-source = "git+https://github.com/getnodalia/foundation?rev=982fb243742abf00b428f49831962bbf2e08eb87#982fb243742abf00b428f49831962bbf2e08eb87"
+source = "git+https://github.com/getnodalia/foundation?rev=e012978d3f53286f3dc3f540dbdccdd000d242f2#e012978d3f53286f3dc3f540dbdccdd000d242f2"
 dependencies = [
  "rustix 1.1.5",
 ]
@@ -3061,7 +3061,7 @@ dependencies = [
 [[package]]
 name = "nodalia-font-catalog"
 version = "0.1.0"
-source = "git+https://github.com/getnodalia/foundation?rev=982fb243742abf00b428f49831962bbf2e08eb87#982fb243742abf00b428f49831962bbf2e08eb87"
+source = "git+https://github.com/getnodalia/foundation?rev=e012978d3f53286f3dc3f540dbdccdd000d242f2#e012978d3f53286f3dc3f540dbdccdd000d242f2"
 dependencies = [
  "fontique",
  "skrifa 0.47.0",
@@ -3072,7 +3072,7 @@ dependencies = [
 [[package]]
 name = "nodalia-font-store"
 version = "0.1.0"
-source = "git+https://github.com/getnodalia/foundation?rev=982fb243742abf00b428f49831962bbf2e08eb87#982fb243742abf00b428f49831962bbf2e08eb87"
+source = "git+https://github.com/getnodalia/foundation?rev=e012978d3f53286f3dc3f540dbdccdd000d242f2#e012978d3f53286f3dc3f540dbdccdd000d242f2"
 dependencies = [
  "flate2",
  "nodalia-atomic",
@@ -3087,14 +3087,6 @@ dependencies = [
 
 [[package]]
 name = "nodalia-fonts-build"
-version = "0.1.0"
-source = "git+https://github.com/getnodalia/nodalia-design?rev=1dee88b886156b2c81a104b6a43820135b26ae7a#1dee88b886156b2c81a104b6a43820135b26ae7a"
-dependencies = [
- "nodalia-fonts-build 1.0.0",
-]
-
-[[package]]
-name = "nodalia-fonts-build"
 version = "1.0.0"
 source = "git+https://github.com/getnodalia/foundation?rev=98a42a44e8260daa522c950fb3f2a79a62761b12#98a42a44e8260daa522c950fb3f2a79a62761b12"
 
@@ -3105,14 +3097,6 @@ source = "git+https://github.com/getnodalia/nodalia-design?rev=fa9f561bd22930a4f
 dependencies = [
  "serde",
  "zbus",
-]
-
-[[package]]
-name = "nodalia-i18n"
-version = "0.1.0"
-source = "git+https://github.com/getnodalia/nodalia-design?rev=1dee88b886156b2c81a104b6a43820135b26ae7a#1dee88b886156b2c81a104b6a43820135b26ae7a"
-dependencies = [
- "nodalia-i18n 1.0.0",
 ]
 
 [[package]]
@@ -3140,7 +3124,7 @@ dependencies = [
 [[package]]
 name = "nodalia-keymap"
 version = "0.1.0"
-source = "git+https://github.com/getnodalia/foundation?rev=982fb243742abf00b428f49831962bbf2e08eb87#982fb243742abf00b428f49831962bbf2e08eb87"
+source = "git+https://github.com/getnodalia/foundation?rev=e012978d3f53286f3dc3f540dbdccdd000d242f2#e012978d3f53286f3dc3f540dbdccdd000d242f2"
 dependencies = [
  "egui",
  "serde",
@@ -3155,7 +3139,7 @@ source = "git+https://github.com/getnodalia/foundation?rev=0bc9b26d35a15861d39c7
 [[package]]
 name = "nodalia-menu"
 version = "0.1.0"
-source = "git+https://github.com/getnodalia/foundation?rev=982fb243742abf00b428f49831962bbf2e08eb87#982fb243742abf00b428f49831962bbf2e08eb87"
+source = "git+https://github.com/getnodalia/foundation?rev=e012978d3f53286f3dc3f540dbdccdd000d242f2#e012978d3f53286f3dc3f540dbdccdd000d242f2"
 dependencies = [
  "egui",
  "muda",
@@ -3201,7 +3185,7 @@ dependencies = [
 [[package]]
 name = "nodalia-quit"
 version = "0.1.0"
-source = "git+https://github.com/getnodalia/foundation?rev=982fb243742abf00b428f49831962bbf2e08eb87#982fb243742abf00b428f49831962bbf2e08eb87"
+source = "git+https://github.com/getnodalia/foundation?rev=e012978d3f53286f3dc3f540dbdccdd000d242f2#e012978d3f53286f3dc3f540dbdccdd000d242f2"
 dependencies = [
  "dispatch2",
  "egui",
@@ -3230,7 +3214,7 @@ dependencies = [
 [[package]]
 name = "nodalia-settings"
 version = "0.1.0"
-source = "git+https://github.com/getnodalia/foundation?rev=982fb243742abf00b428f49831962bbf2e08eb87#982fb243742abf00b428f49831962bbf2e08eb87"
+source = "git+https://github.com/getnodalia/foundation?rev=e012978d3f53286f3dc3f540dbdccdd000d242f2#e012978d3f53286f3dc3f540dbdccdd000d242f2"
 dependencies = [
  "dirs",
  "nodalia-atomic",
@@ -3288,14 +3272,14 @@ source = "git+https://github.com/getnodalia/nodalia-design?rev=b074532239ef2316d
 [[package]]
 name = "nodalia-ui"
 version = "0.1.0"
-source = "git+https://github.com/getnodalia/foundation?rev=982fb243742abf00b428f49831962bbf2e08eb87#982fb243742abf00b428f49831962bbf2e08eb87"
+source = "git+https://github.com/getnodalia/foundation?rev=e012978d3f53286f3dc3f540dbdccdd000d242f2#e012978d3f53286f3dc3f540dbdccdd000d242f2"
 dependencies = [
  "egui",
  "epaint",
  "js-sys",
  "log",
- "nodalia-fonts-build 0.1.0",
- "nodalia-i18n 0.1.0",
+ "nodalia-fonts-build",
+ "nodalia-i18n",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
@@ -3348,7 +3332,7 @@ dependencies = [
 [[package]]
 name = "nodalia-window"
 version = "0.1.0"
-source = "git+https://github.com/getnodalia/foundation?rev=982fb243742abf00b428f49831962bbf2e08eb87#982fb243742abf00b428f49831962bbf2e08eb87"
+source = "git+https://github.com/getnodalia/foundation?rev=e012978d3f53286f3dc3f540dbdccdd000d242f2#e012978d3f53286f3dc3f540dbdccdd000d242f2"
 dependencies = [
  "wayland-client",
 ]
