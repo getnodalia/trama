@@ -60,7 +60,7 @@ pub(super) fn open_recent(s: &mut Session, p: &Value) -> Result<Value> {
 pub(crate) fn open(s: &mut Session, p: &Value) -> Result<Value> {
     let variables = variables_param("file.open", p)?;
     if string(p, "path").is_none()
-        && let Some(d) = string(p, "data")
+        && let Some(d) = crate::params::string_view(p, "data")
     {
         return open_data(s, &d, p, variables.as_ref());
     }
@@ -154,8 +154,8 @@ pub(super) fn import(s: &mut Session, p: &Value) -> Result<Value> {
     let variables = variables_param("file.import", p)?;
     let (bytes, name) = if let Some(path) = &path {
         (read(path)?, path.clone())
-    } else if let Some(d) = string(p, "data") {
-        let d = d.split_once(',').map_or(d.as_str(), |(_, b)| b);
+    } else if let Some(d) = crate::params::string_view(p, "data") {
+        let d = d.split_once(',').map_or(d.as_ref(), |(_, b)| b);
         (
             nodalia_base64::decode(d.trim()).ok_or_else(|| bad("file.import", "invalid base64 data"))?,
             string(p, "name").unwrap_or_else(|| "import.png".into()),

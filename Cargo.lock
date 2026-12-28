@@ -3016,7 +3016,7 @@ dependencies = [
 [[package]]
 name = "nodalia-base64"
 version = "1.0.0"
-source = "git+https://github.com/getnodalia/foundation?rev=a9868789e95773e33163ee8ca7148a5f5ee2d62f#a9868789e95773e33163ee8ca7148a5f5ee2d62f"
+source = "git+https://github.com/getnodalia/foundation?rev=f6b0d4b8d9d351cff5cf51bd17f13c395f4933c0#f6b0d4b8d9d351cff5cf51bd17f13c395f4933c0"
 
 [[package]]
 name = "nodalia-docpath"

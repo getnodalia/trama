@@ -11,7 +11,7 @@ summarizes it; [`gaps.md`](gaps.md) is the ranked work list; the measured menu c
 [`prototyping-parity.md`](prototyping-parity.md), [`dev-mode-parity.md`](dev-mode-parity.md),
 [`collaboration-parity.md`](collaboration-parity.md), [`boards-parity.md`](boards-parity.md).
 
-> Trama uses Foundation Base64 for file commands, web recovery, plugin files, UI transfers, shared images and MCP exports. Clipboard input accepts omitted padding and ASCII whitespace. Other readers keep their existing rules for data URLs and trimming. Collaboration tokens keep their separate URL-safe encoding.
+> Trama uses Foundation Base64 for file commands, web recovery, plugin files, UI transfers, shared images and MCP exports. Clipboard input accepts omitted padding and ASCII whitespace. The reader checks the exact decoded size before allocating and never builds a second string to remove whitespace. File, image, font and paste commands borrow the encoded text from the request. Other readers keep their existing rules for data URLs and trimming. Collaboration tokens keep their separate URL-safe encoding.
 >
 > SVG export (2026-12-28) uses `nodalia-base64` for images, raster patterns, effects and filter masks. Exported bytes are checked against the former encoder. The parity grade is unchanged.
 >

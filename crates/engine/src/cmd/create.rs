@@ -453,8 +453,8 @@ pub(crate) fn add_readable_image(doc: &mut Document, bytes: Vec<u8>) -> std::res
 
 /// The image `cmd` was given: `data` (base64) or a `path`, whose size is capped.
 pub(super) fn image_bytes(cmd: &str, p: &Value) -> Result<Vec<u8>> {
-    if let Some(b64) = string(p, "data") {
-        let b64 = b64.split_once(',').map_or(b64.as_str(), |(_, d)| d);
+    if let Some(b64) = crate::params::string_view(p, "data") {
+        let b64 = b64.split_once(',').map_or(b64.as_ref(), |(_, d)| d);
         nodalia_base64::decode(b64.trim()).ok_or_else(|| bad(cmd, "`data`: invalid base64"))
     } else if let Some(path) = string(p, "path") {
         read_path(&path)

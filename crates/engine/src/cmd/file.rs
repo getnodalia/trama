@@ -185,7 +185,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "{path | data (base64: the copy's bytes, as the browser keeps them)}  open a recovery copy (written while the app runs, read back after a crash) as a document with unsaved changes and no path: saving asks where → {index}",
             false,
             |s, p| {
-                let ds = match string(p, "data") {
+                let ds = match crate::params::string_view(p, "data") {
                     Some(d) => recovered_from(&nodalia_base64::decode(d.trim()).ok_or_else(|| bad("file.recover", "`data`: invalid base64"))?)?,
                     None => recovered(&req_string("file.recover", p, "path")?)?,
                 };
