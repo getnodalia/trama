@@ -3016,7 +3016,7 @@ dependencies = [
 [[package]]
 name = "nodalia-base64"
 version = "1.0.0"
-source = "git+https://github.com/getnodalia/foundation?rev=f6b0d4b8d9d351cff5cf51bd17f13c395f4933c0#f6b0d4b8d9d351cff5cf51bd17f13c395f4933c0"
+source = "git+https://github.com/getnodalia/foundation?rev=42999566347b6d04c76c573ab829954d4942172e#42999566347b6d04c76c573ab829954d4942172e"
 
 [[package]]
 name = "nodalia-docpath"
@@ -5523,10 +5523,10 @@ dependencies = [
 name = "trama-collab-net"
 version = "0.14.0"
 dependencies = [
- "base64 0.22.1",
  "getrandom 0.4.3",
  "js-sys",
  "log",
+ "nodalia-base64",
  "proptest",
  "rustls",
  "rustls-pki-types",
