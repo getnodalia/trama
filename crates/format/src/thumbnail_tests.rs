@@ -204,3 +204,19 @@ fn sketch_files_show_their_preview_png() {
     std::fs::write(&junk, [0xFFu8; 64]).unwrap();
     assert_eq!(file_preview(&junk, 640), Preview::default());
 }
+
+#[test]
+fn sketch_preview_checks_the_selected_part_even_beside_a_large_document() {
+    use crate::thumbnail::sketch_preview_png;
+    use nodalia_zip::{Compression, Writer};
+
+    let mut writer = Writer::new();
+    writer.add("document.json", &vec![0; 1024 * 1024], Compression::Stored).unwrap();
+    let preview = png(17, 29);
+    writer.add("previews/preview.png", &preview, Compression::Deflated).unwrap();
+    let mut archive = writer.finish().unwrap();
+    assert_eq!(sketch_preview_png(Cursor::new(&archive)), Some(preview));
+    let local = archive.windows(4).rposition(|w| w == b"PK\x03\x04").unwrap();
+    archive[local + 14] ^= 1;
+    assert!(sketch_preview_png(Cursor::new(&archive)).is_none());
+}

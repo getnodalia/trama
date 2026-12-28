@@ -33,8 +33,8 @@ pub fn thumbnail_png<R: Read + Seek>(archive: R) -> Option<Vec<u8>> {
 
 /// The bytes of `previews/preview.png` in a `.sketch` zip; `None` as [`thumbnail_png`] gives it.
 pub fn sketch_preview_png<R: Read + Seek>(archive: R) -> Option<Vec<u8>> {
-    let mut z = zip::ZipArchive::new(archive).ok()?;
-    crate::read_member(&mut z, "previews/preview.png", MAX_THUMBNAIL_BYTES).ok()
+    let mut z = nodalia_zip::SeekArchive::open(archive, 100_000).ok()?;
+    z.read("previews/preview.png", MAX_THUMBNAIL_BYTES).ok().flatten()
 }
 
 /// Decode a picture (PNG, JPEG, WebP, GIF, BMP or TIFF) no larger than [`MAX_THUMBNAIL_SIDE`] on
