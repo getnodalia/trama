@@ -13,6 +13,7 @@ rust-version = "1.95"
 repository = "https://github.com/getnodalia/trama"
 
 [workspace.dependencies]
+nodalia-atomic = { git = "https://github.com/getnodalia/foundation", rev = "f4988fbaea19a2e9d1e0fe98a61f7aec0aa92b51", version = "=1.0.0" }
 nodalia-region = { git = "https://github.com/getnodalia/nodalia-design", rev = "52cb30424ba9668129deaf54a210c6ba4ea83802" }
 nodalia-base64 = { version = "=1.0.0", git = "https://github.com/getnodalia/foundation", rev = "42999566347b6d04c76c573ab829954d4942172e" }
 nodalia-xml = { version = "=1.0.0", git = "https://github.com/getnodalia/foundation", rev = "98a42a44e8260daa522c950fb3f2a79a62761b12" }
@@ -63,15 +64,15 @@ nodalia-open = { git = "https://github.com/getnodalia/nodalia-design", rev = "9f
 nodalia-update = { git = "https://github.com/getnodalia/nodalia-design", rev = "ab812bf438e0b089d6bf0ef39e7925a4dc9f7b00", features = ["egui"] }
 # The suite's font store: exact lookup of a missing font in the pinned Google Fonts and Noto
 # indexes, and checksum-verified installs into the one folder every Nodalia app reads (nodalia-libs).
-nodalia-font-store = { git = "https://github.com/getnodalia/foundation", rev = "e012978d3f53286f3dc3f540dbdccdd000d242f2" }
-nodalia-font-catalog = { git = "https://github.com/getnodalia/foundation", rev = "e012978d3f53286f3dc3f540dbdccdd000d242f2" }
+nodalia-font-store = { git = "https://github.com/getnodalia/foundation", rev = "4ad67ed7abfb883e0a260f954b16ed443f189792" }
+nodalia-font-catalog = { git = "https://github.com/getnodalia/foundation", rev = "4ad67ed7abfb883e0a260f954b16ed443f189792" }
 # Shared dropdown menus: a combo box whose menu grows back after shrinking (nodalia-libs).
 nodalia-ui = { git = "https://github.com/getnodalia/foundation", rev = "e012978d3f53286f3dc3f540dbdccdd000d242f2" }
 # The macOS app menu whose Quit (⌘Q) asks the app before quitting, like the window's close button
 # (nodalia-libs; the menu it replaces quits straight through `terminate:` and loses unsaved work).
 nodalia-menu = { git = "https://github.com/getnodalia/foundation", rev = "e012978d3f53286f3dc3f540dbdccdd000d242f2" }
 # Where the settings live: the suite's folder rules, portable mode included (nodalia-libs).
-nodalia-settings = { git = "https://github.com/getnodalia/foundation", rev = "e012978d3f53286f3dc3f540dbdccdd000d242f2" }
+nodalia-settings = { git = "https://github.com/getnodalia/foundation", rev = "4ad67ed7abfb883e0a260f954b16ed443f189792" }
 
 # Penpot export container only; JSON values cross this boundary, not shared model types.
 nodalia-penpot = { git = "https://github.com/getnodalia/foundation", rev = "7be6016c7d3dbcfdc6bd1454e60002dcf1cacc56" }
