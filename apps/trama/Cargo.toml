@@ -11,6 +11,7 @@ default-run = "trama"
 workspace = true
 
 [dependencies]
+nodalia-atomic.workspace = true
 nodalia-assistant = { workspace = true }
 nodalia-region.workspace = true
 nodalia-open = { workspace = true }

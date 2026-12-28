@@ -326,30 +326,30 @@ fn rejoin_online(file: &Path, s: &mut Session) -> Option<u64> {
 /// when it couldn't be written (the copy before it is still there).
 fn write_atomic(path: &Path, doc: &trama_engine::doc::Document, versions: &[Version], branches: &[Branch]) -> bool {
     let Ok(bytes) = trama_format::save_bytes_with_history(doc, None, versions, branches) else { return false };
-    let tmp = path.with_extension("tmp");
-    if write_private(&tmp, &bytes).is_err() {
-        let _ = std::fs::remove_file(&tmp);
-        return false;
-    }
-    std::fs::rename(&tmp, path).is_ok()
+    write_private(path, &bytes).is_ok()
 }
 
-/// Write `bytes` to `path`, created (or cut back) readable by its owner only on Unix.
+/// Both document copies and online notes can contain private session data.
 fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
-        let mut opts = std::fs::OpenOptions::new();
-        opts.write(true).create(true).truncate(true).mode(0o600);
-        let mut f = opts.open(path)?;
-        // `mode` applies to a new file only: one that was there keeps its mode unless set.
-        f.set_permissions(std::fs::Permissions::from_mode(0o600))?;
-        std::io::Write::write_all(&mut f, bytes)
+    nodalia_atomic::WriteOptions::private().atomic_write(path, bytes)
+}
+
+// Only called while holding the abandoned session's folder lock. Keep the old
+// staging convention readable and leave unrelated files with similar names alone.
+fn interrupted_copy(path: &Path) -> bool {
+    if path.extension().is_some_and(|ext| ext == "tmp") {
+        return true;
     }
-    #[cfg(not(unix))]
-    {
-        std::fs::write(path, bytes)
-    }
+    let Some((pid, counter)) = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .and_then(|name| name.strip_prefix(".nodalia."))
+        .and_then(|name| name.strip_suffix(".craft_tmp"))
+        .and_then(|id| id.split_once('-'))
+    else {
+        return false;
+    };
+    [pid, counter].iter().all(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// [`recover_all`], for a start that keeps nothing waiting: how many documents came back as
@@ -410,7 +410,7 @@ pub fn recover_all(root: &Path, s: &mut Session) -> Recovered {
         let lock = Arc::new(lock);
         let files: Vec<PathBuf> = std::fs::read_dir(&path).into_iter().flatten().flatten().map(|f| f.path()).collect();
         for f in &files {
-            if f.extension().is_some_and(|e| e == "tmp") {
+            if interrupted_copy(f) {
                 // A copy cut off mid-write; the one before it is still there.
                 let _ = std::fs::remove_file(f);
             } else {
@@ -429,4 +429,37 @@ pub fn recover_all(root: &Path, s: &mut Session) -> Recovered {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod publication_tests {
+    use super::*;
+
+    #[test]
+    fn abandoned_stages_are_distinct_from_copies_and_notes() {
+        for name in ["42.tmp", ".nodalia.17-0.craft_tmp"] {
+            assert!(interrupted_copy(Path::new(name)));
+        }
+        for name in ["42.trama", "42.online", "keep.craft_tmp", ".nodalia.17-.craft_tmp", ".nodalia.9-2-3.craft_tmp"] {
+            assert!(!interrupted_copy(Path::new(name)));
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn online_notes_are_private_and_never_redirected() -> std::io::Result<()> {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        let dir = std::env::temp_dir().join(format!("trama-private-note-{}", std::process::id()));
+        std::fs::create_dir(&dir)?;
+        let copy = dir.join("3.trama");
+        let note = copy.with_extension(ONLINE);
+        write_private(&copy, b"doc")?;
+        symlink(&copy, &note)?;
+        assert!(write_private(&note, b"note").is_err());
+        assert_eq!(std::fs::read(&copy)?, b"doc");
+        std::fs::remove_file(&note)?;
+        write_private(&note, b"note")?;
+        assert_eq!(std::fs::metadata(&note)?.permissions().mode() & 0o077, 0);
+        std::fs::remove_dir_all(dir)
+    }
 }
