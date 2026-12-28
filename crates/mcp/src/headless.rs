@@ -1,7 +1,6 @@
 //! An in-process engine session that answers the control-channel methods itself, so agents can
 //! design, render and export without a window.
 
-use base64::Engine as _;
 use serde_json::{Value, json};
 use trama_doc::{ExportFormat, NodeId};
 use trama_engine::{PointerEvent, PointerKind, Session, textedit};
@@ -220,7 +219,7 @@ impl Headless {
                 trama_engine::file_access::write(path, &bytes).map_err(|e| e.to_string())?;
                 Ok(json!({"path": path, "width": w, "height": h, "bytes": bytes.len()}))
             }
-            None => Ok(json!({"format": "png", "width": w, "height": h, "data": base64::engine::general_purpose::STANDARD.encode(&bytes)})),
+            None => Ok(json!({"format": "png", "width": w, "height": h, "data": nodalia_base64::encode(&bytes)})),
         }
     }
 
@@ -285,7 +284,7 @@ impl Headless {
                         trama_engine::file_access::write(path, &bytes).map_err(|e| e.to_string())?;
                         Ok(json!({"path": path, "width": w, "height": h}))
                     }
-                    None => Ok(json!({"format": "png", "width": w, "height": h, "data": base64::engine::general_purpose::STANDARD.encode(&bytes)})),
+                    None => Ok(json!({"format": "png", "width": w, "height": h, "data": nodalia_base64::encode(&bytes)})),
                 }
             }
             "events.poll" => {

@@ -4,7 +4,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use base64::Engine as _;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
@@ -241,11 +240,11 @@ impl<T: Keyed> List<T> {
 
 /// An image as it travels in a change.
 #[derive(Serialize, Deserialize)]
-struct ImageValue {
+struct ImageValue<'a> {
     width: u32,
     height: u32,
     /// The encoded file (PNG, JPEG…), base64.
-    bytes: String,
+    bytes: &'a str,
 }
 
 /// Largest image side: JPEG and GIF size fields are 16-bit; PNG can claim more, but no
@@ -273,7 +272,7 @@ fn image_for(held: Option<&ImageData>, key: &str, value: &Json) -> Result<ImageD
 
 /// The JSON value an image entry carries: its size and its encoded bytes in base64.
 fn image_json(img: &ImageData) -> Result<Json, Error> {
-    Json::of(&ImageValue { width: img.width, height: img.height, bytes: base64::engine::general_purpose::STANDARD.encode(img.bytes.as_slice()) })
+    Json::of(&ImageValue { width: img.width, height: img.height, bytes: &nodalia_base64::encode(img.bytes.as_slice()) })
 }
 
 /// The image a change carries, validated as a collaborator's claim (an invalid entry
@@ -295,7 +294,7 @@ pub(crate) fn image_within(key: &str, value: &Json, max_bytes: u64) -> Result<Im
     if !ImageData::is_valid_key(key) {
         return Err(Error::Invalid(format!("image: {key:?} can't name an image (1–128 letters, digits, - or _)")));
     }
-    let v: ImageValue = value.read("image")?;
+    let v: ImageValue<'_> = value.read("image")?;
     if v.width > MAX_IMAGE_SIDE || v.height > MAX_IMAGE_SIDE {
         return Err(Error::Invalid(format!("image: {}×{} passes the {} a side may be", v.width, v.height, MAX_IMAGE_SIDE)));
     }
@@ -303,7 +302,7 @@ pub(crate) fn image_within(key: &str, value: &Json, max_bytes: u64) -> Result<Im
     if u64::try_from(v.bytes.len()).unwrap_or(u64::MAX) > max_encoded {
         return Err(Error::Invalid(format!("image: base64 text longer than {max_encoded} bytes for {max_bytes} of bytes")));
     }
-    let bytes = base64::engine::general_purpose::STANDARD.decode(v.bytes.as_bytes()).map_err(|e| Error::Invalid(format!("image: {e}")))?;
+    let bytes = nodalia_base64::decode(v.bytes).ok_or_else(|| Error::Invalid("image: invalid base64 data".into()))?;
     if u64::try_from(bytes.len()).unwrap_or(u64::MAX) > max_bytes {
         return Err(Error::Invalid(format!("image: {} bytes pass the {max_bytes} an image may be", bytes.len())));
     }

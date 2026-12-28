@@ -603,10 +603,9 @@ pub(crate) fn image_drop_target(app: &FigApp, ctx: &egui::Context) -> Option<(Re
 
 /// The bytes of a picked `file`: its `path`, or its base64 `data` where there are no paths.
 fn picked_bytes(file: &serde_json::Value) -> Option<Vec<u8>> {
-    use base64::Engine as _;
     match file["path"].as_str() {
         Some(path) => trama_engine::file_access::read_capped(path, trama_doc::ImageData::MAX_BYTES).ok(),
-        None => base64::engine::general_purpose::STANDARD.decode(file["data"].as_str()?).ok(),
+        None => nodalia_base64::decode(file["data"].as_str()?),
     }
 }
 

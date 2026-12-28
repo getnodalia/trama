@@ -256,3 +256,13 @@ fn a_snapshot_with_a_broken_layer_change_still_fails_to_open() {
     snapshot.push(Change::Set { id: missing, prop: crate::change::Prop::Name, value: Json(json!("x")) });
     assert!(crate::Replica::from_snapshot(&snapshot).is_err());
 }
+
+#[test]
+fn shared_image_requires_canonical_base64() {
+    for encoded in ["YQ", "YQ=", "YR==", "YQ==\n", "-_8=", "YWJ="] {
+        let entry = Json(json!({"width":1, "height":1, "bytes":encoded}));
+        assert!(image_within("img1", &entry, 4).is_err(), "{encoded:?}");
+    }
+    let entry = Json(json!({"width":1, "height":1, "bytes":"YQ=="}));
+    assert_eq!(image_within("img1", &entry, 1).unwrap().bytes.as_slice(), b"a");
+}

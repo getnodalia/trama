@@ -23,7 +23,7 @@ trama-text = { workspace = true }
 # The page command API (#413): the request plumbing behind window.trama.
 nodalia-web-api = { git = "https://github.com/getnodalia/foundation", rev = "98a42a44e8260daa522c950fb3f2a79a62761b12", version = "=1.0.0" }
 nodalia-web-host = { git = "https://github.com/getnodalia/foundation", rev = "98a42a44e8260daa522c950fb3f2a79a62761b12", version = "=1.0.0" }
-base64 = { workspace = true }
+nodalia-base64 = { workspace = true }
 egui = { workspace = true }
 log = { workspace = true }
 serde_json = { workspace = true }

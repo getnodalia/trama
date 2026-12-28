@@ -195,7 +195,7 @@ fn save_to(s: &mut Session, path: Option<String>) -> Result<Value> {
     let Some(path) = path else {
         // The download can still be refused: the caller marks the file saved once it was delivered.
         let name = format!("{}.trama", ds.doc.name);
-        return Ok(json!({"name": name, "bytes": bytes.len(), "data": base64::engine::general_purpose::STANDARD.encode(&bytes)}));
+        return Ok(json!({"name": name, "bytes": bytes.len(), "data": nodalia_base64::encode(&bytes)}));
     };
     write(&path, &bytes)?;
     ds.doc = snapshot.doc;

@@ -67,8 +67,7 @@ pub fn paste(app: &mut FigApp, event_text: Option<&str>, at: Option<(f64, f64)>)
             if dev_mode_refuses(app, "edit.paste") {
                 return;
             }
-            use base64::Engine as _;
-            let b64 = base64::engine::general_purpose::STANDARD.encode(png);
+            let b64 = nodalia_base64::encode(&png);
             // One selected layer that can have fills takes the image as its top fill.
             if let [target] = app.session.selection()[..]
                 && at.is_none()
@@ -127,8 +126,7 @@ fn paste_text(app: &mut FigApp, text: &str, (cx, cy): (f64, f64), center: bool) 
             ));
         }
     } else if trama_engine::looks_like_svg(text) {
-        use base64::Engine as _;
-        let b64 = base64::engine::general_purpose::STANDARD.encode(text.as_bytes());
+        let b64 = nodalia_base64::encode(text.as_bytes());
         app.run_user("file.import", json!({"data": b64, "name": "Pasted SVG.svg", "x": cx, "y": cy, "center": center}));
     } else {
         app.run("text.create", json!({"text": text, "x": cx, "y": cy}));

@@ -102,3 +102,12 @@ fn a_reply_that_is_not_utf8_is_an_error() {
     assert!(app.conn.is_none());
     finish(done, fake, 1);
 }
+
+#[test]
+fn exported_bytes_accept_a_data_url_but_not_partial_padding() {
+    let payload = |s: &str| super::decode_data(&json!({"data":s}));
+    assert_eq!(payload("data:image/png;base64, YQ==\n").unwrap(), b"a");
+    for s in ["YQ=", "YQ", "YR==", "Y Q==", "-_8="] {
+        assert!(payload(s).is_err(), "{s:?}");
+    }
+}

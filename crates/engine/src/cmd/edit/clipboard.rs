@@ -88,12 +88,28 @@ const MAX_CLIP_BASE64: usize = MAX_CLIP_DATA.div_ceil(3) * 4;
 
 /// Base64 `text` (whitespace ignored, padding optional) when it fits [`MAX_CLIP_DATA`].
 fn clip_base64(text: &str) -> Option<Vec<u8>> {
-    use base64::Engine as _;
-    if text.bytes().filter(|b| !b.is_ascii_whitespace()).count() > MAX_CLIP_BASE64 {
+    let count = text.bytes().filter(|b| !b.is_ascii_whitespace()).take(MAX_CLIP_BASE64 + 1).count();
+    if count > MAX_CLIP_BASE64 {
         return None;
     }
-    let b64: String = text.chars().filter(|c| !c.is_ascii_whitespace()).collect();
-    base64::engine::general_purpose::STANDARD.decode(&b64).or_else(|_| base64::engine::general_purpose::STANDARD_NO_PAD.decode(&b64)).ok()
+    // A clipboard producer can omit all padding. Never repair a partial
+    // padding sequence or accept nonzero trailing bits.
+    let bytes = if count == text.len() && count.is_multiple_of(4) {
+        nodalia_base64::decode(text)?
+    } else {
+        let mut clean = String::with_capacity(count.next_multiple_of(4));
+        clean.extend(text.chars().filter(|c| !c.is_ascii_whitespace()));
+        if !clean.ends_with('=') {
+            match count % 4 {
+                2 => clean.push_str("=="),
+                3 => clean.push('='),
+                1 => return None,
+                _ => {}
+            }
+        }
+        nodalia_base64::decode(&clean)?
+    };
+    (bytes.len() <= MAX_CLIP_DATA).then_some(bytes)
 }
 
 /// Layers copied from another design app travel in the clipboard's HTML as a `.fig` canvas in
@@ -430,4 +446,16 @@ pub(super) fn paste_props(s: &mut Session, p: &Value) -> Result<Value> {
         apply_copied_props("edit.pasteProperties", doc, i, &props)?;
     }
     ok()
+}
+
+#[test]
+fn clipboard_base64_keeps_optional_padding_and_validates_the_tail() {
+    for s in ["YQ==", "YQ", "Y\tQ=\n=", "Y\x0cQ"] {
+        assert_eq!(clip_base64(s).as_deref(), Some(b"a".as_slice()));
+    }
+    assert_eq!(clip_base64("YWI").as_deref(), Some(b"ab".as_slice()));
+    assert_eq!(clip_base64("YWJj").as_deref(), Some(b"abc".as_slice()));
+    for s in ["Y", "YQ=", "YQ===", "YR", "YWJ", "-_8", "AA=A", "YQ==YQ==", "Y\u{a0}Q"] {
+        assert_eq!(clip_base64(s), None, "{s:?}");
+    }
 }

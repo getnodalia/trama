@@ -107,8 +107,7 @@ fn read_contents(app: &mut FigApp, ctx: &egui::Context) -> bool {
                 true
             }
             Poll::Ready(Ok(bytes)) => {
-                use base64::Engine as _;
-                pending.params["data"] = json!(base64::engine::general_purpose::STANDARD.encode(&bytes));
+                pending.params["data"] = json!(nodalia_base64::encode(&bytes));
                 pending.read = None;
                 true
             }

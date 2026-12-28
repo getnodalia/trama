@@ -2,7 +2,6 @@
 
 use std::sync::Arc;
 
-use base64::Engine as _;
 use serde_json::{Value, json};
 use trama_doc::{
     BOARD_PAGE, Document, ExportColorProfile, ExportFormat, ExportSetting, ExportSize, FileKind, LineHeight, Node, NodeId, NodeKind, PrintSettings,
@@ -187,9 +186,7 @@ pub fn specs() -> Vec<CommandSpec> {
             false,
             |s, p| {
                 let ds = match string(p, "data") {
-                    Some(d) => recovered_from(
-                        &base64::engine::general_purpose::STANDARD.decode(d.trim()).map_err(|e| bad("file.recover", format!("`data`: {e}")))?,
-                    )?,
+                    Some(d) => recovered_from(&nodalia_base64::decode(d.trim()).ok_or_else(|| bad("file.recover", "`data`: invalid base64"))?)?,
                     None => recovered(&req_string("file.recover", p, "path")?)?,
                 };
                 s.docs.push(ds);

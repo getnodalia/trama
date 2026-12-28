@@ -290,8 +290,7 @@ fn add(doc: &mut Document, parent: NodeId, d: &WidgetNode, cmd: &str, pixels: &m
     let mut n = Node::new(id, kind, name, d.width.unwrap_or(100.0), height);
     mark(&mut n, d);
     if d.kind == WidgetKind::Image {
-        use base64::Engine as _;
-        let bytes = base64::engine::general_purpose::STANDARD.decode(d.data.trim()).map_err(|e| bad(cmd, format!("an image's `data`: {e}")))?;
+        let bytes = nodalia_base64::decode(d.data.trim()).ok_or_else(|| bad(cmd, "an image's `data`: invalid base64"))?;
         if bytes.len() > MAX_IMAGE_BYTES {
             return Err(bad(cmd, format!("an image is larger than {} KB", MAX_IMAGE_BYTES / 1024)));
         }

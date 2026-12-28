@@ -358,8 +358,7 @@ impl trama_plugin::Host for EngineHost<'_> {
             return Err("a plugin can offer one file per run".into());
         }
         self.saves += 1;
-        use base64::Engine as _;
-        let data = base64::engine::general_purpose::STANDARD.encode(data);
+        let data = nodalia_base64::encode(data);
         // The app asks the user where it goes; programmatic callers drop the request.
         self.s.request_ui("dialog.pluginSave", json!({"plugin": self.manifest.id, "name": name, "mime": sanitize_mime(mime), "data": data}));
         Ok(())
@@ -481,12 +480,11 @@ fn import(s: &mut Session, p: &Value) -> Result<Value> {
                 other => Manifest::from_value(other),
             }
             .map_err(|e| bad(cmd, e))?;
-            use base64::Engine as _;
             let b64 = string(p, "wasm").ok_or_else(|| bad(cmd, "pass the module as `wasm` (base64) with `manifest`"))?;
             if b64.len() > Limits::default().module_bytes / 3 * 4 + 4 {
                 return Err(bad(cmd, "the module is too large"));
             }
-            let wasm = base64::engine::general_purpose::STANDARD.decode(b64.trim()).map_err(|e| bad(cmd, format!("`wasm`: {e}")))?;
+            let wasm = nodalia_base64::decode(b64.trim()).ok_or_else(|| bad(cmd, "`wasm`: invalid base64"))?;
             (m, None, wasm)
         }
         (None, None) => return Err(bad(cmd, "pass `path` (a trama-plugin.json or its folder), or `manifest` and `wasm`")),
