@@ -366,6 +366,7 @@ pub fn install_fonts(ctx: &Context, system: bool, cjk: u8) {
             }
         }
     }
+    nodalia_arco::install!(egui, fonts, UI);
     ctx.set_fonts(fonts);
 }
 
