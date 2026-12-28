@@ -33,6 +33,7 @@ trama-collab = { path = "crates/collab" }
 trama-engine = { path = "crates/engine" }
 trama-ui-egui = { path = "crates/ui-egui" }
 trama-mcp = { path = "crates/mcp" }
+nodalia-cloud-ui = { git = "https://github.com/getnodalia/nodalia-design", rev = "58ead60f95cd426ec04c8688108e6444889756f4" }
 nodalia-assistant = { git = "https://github.com/getnodalia/nodalia-design", rev = "011120c7b1f10d776bd5383918013b0120861979" }
 trama-collab-net = { path = "crates/collab-net" }
 trama-plugin = { path = "crates/plugin" }
