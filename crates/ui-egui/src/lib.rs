@@ -394,9 +394,9 @@ use trama_engine::Session;
 pub use control::{ControlReply, ControlRequest, RequestGate, RequestState};
 
 mod app;
+mod clock;
 #[cfg(not(target_arch = "wasm32"))]
 mod cloud;
-mod clock;
 mod open;
 mod selection_cache;
 mod services;
