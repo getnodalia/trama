@@ -352,6 +352,35 @@ fn snapshot_encoding_keeps_the_existing_framing_and_checksum() {
 }
 
 #[test]
+fn journal_preserves_legacy_bytes_and_stops_before_a_bad_record() {
+    let entry = trama_collab::Journal::Issued { client: 9 };
+    let body = trama_collab::message::encode(&entry).unwrap();
+    let mut legacy = (body.len() as u32).to_le_bytes().to_vec();
+    legacy.extend_from_slice(&crc32fast::hash(&body).to_le_bytes());
+    legacy.extend_from_slice(&body);
+    assert_eq!(disk::record(&entry).unwrap(), legacy);
+
+    let mut log = disk::log_header(37);
+    log.extend_from_slice(&legacy);
+    let at = log.len();
+    log.extend_from_slice(&legacy);
+    let complete = disk::read_log(&log).unwrap();
+    assert_eq!(complete.generation, 37);
+    assert_eq!(complete.entries.len(), 2);
+    assert!(complete.damaged.is_none());
+    for end in at + 1..log.len() {
+        let partial = disk::read_log(&log[..end]).unwrap();
+        assert_eq!(partial.entries.len(), 1);
+        assert!(partial.damaged.is_some());
+    }
+    log[at + 4] ^= 1;
+    log.extend_from_slice(&legacy);
+    let damaged = disk::read_log(&log).unwrap();
+    assert_eq!(damaged.entries.len(), 1);
+    assert_eq!(damaged.damaged, Some(format!("a damaged record at byte {at}")));
+}
+
+#[test]
 fn random_bytes_never_panic_the_readers() {
     let mut rng = Rng::new(7);
     let state = Server::new(doc("Fuzz"), "", trama_collab::Limits::default()).state().unwrap();
