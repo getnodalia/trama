@@ -19,6 +19,7 @@ tiny-skia = { workspace = true }
 image = { workspace = true }
 moxcms = { workspace = true }
 png = { workspace = true }
+nodalia-raster = { workspace = true }
 nodalia-inflate = { workspace = true }
 log = { workspace = true }
 
