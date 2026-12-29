@@ -3,7 +3,6 @@
 //! usvg decompresses with no cap and parses embedded SVGs with no shared depth or byte limit, so
 //! both are done here: a bounded gunzip before usvg sees the bytes, and our own data resolver.
 
-use std::io::Read;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -38,12 +37,10 @@ fn inflate(data: &[u8], limit: usize) -> Result<Vec<u8>, String> {
     if !gzipped(data) {
         return if data.len() > limit { Err(format!("SVG larger than {} MiB", limit >> 20)) } else { Ok(data.to_vec()) };
     }
-    let mut out = Vec::new();
-    let cap = u64::try_from(limit).unwrap_or(u64::MAX).saturating_add(1);
-    flate2::read::GzDecoder::new(data).take(cap).read_to_end(&mut out).map_err(|_| "malformed compressed SVG".to_string())?;
-    if out.len() > limit {
-        return Err(format!("compressed SVG expands past {} MiB", limit >> 20));
-    }
+    let out = nodalia_inflate::read_gzip_members(data, limit as u64).map_err(|error| match error {
+        nodalia_inflate::Error::Limit => format!("compressed SVG expands past {} MiB", limit >> 20),
+        _ => "malformed compressed SVG".to_owned(),
+    })?;
     // usvg gunzips what it is handed, with no limit: one layer is unpacked here, within the
     // budget, and what comes out must be the document itself.
     if gzipped(&out) {
