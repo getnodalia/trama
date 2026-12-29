@@ -58,3 +58,16 @@ fn without_a_host_file_or_for_a_copy_format_save_is_a_save_as() {
         assert_eq!(got.lock().unwrap().as_slice(), ["Original.trama"], "{file:?}");
     }
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn cloud_copy_opens_a_separate_native_tab() -> Result<(), String> {
+    let (mut app, _) = app(None);
+    let initial = app.session.docs.len();
+    let data = crate::cloud::export(&mut app)?;
+    crate::cloud::import(&mut app, "Mockup.trama", &data)?;
+    assert_eq!(app.session.docs.len(), initial + 1);
+    assert!(app.session.docs[app.session.active].path.is_none());
+    assert!(!crate::cloud::save(&mut app));
+    Ok(())
+}

@@ -153,7 +153,7 @@ graphic or a simple mockup. Same method, with the core features a casual user to
 
 | Feature | Weight | Depth | Notes |
 |---|---|---|---|
-| Create, open, save and reopen a file; pages | 10 | 85% | home screen, `.trama` round trips, Open recent |
+| Create, open, save and reopen a file; pages | 10 | 85% | home screen, `.trama` round trips, Open recent, opt-in WebDAV copies and conditional Save for linked files up to 64 MB |
 | Pan and zoom | 10 | 80% | wheel, pinch, Space-drag, zoom shortcuts |
 | Select, move, resize, rotate, align, group, duplicate | 15 | 75% | not yet compared tool by tool |
 | Frames with device presets | 8 | 80% | |

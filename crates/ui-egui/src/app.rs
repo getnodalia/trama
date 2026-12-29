@@ -86,6 +86,8 @@ impl FigApp {
             window_requests: Vec::new(),
             waiting: Vec::new(),
             pending_dialog: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            cloud_saves: Default::default(),
             ui_context: None,
             automation_roots: None,
             control_input_doc: None,
@@ -228,6 +230,8 @@ impl FigApp {
         let t0 = std::time::Instant::now();
         let ctx = ui.ctx().clone();
         self.ui_context = Some(ctx.clone());
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::cloud::poll(self, &ctx);
         // `App::logic` already ticked this pass; direct harnesses do not call it. The marker only
         // covers the tick that shares this pass: clearing it here keeps a direct `App::ui` harness
         // ticking on every frame (it used to tick every other frame).

@@ -394,6 +394,8 @@ use trama_engine::Session;
 pub use control::{ControlReply, ControlRequest, RequestGate, RequestState};
 
 mod app;
+#[cfg(not(target_arch = "wasm32"))]
+mod cloud;
 mod clock;
 mod open;
 mod selection_cache;
@@ -808,6 +810,8 @@ pub(crate) struct PendingAck {
 
 /// The whole Trama UI.
 pub struct FigApp {
+    #[cfg(not(target_arch = "wasm32"))]
+    cloud_saves: nodalia_cloud_ui::copies::Saves,
     #[cfg(not(target_arch = "wasm32"))]
     assistant_rt: assistant::Runtime,
     /// The menus exported to the desktop's top bar (Linux with a global menu), and when they were

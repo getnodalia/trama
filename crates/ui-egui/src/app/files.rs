@@ -50,6 +50,10 @@ impl FigApp {
     }
 
     pub fn save(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if crate::cloud::save(self) {
+            return;
+        }
         // A branch tab saves its main file.
         let tab = trama_engine::branches::file_tab(&self.session);
         // A path ending in .fig is never saved over silently: a .fig destination is an export copy.
