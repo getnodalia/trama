@@ -2,7 +2,8 @@
 
 **Stage: alpha** · next: beta, ~26 points and ~162–292 h away (one Opus 5.5 agent; ~33–67 h wall-clock with 5 agents)
 
-> **Last reviewed:** 2026-11-15 · **Last updated:** 2026-12-29 · **Change:** minor (server storage and PNG checksums, scores unchanged).
+> **Last reviewed:** 2026-11-15 · **Last updated:** 2026-12-29 · **Change:** minor (native FIG canvas streams, scores unchanged).
+> Foundation now writes the two FIG canvas chunks directly into the output buffer. The FIG reader checks complete raw and zlib streams. Native, Penpot and Sketch packages share the same ZIP writer.
 > Foundation checks the CRC-32 of snapshots, journal records and PNG colour chunks. The server now writes each journal record directly into its final buffer.
 > Foundation compresses the initial document for collaborators. The reader enforces the byte limit and rejects incomplete or extra data before replacing the snapshot.
 > Trama validates every gzip member of an SVGZ within one byte budget. Native documents, FIG, Sketch and Penpot share the same Foundation inflater.

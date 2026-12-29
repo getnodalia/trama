@@ -2,7 +2,7 @@
 //!
 //! A `.fig` file is a zip archive holding `canvas.fig` (the document), `meta.json`, a thumbnail
 //! and `images/<hash>` files. `canvas.fig` (also accepted on its own) is an 8-byte `fig-…` magic,
-//! a little-endian `u32` version and length-prefixed chunks, each compressed with deflate or
+//! a little-endian `u32` version and length-prefixed chunks, each compressed with raw DEFLATE, zlib or
 //! zstd: a binary schema in the kiwi format ([`kiwi`]), then a message encoded with it. Every file
 //! carries its own schema, so the message is decoded generically and read by field name: a list
 //! of node changes (each with its id, parent id and position among its siblings) that make up the
@@ -15,6 +15,8 @@
 
 #[cfg(test)]
 mod auto_layout_sizing_tests;
+#[cfg(test)]
+mod codec_tests;
 #[cfg(test)]
 mod connector_label_tests;
 #[cfg(test)]
