@@ -13,8 +13,8 @@ rust-version = "1.95"
 repository = "https://github.com/getnodalia/trama"
 
 [workspace.dependencies]
-nodalia-inflate = { git = "https://github.com/getnodalia/foundation", rev = "83bee0628092e499c8a262cfd37320ba5d55ef10", version = "=1.0.0" }
-nodalia-deflate = { git = "https://github.com/getnodalia/foundation", rev = "83bee0628092e499c8a262cfd37320ba5d55ef10", version = "=1.0.0" }
+nodalia-inflate = { git = "https://github.com/getnodalia/foundation", rev = "0b9ca4c373fac3d763cea05d5ddea067420fd49c", version = "=1.0.0" }
+nodalia-deflate = { git = "https://github.com/getnodalia/foundation", rev = "0b9ca4c373fac3d763cea05d5ddea067420fd49c", version = "=1.0.0" }
 nodalia-atomic = { git = "https://github.com/getnodalia/foundation", rev = "f4988fbaea19a2e9d1e0fe98a61f7aec0aa92b51", version = "=1.0.0" }
 nodalia-region = { git = "https://github.com/getnodalia/nodalia-design", rev = "52cb30424ba9668129deaf54a210c6ba4ea83802" }
 nodalia-base64 = { version = "=1.0.0", git = "https://github.com/getnodalia/foundation", rev = "42999566347b6d04c76c573ab829954d4942172e" }
@@ -124,8 +124,8 @@ icu_segmenter = { version = "2.3", default-features = false, features = ["compil
 # dependencies, BSD-3-Clause, no_std so the web build keeps it too).
 deunicode = "1.6"
 linesweeper = "0.4"
-nodalia-raster = { git = "https://github.com/getnodalia/foundation", rev = "83bee0628092e499c8a262cfd37320ba5d55ef10", version = "=1.0.0" }
-nodalia-zip = { git = "https://github.com/getnodalia/foundation", rev = "83bee0628092e499c8a262cfd37320ba5d55ef10", version = "=1.0.0" }
+nodalia-raster = { git = "https://github.com/getnodalia/foundation", rev = "0b9ca4c373fac3d763cea05d5ddea067420fd49c", version = "=1.0.0" }
+nodalia-zip = { git = "https://github.com/getnodalia/foundation", rev = "0b9ca4c373fac3d763cea05d5ddea067420fd49c", version = "=1.0.0" }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 # Independent raw, zlib and zstd fixtures in the format tests.
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }

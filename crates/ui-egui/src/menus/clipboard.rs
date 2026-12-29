@@ -138,7 +138,7 @@ fn clipboard_png(app: &mut FigApp) -> Option<(Vec<u8>, f64, f64)> {
     let clipboard_png = app.services.clipboard_get_png().filter(|png| png.len() <= crate::MAX_CLIPBOARD_PNG_BYTES);
     let (png, (w, h)) = match clipboard_png.and_then(with_pixel_size) {
         Some(readable) => readable,
-        None => with_pixel_size(encoded_clipboard_image(app)?)?,
+        None => encode_clipboard_pixels(app.services.clipboard_get_image()?)?,
     };
     let density = trama_format::pixel_density(&png);
     let (w, h) = trama_format::placed_size(w, h, density, trama_engine::cmd::create::PLACED_IMAGE_MAX_SIDE);
@@ -158,12 +158,15 @@ fn with_pixel_size(png: Vec<u8>) -> Option<(Vec<u8>, (u32, u32))> {
     Some((png, (w, h)))
 }
 
-fn encoded_clipboard_image(app: &mut FigApp) -> Option<Vec<u8>> {
-    let (w, h, rgba) = app.services.clipboard_get_image()?;
-    let img = image::RgbaImage::from_raw(w, h, rgba)?;
-    let mut out = std::io::Cursor::new(Vec::new());
-    img.write_to(&mut out, image::ImageFormat::Png).ok()?;
-    Some(out.into_inner())
+/// The platform supplied raw samples. Validate them before compression and
+/// reuse their dimensions, avoiding an immediate decode of our own PNG.
+fn encode_clipboard_pixels((w, h, rgba): (u32, u32, Vec<u8>)) -> Option<(Vec<u8>, (u32, u32))> {
+    use nodalia_raster::encode::{Color, rgba8};
+    if u64::from(w) * u64::from(h) > MAX_PASTED_IMAGE_PIXELS {
+        return None;
+    }
+    let png = rgba8(w, h, &rgba, Color::Untagged).ok()?;
+    Some((png, (w, h)))
 }
 
 /// The text of a selection made only of text layers, one layer per line (None for any other
@@ -177,4 +180,20 @@ pub(super) fn text_layers_text(doc: &trama_doc::Document, ids: &[trama_doc::Node
 pub(super) fn trama_svg_export(doc: &trama_doc::Document, ids: &[trama_doc::NodeId]) -> Option<String> {
     let bytes = trama_engine::cmd::file::export_bytes(doc, ids, trama_doc::ExportFormat::Svg, 1.0).ok()?;
     String::from_utf8(bytes).ok()
+}
+
+#[cfg(test)]
+mod pixel_tests {
+    use super::encode_clipboard_pixels;
+
+    #[test]
+    fn straight_clipboard_pixels_keep_hidden_rgb_and_row_order() {
+        let rgba = vec![37, 45, 98, 0, 1, 4, 8, 1, 99, 110, 75, 128, 4, 5, 6, 255];
+        let (png, size) = encode_clipboard_pixels((2, 2, rgba.clone())).unwrap();
+        assert_eq!(size, (2, 2));
+        assert_eq!(image::load_from_memory(&png).unwrap().to_rgba8().into_raw(), rgba);
+        for (w, h) in [(0, 4), (1, 3), (2, 3), (u32::MAX, u32::MAX)] {
+            assert!(encode_clipboard_pixels((w, h, rgba.clone())).is_none());
+        }
+    }
 }

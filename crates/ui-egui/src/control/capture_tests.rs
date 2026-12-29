@@ -474,13 +474,15 @@ fn a_capture_belongs_to_the_document_admitted_not_the_one_showing_when_it_arrive
 fn the_capture_budget_counts_the_encoding_peak_not_only_the_pixels() {
     let fits = CaptureSpec { viewport: egui::ViewportId::ROOT, size_px: [4096, 4096], pixels_per_point: 1.0, zoom: 1.0 };
     let over = CaptureSpec { viewport: egui::ViewportId::ROOT, size_px: [5000, 5000], pixels_per_point: 1.0, zoom: 1.0 };
-    // The encode phase holds the readback and the straight-RGBA copy while the PNG is built; the
-    // reply phase holds the readback and PNG plus the base64 string after that copy is dropped.
+    // The full-image allowance stays in the reservation even when the four rows cost less.
     let raw = fits.bytes().expect("pixels");
     let png = raw + super::SHOT_PNG_OVERHEAD;
     let encode_phase = raw * 2 + png;
     let reply_phase = raw + png + (png / 3 + 1) * 4;
     assert_eq!(fits.cost(), Some(encode_phase.max(reply_phase)), "cost covers both live encoding phases");
+    let wide = CaptureSpec { size_px: [16384, 1], ..fits };
+    let line = wide.bytes().expect("single row");
+    assert_eq!(wide.cost(), Some(6 * line + super::SHOT_PNG_OVERHEAD));
     // 5000² × 4 is under the per-image pixel budget but its PNG copy and base64 reply are not.
     assert!(over.bytes().expect("pixels") <= super::MAX_SHOT_IMAGE_BYTES);
     assert!(over.cost().expect("cost") > super::MAX_SHOT_TOTAL_BYTES, "the reply is part of the bound");
@@ -654,4 +656,13 @@ fn injected_text_lands_once_across_a_discarded_sizing_pass() {
     assert_eq!(typed, "Xabc", "the discarded pass's text was not applied twice");
     assert_eq!(rx.try_recv().expect("acknowledged once").id, json!(22));
     assert!(app.input_acks.is_empty() && app.applied_acks.is_empty());
+}
+
+#[test]
+fn screenshot_rejects_mismatched_readback_before_encoding() {
+    let mut img = egui::ColorImage::filled([3, 2], egui::Color32::RED);
+    for size in [[1, 5], [1, 7], [0, 1], [usize::MAX, 2]] {
+        img.size = size;
+        assert!(super::shot_reply(&img, None).is_err());
+    }
 }

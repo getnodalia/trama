@@ -252,16 +252,14 @@ impl CaptureSpec {
 
     /// The bytes this capture may hold at its peak.
     ///
-    /// `shot_reply` first holds the readback image, the straight-RGBA copy handed to the encoder
-    /// and the PNG being built (two raw buffers plus the PNG), then drops the copy and builds the
-    /// base64 reply from the PNG (readback plus PNG plus four thirds of the PNG). The budget is the
-    /// larger of those phases, never a sum of all four buffers at once. The reservation is a bound,
-    /// not an estimate of the encoded size; `shot_reply` enforces the reply side of it and must
-    /// drop the straight-RGBA copy before encoding base64.
+    /// Keep the previous full-surface allowance for encoder scratch. The
+    /// converter now needs four scanlines, which can exceed that allowance
+    /// for very short images. The base64 reply is built after encoding.
     fn cost(&self) -> Option<usize> {
         let raw = self.bytes()?;
         let png = raw.checked_add(SHOT_PNG_OVERHEAD)?;
-        let encode_phase = raw.checked_mul(2)?.checked_add(png)?;
+        let rows = self.size_px[0].checked_mul(4 * 4)?;
+        let encode_phase = raw.checked_add(raw.max(rows))?.checked_add(png)?;
         let reply = png.checked_div(3)?.checked_add(1)?.checked_mul(4)?;
         let reply_phase = raw.checked_add(png)?.checked_add(reply)?;
         Some(encode_phase.max(reply_phase))
@@ -927,18 +925,11 @@ fn encode_shot(img: &egui::ColorImage, path: Option<&str>) -> Result<EncodedShot
     if raw > MAX_SHOT_IMAGE_BYTES {
         return Err(format!("the screenshot is {raw} bytes, over the capture budget"));
     }
-    let mut rgba = Vec::with_capacity(raw);
-    for p in &img.pixels {
-        rgba.extend_from_slice(&p.to_srgba_unmultiplied());
-    }
-    let buf = image::RgbaImage::from_raw(w as u32, h as u32, rgba).ok_or("bad screenshot buffer")?;
-    let mut png = std::io::Cursor::new(Vec::new());
-    buf.write_to(&mut png, image::ImageFormat::Png).map_err(|e| e.to_string())?;
-    // The encoder copy is not needed once the PNG exists. Drop it before the (possibly bigger)
-    // base64 reply is built so the peak is the larger phase accounted by `CaptureSpec::cost`,
-    // not the sum of all four buffers.
-    drop(buf);
-    let png = png.into_inner();
+    use nodalia_raster::encode::{Color, mapped_rgba8};
+    let width = u32::try_from(w).map_err(|_| "bad screenshot size")?;
+    let height = u32::try_from(h).map_err(|_| "bad screenshot size")?;
+    let png = mapped_rgba8(width, height, &img.pixels, Color::Untagged, |p| p.to_srgba_unmultiplied())
+        .map_err(|e| format!("bad screenshot buffer: {e:?}"))?;
     match path {
         Some(path) => Ok(EncodedShot::File { path: path.to_string(), png, width: w, height: h }),
         None => {
