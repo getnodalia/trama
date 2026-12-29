@@ -2,7 +2,7 @@
 //! #1665): it shrinks several times over, comes back unchanged, and a hostile packed document
 //! can't make the client allocate past the size an unpacked welcome could have had.
 
-use std::io::Write;
+use std::io::{Read, Write};
 
 use trama_doc::{Document, NodeKind};
 
@@ -56,6 +56,32 @@ fn a_packed_welcome_is_much_smaller_and_reads_back_the_same() {
     // The client opens the same document from it.
     let ServerMsg::Welcome { catch_up: CatchUp::Snapshot(changes), .. } = &plain else { panic!("not a snapshot") };
     assert_eq!(Client::join(back).unwrap().document(), Replica::from_snapshot(changes).unwrap().document());
+}
+
+#[test]
+fn legacy_and_foundation_read_each_others_welcomes() {
+    let plain = welcome();
+    let ServerMsg::Welcome { catch_up: CatchUp::Snapshot(changes), .. } = &plain else { panic!("not a snapshot") };
+    let raw = postcard::to_allocvec(changes).unwrap();
+    let mut legacy = with_catch_up(plain.clone(), CatchUp::Packed(deflated(&raw)));
+    message::unpack(&mut legacy, raw.len()).unwrap();
+    assert_eq!(legacy, plain);
+
+    let mut current = plain.clone();
+    message::pack(&mut current).unwrap();
+    let ServerMsg::Welcome { catch_up: CatchUp::Packed(bytes), .. } = current else { panic!("not packed") };
+    let mut decoded = Vec::new();
+    flate2::read::DeflateDecoder::new(bytes.as_slice()).read_to_end(&mut decoded).unwrap();
+    assert_eq!(decoded, raw);
+
+    let mut truncated = bytes.clone();
+    truncated.pop();
+    for invalid in [truncated, [bytes, vec![0]].concat()] {
+        let mut msg = with_catch_up(plain.clone(), CatchUp::Packed(invalid));
+        let before = msg.clone();
+        assert!(matches!(message::unpack(&mut msg, raw.len()), Err(Error::Decode(_))));
+        assert_eq!(msg, before);
+    }
 }
 
 #[test]

@@ -5494,6 +5494,8 @@ dependencies = [
  "flate2",
  "imbl",
  "nodalia-base64",
+ "nodalia-deflate",
+ "nodalia-inflate",
  "postcard",
  "serde",
  "serde_json",
