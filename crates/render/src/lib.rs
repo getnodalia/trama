@@ -576,15 +576,13 @@ pub fn png_insert_chunk(png: Vec<u8>, kind: &[u8; 4], data: &[u8]) -> Vec<u8> {
     if head.get(12..16) != Some(b"IHDR".as_slice()) {
         return png;
     }
-    let mut crc = crc32fast::Hasher::new();
-    crc.update(kind);
-    crc.update(data);
+    let crc = nodalia_inflate::extend_crc32(nodalia_inflate::crc32(kind), data);
     let mut out = Vec::with_capacity(png.len() + 12 + data.len());
     out.extend_from_slice(head);
     out.extend_from_slice(&(data.len() as u32).to_be_bytes());
     out.extend_from_slice(kind);
     out.extend_from_slice(data);
-    out.extend_from_slice(&crc.finalize().to_be_bytes());
+    out.extend_from_slice(&crc.to_be_bytes());
     out.extend_from_slice(rest);
     out
 }

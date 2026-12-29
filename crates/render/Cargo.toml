@@ -19,8 +19,12 @@ tiny-skia = { workspace = true }
 image = { workspace = true }
 moxcms = { workspace = true }
 png = { workspace = true }
-crc32fast = { workspace = true }
+nodalia-inflate = { workspace = true }
 log = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rayon = "1"
+
+[dev-dependencies]
+# Independent check of the on-disk CRC-32.
+crc32fast = { workspace = true }
