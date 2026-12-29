@@ -18,9 +18,11 @@ trama-text = { workspace = true }
 trama-pathops = { workspace = true }
 usvg = { workspace = true }
 nodalia-base64 = { workspace = true }
-flate2 = { workspace = true }
+nodalia-inflate.workspace = true
 thiserror = { workspace = true }
 
 [dev-dependencies]
+# Independent compression for SVGZ fixtures.
+flate2 = { workspace = true }
 # Independent reference for SVG data URI tests.
 base64 = { workspace = true }
