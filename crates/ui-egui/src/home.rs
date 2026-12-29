@@ -368,6 +368,11 @@ fn recents(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
     if open {
         app.open_dialog();
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    if crate::cloud::picker(app, ui) {
+        app.ui.home = false;
+        return;
+    }
     // Join a file someone shared (the Join dialog shows what the join is doing).
     subheading(ui, t, tr("Join with a code"));
     ui.scope(|ui| {

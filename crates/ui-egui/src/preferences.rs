@@ -659,6 +659,10 @@ fn files(app: &mut FigApp, ui: &mut Ui, rows: &mut Rows) {
             app.session.prefs_unsaved = true;
         }
     });
+    #[cfg(not(target_arch = "wasm32"))]
+    rows.block(ui, &["Nodalia Cloud"], |ui| {
+        nodalia_cloud_ui::preferences(ui, "trama", i18n::current().map_or("en", |l| l.code));
+    });
 }
 
 fn spelling(app: &mut FigApp, ui: &mut Ui, rows: &mut Rows) {
