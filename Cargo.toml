@@ -124,7 +124,7 @@ icu_segmenter = { version = "2.3", default-features = false, features = ["compil
 # dependencies, BSD-3-Clause, no_std so the web build keeps it too).
 deunicode = "1.6"
 linesweeper = "0.4"
-nodalia-raster = { git = "https://github.com/getnodalia/foundation", rev = "83bee0628092e499c8a262cfd37320ba5d55ef10", version = "=1.0.0" }
+nodalia-raster = { git = "https://github.com/getnodalia/foundation", rev = "e08dd86bfc9b3812287e600e4200386fbbf35790", version = "=1.0.0" }
 nodalia-zip = { git = "https://github.com/getnodalia/foundation", rev = "83bee0628092e499c8a262cfd37320ba5d55ef10", version = "=1.0.0" }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 # Independent raw, zlib and zstd fixtures in the format tests.

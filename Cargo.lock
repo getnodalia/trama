@@ -3212,7 +3212,7 @@ dependencies = [
 [[package]]
 name = "nodalia-raster"
 version = "1.0.0"
-source = "git+https://github.com/getnodalia/foundation?rev=83bee0628092e499c8a262cfd37320ba5d55ef10#83bee0628092e499c8a262cfd37320ba5d55ef10"
+source = "git+https://github.com/getnodalia/foundation?rev=e08dd86bfc9b3812287e600e4200386fbbf35790#e08dd86bfc9b3812287e600e4200386fbbf35790"
 dependencies = [
  "nodalia-inflate",
  "nodalia-zlib",
@@ -5800,6 +5800,7 @@ dependencies = [
  "nodalia-assistant",
  "nodalia-base64",
  "nodalia-global-menu",
+ "nodalia-raster",
  "nodalia-splash",
  "nodalia-theme",
  "nodalia-typography",
