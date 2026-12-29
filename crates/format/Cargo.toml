@@ -18,6 +18,7 @@ nodalia-zip = { workspace = true }
 sha1 = { workspace = true }
 sha2 = { workspace = true }
 image = { workspace = true }
+nodalia-raster = { workspace = true }
 nodalia-penpot = { workspace = true }
 nodalia-sketch = { workspace = true }
 nodalia-fig = { workspace = true }

@@ -2,7 +2,7 @@
 
 **Stage: alpha** · next: beta, ~26 points and ~162–292 h away (one Opus 5.5 agent; ~33–67 h wall-clock with 5 agents)
 
-> **Last reviewed:** 2026-11-15 · **Last updated:** 2026-12-29 · **Change:** minor (FIG cross-block compression, scores unchanged).
+> **Last reviewed:** 2026-11-15 · **Last updated:** 2026-12-29 · **Change:** minor (PNG placement and JPEG header checks, scores unchanged).
 > The FIG writer reuses the last 32 KiB across full DEFLATE blocks. On a synthetic 65,536-node canvas the encoded size fell from 605,043 to 580,423 bytes. Median encoding time on one Mac fell from 48.1 to 27.7 ms in six alternating release rounds. These figures exclude the editor and disk I/O.
 > Foundation now writes the two FIG canvas chunks directly into the output buffer. The FIG reader checks complete raw and zlib streams. Native, Penpot and Sketch packages share the same ZIP writer.
 > Foundation checks the CRC-32 of snapshots, journal records and PNG colour chunks. The server now writes each journal record directly into its final buffer.
@@ -140,6 +140,8 @@ Ranked; detail and milestones in [`docs/roadmap.md`](docs/roadmap.md).
 5. Multiplayer (M9): accounts and teams on top of the live sessions and the standalone server (transport, hosting, invite links that open the app, document sync, presence with remote text carets, cursor chat and spotlight, per-user undo, reconnect with offline edits, collision-free ids for styles, variables and comments, the browser client, `trama-server` with persistence and share links to edit or view, team libraries on the server landed): 42–84 h.
 
 ## Progress log
+
+- **2026-12-29** · M7 · Foundation checks PNG resolution and progressive JPEG sampling. Damaged density tags no longer shrink a picture on placement.
 
 - **2026-12-29** · The desktop app saves recovery copies and online notes with private Foundation writes. The font store and settings share the same file writer.
 
@@ -375,6 +377,7 @@ Ranked; detail and milestones in [`docs/roadmap.md`](docs/roadmap.md).
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-29 | minor | Check PNG density and progressive JPEG headers with Foundation. Keep screenshot placement at integer scales from 2× to 4×. |
 | 2026-12-09 | minor | Languages (0.7.0): the interface comes in the 29 languages every Nodalia app offers. New draft catalogs for Bulgarian (`bg`), Danish (`da`), Hebrew (`he`, right to left like Arabic), Hungarian (`hu`), Norwegian Bokmål (`nb`), Romanian (`ro`), Serbian (`sr`, Cyrillic) and Ukrainian (`uk`), and every older catalog completed to 2,007 UI strings, 659 command labels and 34 menu wordings. Plural rules for Romanian (one/few/other), Ukrainian and Serbian; `no`/`nn`, `iw` and `in` read `nb`, `he` and `id`; the web picker offers Hebrew only with an embedded Noto Sans Hebrew. Tests keep all 29 present and complete, in their script, and their plural forms reachable. |
 | 2026-12-03 | minor | M4, gap 11: spell check. A red squiggle under each misspelled word of the text being edited, suggestions, Add to dictionary and Ignore at the top of the canvas context menu, a words list in the preferences, a Preferences switch and a spelling language; `text.spell.*` and `pref.spell*` commands. Checker: Foundation's `nodalia-proof` (English always; Spanish and French from dictionaries that ship in the app; other languages through an installed Hunspell dictionary). Numbers unchanged. Tests: `spell_tests`. |
 | 2026-11-17 | minor | M6: Android Vector Drawable XML serialization uses the shared writer; application projection and colour policy remain local. Byte-parity tests cover full documents and generated deep wrappers; no new format capability or incumbent certification. |

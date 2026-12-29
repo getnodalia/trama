@@ -13,8 +13,8 @@ rust-version = "1.95"
 repository = "https://github.com/getnodalia/trama"
 
 [workspace.dependencies]
-nodalia-inflate = { git = "https://github.com/getnodalia/foundation", rev = "781e5761a21654dcc54772056ea9e7a0d16f4984", version = "=1.0.0" }
-nodalia-deflate = { git = "https://github.com/getnodalia/foundation", rev = "781e5761a21654dcc54772056ea9e7a0d16f4984", version = "=1.0.0" }
+nodalia-inflate = { git = "https://github.com/getnodalia/foundation", rev = "9f09da8ffa49fe9b8b11adc97184da47ce8a70ec", version = "=1.0.0" }
+nodalia-deflate = { git = "https://github.com/getnodalia/foundation", rev = "9f09da8ffa49fe9b8b11adc97184da47ce8a70ec", version = "=1.0.0" }
 nodalia-atomic = { git = "https://github.com/getnodalia/foundation", rev = "f4988fbaea19a2e9d1e0fe98a61f7aec0aa92b51", version = "=1.0.0" }
 nodalia-region = { git = "https://github.com/getnodalia/nodalia-design", rev = "52cb30424ba9668129deaf54a210c6ba4ea83802" }
 nodalia-base64 = { version = "=1.0.0", git = "https://github.com/getnodalia/foundation", rev = "42999566347b6d04c76c573ab829954d4942172e" }
@@ -77,15 +77,15 @@ nodalia-menu = { git = "https://github.com/getnodalia/foundation", rev = "e01297
 nodalia-settings = { git = "https://github.com/getnodalia/foundation", rev = "4ad67ed7abfb883e0a260f954b16ed443f189792" }
 
 # Penpot export container only; JSON values cross this boundary, not shared model types.
-nodalia-penpot = { git = "https://github.com/getnodalia/foundation", rev = "1900f70ec697d9991acf25249ba59fcf4fc89960" }
+nodalia-penpot = { git = "https://github.com/getnodalia/foundation", rev = "96342e2fc7eb58e693d793c2736f22374f20b2e0" }
 
 # The design-file formats (nodalia-libs): the .fig container and its kiwi encoding, the mapping of
 # a .fig message onto the REST file JSON, and that JSON's shared helpers. These crates share
 # types, so they stay on one rev; they share none with the crates above.
-nodalia-sketch = { git = "https://github.com/getnodalia/foundation", rev = "2d0c5aadfe5e629f62330af0b696bddf6425c8ee" }
-nodalia-fig = { git = "https://github.com/getnodalia/foundation", rev = "0b78940f993cb913d7ef49cb2d998c8ad1f417b6" }
-nodalia-trama-format = { git = "https://github.com/getnodalia/foundation", rev = "e136159da9c9ec8fbbc7cbb45f07dc2bf6cf781e" }
-nodalia-figma-rest = { git = "https://github.com/getnodalia/foundation", rev = "0b78940f993cb913d7ef49cb2d998c8ad1f417b6" }
+nodalia-sketch = { git = "https://github.com/getnodalia/foundation", rev = "824a66e8fbc76326d1ac8f7c2b8e2338511644b0" }
+nodalia-fig = { git = "https://github.com/getnodalia/foundation", rev = "8ee1a612de74a3268fc37ffdc7a441e47c21c5d1" }
+nodalia-trama-format = { git = "https://github.com/getnodalia/foundation", rev = "1e4f2fecb1a8ea4a2d9ef46c7ddbad59f0a5f31f" }
+nodalia-figma-rest = { git = "https://github.com/getnodalia/foundation", rev = "8ee1a612de74a3268fc37ffdc7a441e47c21c5d1" }
 
 # foundation
 kurbo = { version = "0.13", features = ["serde"] }
@@ -124,7 +124,8 @@ icu_segmenter = { version = "2.3", default-features = false, features = ["compil
 # dependencies, BSD-3-Clause, no_std so the web build keeps it too).
 deunicode = "1.6"
 linesweeper = "0.4"
-nodalia-zip = { git = "https://github.com/getnodalia/foundation", rev = "781e5761a21654dcc54772056ea9e7a0d16f4984", version = "=1.0.0" }
+nodalia-raster = { git = "https://github.com/getnodalia/foundation", rev = "9f09da8ffa49fe9b8b11adc97184da47ce8a70ec", version = "=1.0.0" }
+nodalia-zip = { git = "https://github.com/getnodalia/foundation", rev = "9f09da8ffa49fe9b8b11adc97184da47ce8a70ec", version = "=1.0.0" }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 # Independent raw, zlib and zstd fixtures in the format tests.
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
