@@ -1,6 +1,6 @@
 # Trama parity with Figma
 
-> **Last reviewed:** 2026-11-15 · **Last updated:** 2026-12-29 · **Change:** minor (PNG placement and JPEG header checks, scores unchanged).
+> **Last reviewed:** 2026-11-15 · **Last updated:** 2026-12-29 · **Change:** minor (streaming PNG export, scores unchanged).
 > Foundation checks the CRC-32 of snapshots, journal records and PNG colour chunks. The server now writes each journal record directly into its final buffer.
 > Foundation compresses the initial document for collaborators. The reader enforces the byte limit and rejects incomplete or extra data before replacing the snapshot.
 > Trama validates every gzip member of an SVGZ within one byte budget. Native documents, FIG, Sketch and Penpot share the same Foundation inflater.
@@ -173,7 +173,7 @@ graphic or a simple mockup. Same method, with the core features a casual user to
 | Layers panel: rename, hide, lock, reorder | 7 | 80% | |
 | Basic auto layout (add, gap, padding) | 6 | 70% | |
 | Undo / redo | 5 | 90% | unlimited, one step per gesture |
-| Export PNG, JPG, SVG, PDF | 6 | 85% | PNG colour chunks have byte-for-byte checks against an independent CRC-32. |
+| Export PNG, JPG, SVG, PDF | 6 | 85% | PNG colour chunks have byte-for-byte checks against an independent CRC-32. Foundation writes PNG scanlines directly from the pixmap. Round trips cover untagged RGBA, sRGB and Display P3 with cICP and ICC. |
 | Copy and paste, incl. images from other apps | 3 | 75% | |
 | **Weighted** | 100 | **77.8%** | |
 
@@ -661,6 +661,7 @@ Carried over from the ROADMAP's "Shipped so far" (2026-10-10). The test count th
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-29 | minor | Foundation writes PNG scanlines directly from the pixmap. Round trips cover untagged RGBA, sRGB and Display P3 with cICP and ICC. |
 | 2026-12-29 | minor | Check PNG density and progressive JPEG headers with Foundation. Keep screenshot placement at integer scales from 2× to 4×. |
 | 2026-12-28 | minor | Use one Foundation ZIP for native saves, random access to thumbnails, and the ZIP portions of FIG, Sketch and Penpot. Penpot rejects overlapping entries before reading JSON. Scores unchanged. |
 | 2026-12-28 | minor | Native collaboration uses the shared URL encoder. Both invitation forms have round-trip coverage. No protocol change. |

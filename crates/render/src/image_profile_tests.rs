@@ -351,3 +351,30 @@ fn profile_parser_survives_junk() {
     let _ = Source::of(b"");
     let _ = Source::of(&[0x89, b'P', b'N', b'G']);
 }
+
+#[test]
+fn export_png_preserves_straight_rgba_and_color_tags() {
+    let mut pix = crate::Pixmap::new(2, 2).unwrap();
+    pix.data_mut().copy_from_slice(&[0, 0, 0, 0, 31, 32, 63, 64, 4, 5, 6, 255, 1, 0, 1, 1]);
+    let expected = crate::to_rgba8(&pix);
+    let plain = crate::encode_png(&pix).unwrap();
+    assert_eq!(image::load_from_memory(&plain).unwrap().to_rgba8().into_raw(), expected);
+    assert!(nodalia_raster::png::chunks(&plain).all(|(k, _)| k != b"iCCP" && k != b"sRGB" && k != b"cICP"));
+    for profile in [ColorProfile::Srgb, ColorProfile::DisplayP3] {
+        let bytes = crate::encode_export(&pix, trama_doc::ExportFormat::Png, profile).unwrap();
+        assert_eq!(image::load_from_memory(&bytes).unwrap().to_rgba8().into_raw(), expected);
+        let chunks: Vec<_> = nodalia_raster::png::chunks(&bytes).take_while(|(k, _)| *k != b"IDAT").collect();
+        if profile.is_srgb() {
+            assert_eq!(chunks.len(), 2);
+            assert_eq!(chunks[1], (b"sRGB".as_slice(), [0].as_slice()));
+        } else {
+            assert_eq!(chunks.len(), 3);
+            assert_eq!(chunks[1], (b"cICP".as_slice(), profile.cicp().as_slice()));
+            assert_eq!(chunks[2].0, b"iCCP");
+            let icc = profile.icc();
+            let compressed = chunks[2].1.splitn(2, |v| *v == 0).nth(1).unwrap();
+            assert_eq!(compressed[0], 0);
+            assert_eq!(nodalia_inflate::read_zlib_member(&compressed[1..], icc.len(), icc.len()).unwrap(), icc);
+        }
+    }
+}
