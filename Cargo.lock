@@ -3021,12 +3021,12 @@ source = "git+https://github.com/getnodalia/foundation?rev=42999566347b6d04c76c5
 [[package]]
 name = "nodalia-codepage"
 version = "1.0.0"
-source = "git+https://github.com/getnodalia/foundation?rev=ff32fe95dd2b0f44f17309533cb6f73bf333dc48#ff32fe95dd2b0f44f17309533cb6f73bf333dc48"
+source = "git+https://github.com/getnodalia/foundation?rev=781e5761a21654dcc54772056ea9e7a0d16f4984#781e5761a21654dcc54772056ea9e7a0d16f4984"
 
 [[package]]
 name = "nodalia-deflate"
 version = "1.0.0"
-source = "git+https://github.com/getnodalia/foundation?rev=ff32fe95dd2b0f44f17309533cb6f73bf333dc48#ff32fe95dd2b0f44f17309533cb6f73bf333dc48"
+source = "git+https://github.com/getnodalia/foundation?rev=781e5761a21654dcc54772056ea9e7a0d16f4984#781e5761a21654dcc54772056ea9e7a0d16f4984"
 
 [[package]]
 name = "nodalia-docpath"
@@ -3036,11 +3036,11 @@ source = "git+https://github.com/getnodalia/foundation?rev=98a42a44e8260daa522c9
 [[package]]
 name = "nodalia-fig"
 version = "0.1.0"
-source = "git+https://github.com/getnodalia/foundation?rev=d2b71937ebe31585f763f1d19c9a636db93ea383#d2b71937ebe31585f763f1d19c9a636db93ea383"
+source = "git+https://github.com/getnodalia/foundation?rev=0b78940f993cb913d7ef49cb2d998c8ad1f417b6#0b78940f993cb913d7ef49cb2d998c8ad1f417b6"
 dependencies = [
  "kurbo",
  "nodalia-deflate",
- "nodalia-figma-rest 0.1.0 (git+https://github.com/getnodalia/foundation?rev=d2b71937ebe31585f763f1d19c9a636db93ea383)",
+ "nodalia-figma-rest 0.1.0 (git+https://github.com/getnodalia/foundation?rev=0b78940f993cb913d7ef49cb2d998c8ad1f417b6)",
  "nodalia-inflate",
  "nodalia-kiwi",
  "nodalia-zip",
@@ -3052,7 +3052,7 @@ dependencies = [
 [[package]]
 name = "nodalia-figma-rest"
 version = "0.1.0"
-source = "git+https://github.com/getnodalia/foundation?rev=22c33e1eb0fd6352820af46cf9c7ce41c98060e0#22c33e1eb0fd6352820af46cf9c7ce41c98060e0"
+source = "git+https://github.com/getnodalia/foundation?rev=0b78940f993cb913d7ef49cb2d998c8ad1f417b6#0b78940f993cb913d7ef49cb2d998c8ad1f417b6"
 dependencies = [
  "serde",
  "serde_json",
@@ -3062,7 +3062,7 @@ dependencies = [
 [[package]]
 name = "nodalia-figma-rest"
 version = "0.1.0"
-source = "git+https://github.com/getnodalia/foundation?rev=d2b71937ebe31585f763f1d19c9a636db93ea383#d2b71937ebe31585f763f1d19c9a636db93ea383"
+source = "git+https://github.com/getnodalia/foundation?rev=2d0c5aadfe5e629f62330af0b696bddf6425c8ee#2d0c5aadfe5e629f62330af0b696bddf6425c8ee"
 dependencies = [
  "serde",
  "serde_json",
@@ -3135,7 +3135,7 @@ dependencies = [
 [[package]]
 name = "nodalia-inflate"
 version = "1.0.0"
-source = "git+https://github.com/getnodalia/foundation?rev=ff32fe95dd2b0f44f17309533cb6f73bf333dc48#ff32fe95dd2b0f44f17309533cb6f73bf333dc48"
+source = "git+https://github.com/getnodalia/foundation?rev=781e5761a21654dcc54772056ea9e7a0d16f4984#781e5761a21654dcc54772056ea9e7a0d16f4984"
 
 [[package]]
 name = "nodalia-keymap"
@@ -3150,7 +3150,7 @@ dependencies = [
 [[package]]
 name = "nodalia-kiwi"
 version = "0.1.0"
-source = "git+https://github.com/getnodalia/foundation?rev=d2b71937ebe31585f763f1d19c9a636db93ea383#d2b71937ebe31585f763f1d19c9a636db93ea383"
+source = "git+https://github.com/getnodalia/foundation?rev=0b78940f993cb913d7ef49cb2d998c8ad1f417b6#0b78940f993cb913d7ef49cb2d998c8ad1f417b6"
 
 [[package]]
 name = "nodalia-menu"
@@ -3179,7 +3179,7 @@ dependencies = [
 [[package]]
 name = "nodalia-penpot"
 version = "0.1.0"
-source = "git+https://github.com/getnodalia/foundation?rev=418fe778da167b70f803bb7ef09c5aeb8640068d#418fe778da167b70f803bb7ef09c5aeb8640068d"
+source = "git+https://github.com/getnodalia/foundation?rev=1900f70ec697d9991acf25249ba59fcf4fc89960#1900f70ec697d9991acf25249ba59fcf4fc89960"
 dependencies = [
  "nodalia-zip",
  "serde",
@@ -3241,10 +3241,10 @@ dependencies = [
 [[package]]
 name = "nodalia-sketch"
 version = "0.1.0"
-source = "git+https://github.com/getnodalia/foundation?rev=22c33e1eb0fd6352820af46cf9c7ce41c98060e0#22c33e1eb0fd6352820af46cf9c7ce41c98060e0"
+source = "git+https://github.com/getnodalia/foundation?rev=2d0c5aadfe5e629f62330af0b696bddf6425c8ee#2d0c5aadfe5e629f62330af0b696bddf6425c8ee"
 dependencies = [
  "kurbo",
- "nodalia-figma-rest 0.1.0 (git+https://github.com/getnodalia/foundation?rev=22c33e1eb0fd6352820af46cf9c7ce41c98060e0)",
+ "nodalia-figma-rest 0.1.0 (git+https://github.com/getnodalia/foundation?rev=2d0c5aadfe5e629f62330af0b696bddf6425c8ee)",
  "nodalia-zip",
  "serde_json",
  "thiserror 2.0.21",
@@ -3271,7 +3271,7 @@ dependencies = [
 [[package]]
 name = "nodalia-trama-format"
 version = "0.1.0"
-source = "git+https://github.com/getnodalia/foundation?rev=b5f77db7550888e3dc86eff11227bcac1a5df21d#b5f77db7550888e3dc86eff11227bcac1a5df21d"
+source = "git+https://github.com/getnodalia/foundation?rev=e136159da9c9ec8fbbc7cbb45f07dc2bf6cf781e#e136159da9c9ec8fbbc7cbb45f07dc2bf6cf781e"
 dependencies = [
  "nodalia-zip",
  "serde",
@@ -3364,7 +3364,7 @@ dependencies = [
 [[package]]
 name = "nodalia-zip"
 version = "1.0.0"
-source = "git+https://github.com/getnodalia/foundation?rev=ff32fe95dd2b0f44f17309533cb6f73bf333dc48#ff32fe95dd2b0f44f17309533cb6f73bf333dc48"
+source = "git+https://github.com/getnodalia/foundation?rev=781e5761a21654dcc54772056ea9e7a0d16f4984#781e5761a21654dcc54772056ea9e7a0d16f4984"
 dependencies = [
  "nodalia-codepage",
  "nodalia-deflate",
@@ -5595,7 +5595,7 @@ dependencies = [
  "flate2",
  "image",
  "nodalia-fig",
- "nodalia-figma-rest 0.1.0 (git+https://github.com/getnodalia/foundation?rev=d2b71937ebe31585f763f1d19c9a636db93ea383)",
+ "nodalia-figma-rest 0.1.0 (git+https://github.com/getnodalia/foundation?rev=0b78940f993cb913d7ef49cb2d998c8ad1f417b6)",
  "nodalia-penpot",
  "nodalia-sketch",
  "nodalia-trama-format",
