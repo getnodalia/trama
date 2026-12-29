@@ -1,8 +1,6 @@
 //! Messages between clients and the session server, and their two encodings: a compact binary form
 //! (a version byte, then postcard) and a JSON form for debugging and agents.
 
-use std::io::{Read, Write};
-
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use trama_doc::NodeId;
@@ -991,17 +989,18 @@ fn from_postcard<T: DeserializeOwned>(body: &[u8]) -> Result<T, Error> {
 }
 
 /// Compress the document in a welcome ([`CatchUp::Packed`]), for a client that announced
-/// [`PACKED`]. Anything else, a catch-up by the missed batches too, is left as it is. Deflate at
-/// its fastest level: the hub packs on its own thread, and a document's changes still shrink
-/// about eightfold.
+/// [`PACKED`]. Keep the raw DEFLATE framing used by earlier clients. The hub
+/// uses level one on its own thread and leaves delta messages untouched.
 pub fn pack(msg: &mut ServerMsg) -> Result<(), Error> {
     if let ServerMsg::Welcome { catch_up, .. } = msg
         && let CatchUp::Snapshot(changes) = catch_up
     {
         let raw = postcard::to_allocvec(changes).map_err(|e| Error::Encode(e.to_string()))?;
-        let mut z = flate2::write::DeflateEncoder::new(Vec::with_capacity(raw.len() / 4), flate2::Compression::fast());
-        z.write_all(&raw).map_err(|e| Error::Encode(e.to_string()))?;
-        *catch_up = CatchUp::Packed(z.finish().map_err(|e| Error::Encode(e.to_string()))?);
+        let mut packed = Vec::with_capacity(raw.len() / 4);
+        let mut writer = nodalia_deflate::Encoder::new(1);
+        writer.push(&mut packed, &raw);
+        writer.finish(&mut packed);
+        *catch_up = CatchUp::Packed(packed);
     }
     Ok(())
 }
@@ -1013,15 +1012,11 @@ pub fn unpack(msg: &mut ServerMsg, max_bytes: usize) -> Result<(), Error> {
     if let ServerMsg::Welcome { catch_up, .. } = msg
         && let CatchUp::Packed(packed) = catch_up
     {
-        let mut raw = Vec::new();
-        let limit = u64::try_from(max_bytes).unwrap_or(u64::MAX).saturating_add(1);
-        flate2::read::DeflateDecoder::new(packed.as_slice())
-            .take(limit)
-            .read_to_end(&mut raw)
-            .map_err(|e| Error::Decode(format!("packed document: {e}")))?;
-        if raw.len() > max_bytes {
-            return Err(Error::TooLarge(max_bytes));
-        }
+        let limit = u64::try_from(max_bytes).unwrap_or(u64::MAX);
+        let raw = nodalia_inflate::read_deflate(packed.as_slice(), limit).map_err(|error| match error {
+            nodalia_inflate::Error::Limit => Error::TooLarge(max_bytes),
+            other => Error::Decode(format!("packed document: {other}")),
+        })?;
         *catch_up = CatchUp::Snapshot(from_postcard(&raw)?);
     }
     Ok(())
