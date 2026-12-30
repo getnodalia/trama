@@ -2,7 +2,7 @@
 
 **Stage: alpha** · next: beta, ~26 points and ~162–292 h away (one Opus 5.5 agent; ~33–67 h wall-clock with 5 agents)
 
-> **Last reviewed:** 2026-11-15 · **Last updated:** 2026-12-30 · **Change:** minor (streamed PNG thumbnails, scores unchanged).
+> **Last reviewed:** 2026-11-15 · **Last updated:** 2026-12-30 · **Change:** minor (BMP placement, scores unchanged).
 > The FIG writer reuses the last 32 KiB across full DEFLATE blocks. On a synthetic 65,536-node canvas the encoded size fell from 605,043 to 580,423 bytes. Median encoding time on one Mac fell from 48.1 to 27.7 ms in six alternating release rounds. These figures exclude the editor and disk I/O.
 > Foundation now writes the two FIG canvas chunks directly into the output buffer. The FIG reader checks complete raw and zlib streams. Native, Penpot and Sketch packages share the same ZIP writer.
 > Foundation checks the CRC-32 of snapshots, journal records and PNG colour chunks. The server now writes each journal record directly into its final buffer.
@@ -19,6 +19,7 @@ start with [`docs/gaps.md`](docs/gaps.md).
 
 | | Value | Kind |
 |---|---|---|
+| 2026-12-30 | minor | Foundation expands Windows BMP palettes and reads uncompressed rows into the final RGBA allocation when size permits. Tests cover exact RGB budgets, masked transparency, short rows and thumbnail dimensions. |
 | 2026-12-30 | minor | Foundation reduces non-interlaced static PNGs one scanline at a time. Integer boundaries count each sample once. The tests cover a 250-to-48 reduction, native 16-bit channels and failure on a damaged final checksum. |
 | 2026-12-28 | minor | Use one Foundation ZIP for native saves, random access to thumbnails, and the ZIP portions of FIG, Sketch and Penpot. Penpot rejects overlapping entries before reading JSON. Scores unchanged. |
 | 2026-11-07 | patch | Naming: the handoff mode is called Developer Mode in the interface, its shortcut row, its toasts, the control channel's refusal, the board refusal, the measurement parameter doc, the `.fig` export note, the CLI help and every catalog (24 languages, translations awaiting native review), since Figma holds a US registration for Dev Mode (7574348); command ids (`view.devMode`, `devMode.*`), preference keys and saved-document fields are unchanged, and the Actions palette still finds the command by the old name |
