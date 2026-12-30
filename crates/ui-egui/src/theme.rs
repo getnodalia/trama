@@ -367,6 +367,7 @@ pub fn install_fonts(ctx: &Context, system: bool, cjk: u8) {
     }
     // Korean, Arabic and Armenian in Arco's own drawing, right behind it.
     nodalia_arco::scripts!(egui, fonts);
+    nodalia_arco::install_emoji(&mut fonts);
     ctx.set_fonts(fonts);
 }
 
