@@ -2,7 +2,7 @@
 
 **Stage: alpha** · next: beta, ~26 points and ~162–292 h away (one Opus 5.5 agent; ~33–67 h wall-clock with 5 agents)
 
-> **Last reviewed:** 2026-11-15 · **Last updated:** 2026-12-29 · **Change:** minor (clipboard and capture encoding, scores unchanged).
+> **Last reviewed:** 2026-11-15 · **Last updated:** 2026-12-30 · **Change:** minor (static PNG decoding, scores unchanged).
 > The FIG writer reuses the last 32 KiB across full DEFLATE blocks. On a synthetic 65,536-node canvas the encoded size fell from 605,043 to 580,423 bytes. Median encoding time on one Mac fell from 48.1 to 27.7 ms in six alternating release rounds. These figures exclude the editor and disk I/O.
 > Foundation now writes the two FIG canvas chunks directly into the output buffer. The FIG reader checks complete raw and zlib streams. Native, Penpot and Sketch packages share the same ZIP writer.
 > Foundation checks the CRC-32 of snapshots, journal records and PNG colour chunks. The server now writes each journal record directly into its final buffer.
@@ -141,6 +141,7 @@ Ranked; detail and milestones in [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Progress log
 
+- **2026-12-30** · M7 · Pasting a static PNG validates the stream without a full image. PNGs without colour transforms or resizing decode directly into premultiplied pixmaps.
 - **2026-12-29** · M7 · Foundation checks PNG resolution and progressive JPEG sampling. Damaged density tags no longer shrink a picture on placement.
 
 - **2026-12-29** · The desktop app saves recovery copies and online notes with private Foundation writes. The font store and settings share the same file writer.
@@ -377,6 +378,7 @@ Ranked; detail and milestones in [`docs/roadmap.md`](docs/roadmap.md).
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-30 | minor | Pasting a static PNG validates the stream without a full image. PNGs without colour transforms or resizing decode directly into premultiplied pixmaps. |
 | 2026-12-29 | minor | Screenshots convert one row at a time. Raw clipboard pixels go straight to Foundation without decoding the new PNG again. |
 | 2026-12-29 | minor | Foundation writes PNG scanlines directly from the pixmap. Round trips cover untagged RGBA, sRGB and Display P3 with cICP and ICC. |
 | 2026-12-29 | minor | Check PNG density and progressive JPEG headers with Foundation. Keep screenshot placement at integer scales from 2× to 4×. |

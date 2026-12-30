@@ -118,6 +118,27 @@ fn decode_in(bytes: &[u8], target: ColorProfile) -> Option<(Pixmap, bool)> {
 /// tall.
 pub(crate) fn decode_within(bytes: &[u8], target: ColorProfile, max_side: u32, max_bytes: u64) -> Option<(Pixmap, bool)> {
     use image::ImageDecoder;
+    // Untagged PNGs that fit the requested side can land directly in the
+    // pixmap. Keep transforms and thumbnail resampling at source precision.
+    if bytes.starts_with(b"\x89PNG\r\n\x1a\n")
+        && !nodalia_raster::png::chunks(bytes)
+            .take_while(|(kind, _)| *kind != b"IDAT")
+            .any(|(kind, _)| matches!(kind, b"iCCP" | b"cHRM" | b"gAMA" | b"cICP"))
+    {
+        use nodalia_raster::png::decode::{Decoder, Error};
+        match Decoder::new(bytes, u64::MAX, max_bytes) {
+            Ok(reader) => {
+                let (w, h) = reader.dimensions();
+                if w.max(h) <= max_side.min(MAX_SIDE) && u64::from(w) * u64::from(h) <= max_bytes / 4 {
+                    let mut pixmap = Pixmap::new(w, h)?;
+                    reader.read_premultiplied_rgba8_into(pixmap.data_mut()).ok()?;
+                    return Some((pixmap, true));
+                }
+            }
+            Err(Error::Unsupported) => {}
+            Err(_) => return None,
+        }
+    }
     if trama_format::jpeg::finer_than_first(bytes) {
         return None;
     }

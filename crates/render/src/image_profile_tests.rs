@@ -378,3 +378,15 @@ fn export_png_preserves_straight_rgba_and_color_tags() {
         }
     }
 }
+
+#[test]
+fn direct_png_surface_rounds_alpha_once_and_keeps_thumbnail_policy() {
+    use nodalia_raster::encode::{Color, Layout, samples16};
+    let bytes = samples16(2, 1, Layout::GrayAlpha, &[65535, 0, 32768, 32896], Color::Untagged).unwrap();
+    let (pixmap, srgb) = images::decode_within(&bytes, ColorProfile::DisplayP3, 2, 8).unwrap();
+    assert!(srgb);
+    assert_eq!(pixmap.data(), &[0, 0, 0, 0, 64, 64, 64, 128]);
+    assert!(images::decode_within(&bytes, ColorProfile::Srgb, 2, 7).is_none());
+    let small = images::decode_within(&bytes, ColorProfile::Srgb, 1, 512 << 20).unwrap().0;
+    assert_eq!((small.width(), small.height()), (1, 1));
+}
