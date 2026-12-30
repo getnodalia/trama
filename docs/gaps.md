@@ -16,7 +16,7 @@ No alpha blockers: the alpha gate in [`roadmap.md`](roadmap.md#alpha-gate) passe
 
 | # | Gap | Kind | Hours | Doc |
 |---|---|---|---|---|
-| 1 | `.fig` files: synthetic tests cover cross-block references, raw and zlib boundaries and zstd limits. Real-file interoperability still needs checking. Best-effort import with editable vector networks and stand-ins for non-design layers landed, then (2026-10-17) more fidelity on synthetic files, budgets for large files, an import report and paste from another design app; an experimental export, also as a copy from Save as (round trips through our own importer; written files opened in other software, where layers, fills, gradients, strokes, shadows, vectors, components and text draw as in Trama, instances keep their size and variables with modes and colour styles come across); real-file checks and the small tail left (**beta blocker** until checked on real files, gap 3) | File format | 5–10 | [file-format-parity](file-format-parity.md) |
+| 1 | `.fig` files: synthetic tests cover cross-block references, raw and zlib boundaries and zstd limits. A first real-file pass (2026-12-30: four openly licensed files, 0.5–433 MB) opened them all and kept node, page and image counts through `.trama`; it found connectors between frames importing empty and every connector at weight 0, both fixed. Not compared with Figma's own rendering. Best-effort import with editable vector networks and stand-ins for non-design layers landed, then (2026-10-17) more fidelity on synthetic files, budgets for large files, an import report and paste from another design app; an experimental export, also as a copy from Save as (round trips through our own importer; written files opened in other software, where layers, fills, gradients, strokes, shadows, vectors, components and text draw as in Trama, instances keep their size and variables with modes and colour styles come across); real-file checks and the small tail left (**beta blocker** until checked on real files, gap 3) | File format | 5–10 | [file-format-parity](file-format-parity.md) |
 | 2 | Multiplayer and sharing are a preview, without accounts (**beta blocker**) | Feature | 42–84 | [collaboration-parity](collaboration-parity.md) |
 | 3 | No representative corpus checked against real Figma files | Fidelity | 15–30 | [target-app-parity](target-app-parity.md) |
 | 4 | Interaction fidelity not compared tool by tool | UI/UX | 40–60 | [ui-parity](ui-parity.md) |
@@ -637,6 +637,7 @@ No alpha blockers: the alpha gate in [`roadmap.md`](roadmap.md#alpha-gate) passe
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-30 | minor | Gap 1: first real-file `.fig` pass. Connectors to layers in other frames are drawn (198 of 205 were empty in one file) and take their drawn weight (none showed). Scores and estimate unchanged. |
 | 2026-12-29 | minor | Screenshots convert one row at a time. Raw clipboard pixels go straight to Foundation without decoding the new PNG again. |
 | 2026-12-29 | minor | Foundation writes PNG scanlines directly from the pixmap. Round trips cover untagged RGBA, sRGB and Display P3 with cICP and ICC. |
 | 2026-12-29 | minor | Check PNG density and progressive JPEG headers with Foundation. Keep screenshot placement at integer scales from 2× to 4×. |

@@ -9,8 +9,8 @@ Every format Figma reads or writes, with Trama's support. Sources: `Info.plist` 
 help center (image and video types, export formats), and Trama's source.
 
 **Summary (estimated):** ~60% ready. The core interchange formats (SVG, PNG, JPG, PDF) are solid
-and tested; Figma's own document, `.fig`, opens (best effort, not yet checked against real-world
-files) and can be written, experimentally: written files round trip through Trama's own
+and tested; Figma's own document, `.fig`, opens (best effort; four real files open, their look not
+yet compared with Figma's) and can be written, experimentally: written files round trip through Trama's own
 importer and were checked by opening them in other software (layers, fills, gradients, strokes,
 shadows, vectors, components and text draw as in Trama); effects such as glass and noise, images
 and prototype interactions are still unchecked there.
@@ -198,6 +198,7 @@ scales and empty-style clears; they have not been checked in other software.
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-30 | minor | First real-file `.fig` pass: four openly licensed files (0.5–433 MB) open and keep node, page and image counts through `.trama`; connectors between frames and connector weight fixed. Scores unchanged. |
 | 2026-12-30 | minor | Pasting a static PNG validates the stream without a full image. PNGs without colour transforms or resizing decode directly into premultiplied pixmaps. Foundation also reads PNG colour hints, bounded ICC profiles and colour glyphs. Text and rendering no longer depend directly on the png crate. |
 | 2026-12-29 | minor | Screenshots convert one row at a time. Raw clipboard pixels go straight to Foundation without decoding the new PNG again. |
 | 2026-12-29 | minor | Foundation writes PNG scanlines directly from the pixmap. Round trips cover untagged RGBA, sRGB and Display P3 with cICP and ICC. |
