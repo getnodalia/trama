@@ -290,7 +290,7 @@ pub fn on_dark<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> R {
     r
 }
 
-/// UI fonts: Inter (from `nodalia-typography`) and the Archivo wordmark (from the nodalia-fonts
+/// UI fonts: Nodalia Arco (from `nodalia-arco`) and the Archivo wordmark (from the nodalia-fonts
 /// build input) when present; otherwise egui's defaults. With
 /// `system`, also system faces for scripts those lack (Hebrew, joined Arabic, Ethiopic, the Indic
 /// scripts and the others [`crate::bidi::script_fallbacks`] names) so names in them show,
@@ -301,17 +301,16 @@ pub fn on_dark<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> R {
 pub fn install_fonts(ctx: &Context, system: bool, cjk: u8) {
     let mut fonts = FontDefinitions::default();
     let find = |family: &str, style: &str| trama_text::NODALIA_FONTS.iter().find(|f| f.family == family && f.style == style).map(|f| f.bytes);
-    // Inter, the Nodalia interface typeface, always leads: the same look on every desktop. Its
-    // regular and semibold instances are the one variable font with the weight set.
-    for (key, weight) in [("inter", nodalia_typography::weight::REGULAR), ("inter-semibold", nodalia_typography::weight::SEMIBOLD)] {
-        let mut data = FontData::from_static(nodalia_typography::INTER);
-        data.tweak.coords = egui::epaint::text::VariationCoords::new([(*b"wght", weight)]);
-        fonts.font_data.insert(key.into(), Arc::new(data));
+    // Nodalia Arco, the interface typeface, always leads: the same look on every desktop.
+    let [regular, _, semibold, _] = nodalia_arco::UI;
+    for (key, face) in [("arco", regular), ("arco-semibold", semibold), ("arco-mono", nodalia_arco::MONO)] {
+        fonts.font_data.insert(key.into(), Arc::new(FontData::from_static(face)));
     }
+    fonts.families.entry(FontFamily::Monospace).or_default().insert(0, "arco-mono".into());
     if let Some(list) = fonts.families.get_mut(&FontFamily::Proportional) {
-        list.insert(0, "inter".into());
+        list.insert(0, "arco".into());
     }
-    let sb_name = "inter-semibold";
+    let sb_name = "arco-semibold";
     let mut semi: Vec<String> = Vec::new();
     if fonts.font_data.contains_key(sb_name) {
         semi.push(sb_name.into());
@@ -366,6 +365,8 @@ pub fn install_fonts(ctx: &Context, system: bool, cjk: u8) {
             }
         }
     }
+    // Korean, Arabic and Armenian in Arco's own drawing, right behind it.
+    nodalia_arco::scripts!(egui, fonts);
     ctx.set_fonts(fonts);
 }
 
@@ -547,9 +548,9 @@ mod tests {
     }
 
     #[test]
-    fn ui_text_is_inter_with_a_real_semibold() {
-        // The interface typeface is bundled through nodalia-typography, so it no longer depends on
-        // the optional font build input; semibold is the same file at a heavier weight.
+    fn ui_text_is_arco_with_a_real_semibold() {
+        // The interface typeface is bundled through nodalia-arco, so it does not depend on the
+        // optional font build input; semibold is its own face.
         let ctx = Context::default();
         install_fonts(&ctx, false, 0);
         let input =

@@ -12,7 +12,7 @@ workspace = true
 nodalia-raster = { workspace = true }
 nodalia-app-icon = { workspace = true }
 nodalia-theme = { workspace = true, features = ["creator"] }
-nodalia-typography = { workspace = true }
+nodalia-arco = { workspace = true }
 nodalia-ui = { workspace = true }
 trama-geom = { workspace = true }
 trama-color = { workspace = true }
