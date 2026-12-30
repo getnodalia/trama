@@ -143,7 +143,7 @@ From scripts, the CLI and MCP the same commands apply, panels included:
 {"command": "widget.menu", "params": {"id": 12, "item": "color", "value": "#14AE5C"}}
 ```
 
-`trama-cli run script.jsonl --in design.trama --out tidy.trama` runs that headless; over
+`trama-cli run script.jsonl --in design.tra --out tidy.tra` runs that headless; over
 MCP, `run_command` takes the same ids. A session started by the CLI or the MCP server starts with no
 plugins: import them in the script.
 

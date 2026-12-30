@@ -62,7 +62,7 @@ impl LiveLink for Link {
 fn opened(prefs: Prefs, tag: &str) -> (Session, Arc<Mutex<Wire>>, std::path::PathBuf) {
     let mut d = Document::new("Someone else's file");
     d.libraries_mut().enabled.push(LibraryLink { id: "lib".into(), name: "Kit".into(), path: LINK.into(), version: 3, ..Default::default() });
-    let path = std::env::temp_dir().join(format!("trama-beacon-{}-{tag}.trama", std::process::id()));
+    let path = std::env::temp_dir().join(format!("trama-beacon-{}-{tag}.tra", std::process::id()));
     std::fs::write(&path, trama_format::save_bytes(&d, None).unwrap()).unwrap();
     let mut s = Session::new();
     s.prefs = prefs;

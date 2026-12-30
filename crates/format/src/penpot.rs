@@ -636,7 +636,7 @@ pub fn import(bytes: &[u8]) -> Result<(Document, Vec<String>), FormatError> {
     doc.current_page = doc.first_page();
     // Penpot's multidimensional themes and original token aliases cannot safely be
     // flattened to a single Trama mode. Store the bounded original on the first
-    // page, which survives saving as .trama; never claim live shape bindings.
+    // page, which survives saving as .tra; never claim live shape bindings.
     if let Some(page) = doc.first_page()
         && let Some(node) = doc.node_mut(page)
     {

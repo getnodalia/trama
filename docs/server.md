@@ -377,7 +377,7 @@ behaves as before (blocked addresses, report rates and the limits on
                                and for a team link its token
 <data>/files/<id>/snapshot.bin its state at the last compaction (with a checksum)
 <data>/files/<id>/log.bin      what changed since, one checksummed record per change
-<data>/files/<id>/library-<version>.bin  its team library, when one was published (a .trama
+<data>/files/<id>/library-<version>.bin  its team library, when one was published (a .tra
                                archive; library.bin when it was published by an older server)
 <data>/files/<id>/usage.json   which files use that library's components, as their apps report it
 <data>/files/<id>/actions.json its components' insertions and detachments week by week

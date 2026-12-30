@@ -57,7 +57,7 @@ crate is swappable.**
 assets, docs, wasm and the example plugins). Run it before every commit; while iterating, test the
 crates you touched (`cargo test -p trama-engine`).
 
-- `cargo run -p trama -- --control <port> [file.trama|file.svg|image]` opens the app with the JSON
+- `cargo run -p trama -- --control <port> [file.tra|file.svg|image]` opens the app with the JSON
   lines control channel (`docs/control-protocol.md`); pick a free port, sibling apps use the
   channel too. Then `{"id":1,"method":"ui.screenshot","params":{"path":"/tmp/shot.png"}}`.
 - **For UI work, look at the result** (screenshot, read the PNG) in light and dark.
@@ -104,7 +104,7 @@ crates you touched (`cargo test -p trama-engine`).
 ### Compatibility
 
 - Files saved before the rename keep working: the native file's signature stays
-  `"format": "figcraft"`, `.figcraft` files open and save like `.trama` ones
+  `"format": "figcraft"`, `.figcraft` files open and save like `.tra` ones
   (`trama_format::OLDER_EXTENSIONS`), plugins keep their ABI (module `figcraft`, `figcraft_run`)
   and folders with the old manifest name still import.
 - There is no upstream sync and no rename tooling: Trama is its own app, and the origin of its

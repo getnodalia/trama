@@ -118,7 +118,7 @@ fn encode(doc: &Document, pix: &trama_render::Pixmap, e: &str) -> CliResult<Vec<
 pub fn write_doc(doc: &Document, page: NodeId, out: &str) -> CliResult<()> {
     let e = ext(out);
     let bytes = match e.as_str() {
-        "trama" | "figcraft" => {
+        "tra" | "trama" | "figcraft" => {
             let thumb = trama_engine::cmd::file::thumbnail(doc);
             trama_format::save_bytes(doc, thumb.as_deref()).map_err(|e| CliError::Failed(e.to_string()))?
         }
@@ -476,12 +476,12 @@ pub fn run_script(script: &str, input: Option<&str>, out: Option<&str>) -> CliRe
     Ok(ExitCode::SUCCESS)
 }
 
-/// Link the components of `file` (a `.trama`) to their code as `mappings` (a
+/// Link the components of `file` (a `.tra`) to their code as `mappings` (a
 /// `trama.connect.json`) says, and save it in place unless `dry_run`. Prints what was linked;
 /// entries that were skipped are warnings on stderr, and linking nothing fails (exit code 1).
 pub fn connect_publish(file: &str, mappings: &str, dry_run: bool) -> CliResult<ExitCode> {
     if !trama_format::is_native_extension(&ext(file)) {
-        return Err(CliError::Usage(format!("{file}: connect publish saves code links in a .trama file")));
+        return Err(CliError::Usage(format!("{file}: connect publish saves code links in a .tra file")));
     }
     let mut s = Session::empty();
     s.execute("file.open", &json!({"path": file})).map_err(|e| CliError::Failed(format!("can't open {file}: {e}")))?;
@@ -640,7 +640,7 @@ mod tests {
     #[test]
     fn connect_publish_links_components_and_saves_the_file() {
         let dir = temp_dir("connect");
-        let file = dir.join("ui.trama");
+        let file = dir.join("ui.tra");
         let file = file.to_str().unwrap();
         let mut s = Session::new();
         let frame = s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 100, "height": 40, "name": "Card"})).unwrap();
@@ -686,7 +686,7 @@ mod tests {
             ]"#,
         )
         .unwrap();
-        let out = dir.join("out.trama");
+        let out = dir.join("out.tra");
         assert_eq!(run_script(script.to_str().unwrap(), None, Some(out.to_str().unwrap())).unwrap(), ExitCode::SUCCESS);
 
         let mut s = Session::empty();
@@ -716,7 +716,7 @@ mod tests {
             ]"#,
         )
         .unwrap();
-        let out = dir.join("out.trama");
+        let out = dir.join("out.tra");
         assert_eq!(run_script(script.to_str().unwrap(), None, Some(out.to_str().unwrap())).unwrap(), ExitCode::SUCCESS);
 
         let mut s = Session::empty();
@@ -752,7 +752,7 @@ mod tests {
             ]"#,
         )
         .unwrap();
-        let out = dir.join("out.trama");
+        let out = dir.join("out.tra");
         // The failure is the script's, not the call's: the CLI reports it and exits non-zero.
         assert_eq!(run_script(script.to_str().unwrap(), None, Some(out.to_str().unwrap())).unwrap(), ExitCode::from(1));
         assert!(!out.exists(), "a script that failed writes nothing");
@@ -762,11 +762,11 @@ mod tests {
     #[test]
     fn a_script_output_over_its_input_is_refused_whichever_tab_the_script_left_active() {
         let dir = temp_dir("script-images-left-out");
-        let input = dir.join("big.trama");
+        let input = dir.join("big.tra");
         std::fs::write(&input, b"kept").unwrap();
-        let link = dir.join("link.trama");
+        let link = dir.join("link.tra");
         std::fs::hard_link(&input, &link).unwrap();
-        let (input, link, other) = (input.to_str().unwrap(), link.to_str().unwrap(), dir.join("other.trama"));
+        let (input, link, other) = (input.to_str().unwrap(), link.to_str().unwrap(), dir.join("other.tra"));
         let duplicate = Session::new();
         let active = duplicate.ds().unwrap();
 

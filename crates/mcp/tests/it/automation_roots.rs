@@ -53,14 +53,14 @@ fn writes_go_only_into_the_write_root() {
     assert_eq!(call(&mut s, "create_node", json!({"type": "frame", "width": 40, "height": 20}))["isError"], false);
     assert_eq!(call(&mut s, "run_command", json!({"command": "export.add"}))["isError"], false);
     for (tool, args) in [
-        ("save_file", json!({"path": d.p("outside/a.trama")})),
-        ("save_file", json!({"path": d.p("out2/a.trama")})),
-        ("save_file", json!({"path": d.p("out/../outside/a.trama")})),
-        ("save_file", json!({"path": d.p("in/a.trama")})),
+        ("save_file", json!({"path": d.p("outside/a.tra")})),
+        ("save_file", json!({"path": d.p("out2/a.tra")})),
+        ("save_file", json!({"path": d.p("out/../outside/a.tra")})),
+        ("save_file", json!({"path": d.p("in/a.tra")})),
         ("export", json!({"format": "png", "path": d.p("outside/a.png")})),
         ("run_command", json!({"command": "file.export", "params": {"format": "svg", "path": d.p("outside/a.svg")}})),
         ("run_command", json!({"command": "file.exportLayers", "params": {"dir": d.p("outside")}})),
-        ("batch", json!({"commands": [{"command": "file.saveAs", "params": {"path": d.p("outside/b.trama")}}]})),
+        ("batch", json!({"commands": [{"command": "file.saveAs", "params": {"path": d.p("outside/b.tra")}}]})),
     ] {
         let r = call(&mut s, tool, args.clone());
         assert_eq!(r["isError"], true, "{tool} {args}: {r}");
@@ -69,9 +69,9 @@ fn writes_go_only_into_the_write_root() {
     for sub in ["outside", "out2", "in"] {
         assert_eq!(std::fs::read_dir(d.0.join(sub)).unwrap().count(), 0, "nothing written in {sub}");
     }
-    assert_eq!(call(&mut s, "save_file", json!({"path": d.p("out/a.trama")}))["isError"], false);
+    assert_eq!(call(&mut s, "save_file", json!({"path": d.p("out/a.tra")}))["isError"], false);
     assert_eq!(call(&mut s, "export", json!({"format": "png", "path": d.p("out/a.png")}))["isError"], false);
-    assert!(d.0.join("out/a.trama").is_file() && d.0.join("out/a.png").is_file());
+    assert!(d.0.join("out/a.tra").is_file() && d.0.join("out/a.png").is_file());
     // Without a path the bytes come back, written nowhere.
     let r = call(&mut s, "export", json!({"format": "png"}));
     assert_eq!(r["content"][0]["type"], "image", "{r}");
@@ -83,25 +83,25 @@ fn reads_go_only_into_the_read_and_write_roots() {
     // Files made without roots: one in each folder.
     let mut free = Server::headless();
     assert_eq!(call(&mut free, "create_node", json!({"type": "frame", "width": 40, "height": 20, "name": "Made"}))["isError"], false);
-    for f in ["in/a.trama", "out/b.trama", "outside/c.trama"] {
-        assert_eq!(call(&mut free, "export", json!({"format": "svg", "path": d.p(&f.replace(".trama", ".svg"))}))["isError"], false);
+    for f in ["in/a.tra", "out/b.tra", "outside/c.tra"] {
+        assert_eq!(call(&mut free, "export", json!({"format": "svg", "path": d.p(&f.replace(".tra", ".svg"))}))["isError"], false);
         assert_eq!(call(&mut free, "run_command", json!({"command": "file.saveAs", "params": {"path": d.p(f)}}))["isError"], false);
     }
     let mut s = d.server();
     for (tool, args) in [
-        ("open_file", json!({"path": d.p("outside/c.trama")})),
-        ("open_file", json!({"path": d.p("in/../outside/c.trama")})),
-        ("open_file", json!({"path": d.p("in/a.trama"), "variables": d.p("outside/c.svg")})),
+        ("open_file", json!({"path": d.p("outside/c.tra")})),
+        ("open_file", json!({"path": d.p("in/../outside/c.tra")})),
+        ("open_file", json!({"path": d.p("in/a.tra"), "variables": d.p("outside/c.svg")})),
         ("run_command", json!({"command": "file.import", "params": {"path": d.p("outside/c.svg")}})),
         ("run_command", json!({"command": "file.placeImage", "params": {"path": d.p("outside/c.svg")}})),
-        ("run_command", json!({"command": "library.add", "params": {"path": d.p("outside/c.trama")}})),
+        ("run_command", json!({"command": "library.add", "params": {"path": d.p("outside/c.tra")}})),
     ] {
         let r = call(&mut s, tool, args.clone());
         assert_eq!(r["isError"], true, "{tool} {args}: {r}");
         assert!(text(&r).contains("automation path rejected"), "{tool}: {r}");
     }
-    assert_eq!(call(&mut s, "open_file", json!({"path": d.p("in/a.trama")}))["isError"], false);
-    assert_eq!(call(&mut s, "open_file", json!({"path": d.p("out/b.trama")}))["isError"], false, "a write root may be read");
+    assert_eq!(call(&mut s, "open_file", json!({"path": d.p("in/a.tra")}))["isError"], false);
+    assert_eq!(call(&mut s, "open_file", json!({"path": d.p("out/b.tra")}))["isError"], false, "a write root may be read");
     assert_eq!(call(&mut s, "run_command", json!({"command": "file.import", "params": {"path": d.p("in/a.svg")}}))["isError"], false);
 }
 

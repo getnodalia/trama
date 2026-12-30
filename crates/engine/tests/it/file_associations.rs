@@ -10,8 +10,8 @@ use base64::Engine;
 use serde_json::{Value, json};
 use trama_engine::Session;
 
-/// Trama's own format and the older name that still opens.
-const NATIVE: &[&str] = &["trama", "figcraft"];
+/// Trama's own format and the older names that still open.
+const NATIVE: &[&str] = &["tra", "trama", "figcraft"];
 /// Images Trama opens (SVG as editable layers, PNG and JPEG as an image layer).
 const IMAGES: &[&str] = &["svg", "png", "jpg", "jpeg"];
 
@@ -40,7 +40,7 @@ fn every_installer_names_the_formats_it_associates() {
     for ext in IMAGES {
         assert!(wix.contains(&format!("Software\\Classes\\.{ext}\\OpenWithProgids")), "trama.wxs: .{ext}");
     }
-    assert!(wix.contains("Extension Id=\"trama\""), "trama.wxs: .trama");
+    assert!(wix.contains("Extension Id=\"tra\""), "trama.wxs: .tra");
 }
 
 #[test]

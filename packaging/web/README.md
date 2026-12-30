@@ -125,7 +125,7 @@ unsaved changes. Two opt-in transports carry the same messages:
 |---|---|---|
 | `trama:ready` | app → page | `version`, `appVersion`: the app is running and listening; send a file now |
 | `trama:open` | page → app | `name`, `bytes` (an `ArrayBuffer` or `Uint8Array`): open like File › Open (a payload over the browser open limit of 512 MB is refused; anything malformed is ignored) |
-| `trama:save` | app → page | `name`, `saveAs`, `bytes` (a transferred `ArrayBuffer`): every file the app would otherwise download. The page stores it and reports failures itself. `saveAs` says whether the file becomes the document's file: `false` after Save of the file the page sent, under its own name; `true` for a document file (`.trama`, `.json`) under a name the page didn't send — Save As, or a Save of a document the page never sent — after which the next Save carries that name with `false`; `false` for copies and exports that don't become the document (rendered images, SVG, PDF, `.fig` copies, the variables exports) |
+| `trama:save` | app → page | `name`, `saveAs`, `bytes` (a transferred `ArrayBuffer`): every file the app would otherwise download. The page stores it and reports failures itself. `saveAs` says whether the file becomes the document's file: `false` after Save of the file the page sent, under its own name; `true` for a document file (`.tra`, `.json`) under a name the page didn't send — Save As, or a Save of a document the page never sent — after which the next Save carries that name with `false`; `false` for copies and exports that don't become the document (rendered images, SVG, PDF, `.fig` copies, the variables exports) |
 | `trama:dirty` | app → page | `dirty`: unsaved changes appeared or went away |
 | `trama:failed` | app → page | `error`: the app couldn't start (no WebGPU or WebGL2, for example) |
 
@@ -168,7 +168,7 @@ canvas.addEventListener("trama:ready", async () => {
   // The app is listening; hand it a document now, if you have one.
   const bytes = await documentBytes(); // an ArrayBuffer or Uint8Array
   canvas.dispatchEvent(new CustomEvent("trama:open", {
-    detail: { name: "Poster.trama", bytes },
+    detail: { name: "Poster.tra", bytes },
   }));
 });
 

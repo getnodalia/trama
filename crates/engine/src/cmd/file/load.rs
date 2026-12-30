@@ -14,7 +14,7 @@ pub(crate) fn recovered_from(bytes: &[u8]) -> Result<DocState> {
     Ok(DocState::new(loaded.doc, None).with_versions(loaded.versions).with_branches(loaded.branches).unsaved())
 }
 
-/// The largest file opened or imported as a document. A `.trama` file keeps its images as
+/// The largest file opened or imported as a document. A `.tra` file keeps its images as
 /// they are, so a real one can be far larger than it unpacks to (#1313's took 7.4 GB); twice that
 /// opens, while a device, a pipe or an absurd file is refused before it is read (#1114).
 pub const MAX_DOCUMENT_FILE: u64 = 16 << 30;

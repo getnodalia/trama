@@ -37,7 +37,7 @@ pub fn thumbnail(doc: &Document) -> Option<Vec<u8>> {
         })
 }
 
-/// The `.trama` file for a document: content, thumbnail and version history.
+/// The `.tra` file for a document: content, thumbnail and version history.
 pub fn file_bytes(ds: &DocState) -> Result<Vec<u8>> {
     FileSnapshot::of(ds).encode()
 }
@@ -194,7 +194,7 @@ fn save_to(s: &mut Session, path: Option<String>) -> Result<Value> {
     let bytes = snapshot.encode_at(path.as_deref().or(snapshot.path.as_deref()))?;
     let Some(path) = path else {
         // The download can still be refused: the caller marks the file saved once it was delivered.
-        let name = format!("{}.trama", ds.doc.name);
+        let name = format!("{}.tra", ds.doc.name);
         let mut result = json!({"name": name, "bytes": bytes.len()});
         result["data"] = Value::String(nodalia_base64::encode(&bytes));
         return Ok(result);
@@ -247,7 +247,7 @@ pub(super) fn save_as(s: &mut Session, p: &Value) -> Result<Value> {
     match string(p, "path") {
         Some(mut path) => {
             if ext(&path).is_empty() {
-                path.push_str(".trama");
+                path.push_str(".tra");
             }
             save_to(s, Some(path))
         }

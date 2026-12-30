@@ -18,7 +18,7 @@
 //! ```js
 //! await trama.openFile("home.fig", bytes)                            // `file.open` with the bytes
 //! trama.captureDownloads(true)                                       // saves stay in the page…
-//! trama.files(); await trama.readFile("home.trama")            // …to be read back
+//! trama.files(); await trama.readFile("home.tra")            // …to be read back
 //! await trama.inspect()                                              // `document.inspect`
 //! ```
 //!

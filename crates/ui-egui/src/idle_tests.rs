@@ -394,7 +394,7 @@ fn a_hidden_window_answers_at_once() {
     // of the window) queues for a forced hidden paint and otherwise expires at its deadline.
     let dir = std::env::temp_dir().join(format!("trama-hidden-save-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("hidden.trama");
+    let path = dir.join("hidden.tra");
     let (mut h, _) = document();
     h.settle();
     // Exercise admission well after startup, independently of settling speed.
@@ -485,7 +485,7 @@ fn a_window_that_stopped_drawing_answers_from_its_logic_passes() {
 fn auto_save_waits_as_long_as_preferences_say() {
     let dir = std::env::temp_dir().join(format!("trama-auto-save-delay-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("auto.trama").to_string_lossy().to_string();
+    let path = dir.join("auto.tra").to_string_lossy().to_string();
     let (mut h, _) = document();
     h.run("file.save", json!({"path": path}));
     h.run("pref.autoSave", json!({"on": true}));
@@ -508,7 +508,7 @@ fn auto_save_waits_as_long_as_preferences_say() {
 fn auto_save_writes_a_changed_file_then_rests() {
     let dir = std::env::temp_dir().join(format!("trama-auto-save-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("auto.trama").to_string_lossy().to_string();
+    let path = dir.join("auto.tra").to_string_lossy().to_string();
     let (mut h, _) = document();
     h.run("file.save", json!({"path": path}));
     h.run("pref.autoSave", json!({"on": true}));

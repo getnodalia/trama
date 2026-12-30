@@ -246,7 +246,7 @@ fn detaching_a_library_instance_counts_it(s: &mut Session, d: &std::path::Path, 
     assert_eq!((detached[0].library.as_str(), detached[0].count), (lid, 1));
     let report = crate::library_server::detached(s.doc().unwrap(), lid).expect("a report");
     assert_eq!(report.components, [(detached[0].key, 1)]);
-    let again = path_str(&d.join("app-detached.trama"));
+    let again = path_str(&d.join("app-detached.tra"));
     ex(s, "file.saveAs", json!({"path": again}));
     let mut t = Session::empty();
     ex(&mut t, "file.open", json!({"path": again}));
@@ -262,7 +262,7 @@ fn detaching_a_library_instance_counts_it(s: &mut Session, d: &std::path::Path, 
 #[test]
 fn inserting_library_instances_counts_them() {
     let d = dir("inserted");
-    let lib_path = path_str(&d.join("kit.trama"));
+    let lib_path = path_str(&d.join("kit.tra"));
     let mut lib = Session::new();
     kit(&mut lib);
     let lid = publish_to(&mut lib, &lib_path);
@@ -312,7 +312,7 @@ fn inserting_library_instances_counts_them() {
     let report = crate::library_server::inserted(s.doc().unwrap(), &lid).expect("a report");
     assert_eq!(report.components.iter().map(|c| c.1).collect::<Vec<_>>(), [5]);
     // Kept with the file.
-    let saved = path_str(&d.join("app.trama"));
+    let saved = path_str(&d.join("app.tra"));
     ex(&mut s, "file.saveAs", json!({"path": saved}));
     let mut t = Session::empty();
     ex(&mut t, "file.open", json!({"path": saved}));
@@ -328,7 +328,7 @@ fn inserting_library_instances_counts_them() {
 #[test]
 fn add_place_and_update_keep_overrides() {
     let d = dir("flow");
-    let lib_path = path_str(&d.join("kit.trama"));
+    let lib_path = path_str(&d.join("kit.tra"));
     let mut lib = Session::new();
     let k = kit(&mut lib);
     let lid = publish_to(&mut lib, &lib_path);
@@ -378,7 +378,7 @@ fn add_place_and_update_keep_overrides() {
     let card_inst = library_updates_flow(&mut s, &mut lib, &k, &lid, [b, b_label, remote_button, main]);
 
     // Saved and reopened, the document keeps its links, copies and records.
-    let user_path = path_str(&d.join("app.trama"));
+    let user_path = path_str(&d.join("app.tra"));
     ex(&mut s, "file.saveAs", json!({"path": user_path}));
     let mut t = Session::empty();
     ex(&mut t, "file.open", json!({"path": user_path}));
@@ -405,7 +405,7 @@ fn go_to_main(s: &mut Session, id: NodeId) -> Value {
 #[test]
 fn going_to_a_library_main_opens_the_library_file() {
     let d = dir("go-to-main");
-    let lib_path = path_str(&d.join("kit.trama"));
+    let lib_path = path_str(&d.join("kit.tra"));
     let mut lib = Session::new();
     let k = kit(&mut lib);
     let mut chips = Vec::new();
@@ -453,7 +453,7 @@ fn going_to_a_library_main_opens_the_library_file() {
     assert!(s.message.take().is_some_and(|m| m.contains("isn't in this file any more")));
 
     ex(&mut s, "file.close", json!({"index": 1, "force": true}));
-    std::fs::rename(&lib_path, d.join("moved.trama")).unwrap();
+    std::fs::rename(&lib_path, d.join("moved.tra")).unwrap();
     s.active = 0;
     let e = s.execute("component.goToMain", &json!({"id": card})).unwrap_err();
     assert!(e.to_string().contains("isn't at"), "{e}");
@@ -469,7 +469,7 @@ fn going_to_a_library_main_opens_the_library_file() {
 #[test]
 fn library_styles_apply_and_import_with_pages() {
     let d = dir("styles");
-    let lib_path = path_str(&d.join("kit.trama"));
+    let lib_path = path_str(&d.join("kit.tra"));
     let mut lib = Session::new();
     kit(&mut lib);
     let lid = publish_to(&mut lib, &lib_path);
@@ -486,7 +486,7 @@ fn library_styles_apply_and_import_with_pages() {
     assert_eq!(s.doc().unwrap().styles.len(), 1);
     assert!(s.execute("library.applyStyle", &json!({"library": lid, "style": "Nope", "ids": [r]})).is_err());
     let inst = idv(&ex(&mut s, "library.place", json!({"library": lid, "component": "Card", "x": 0, "y": 100})));
-    let path = path_str(&d.join("user.trama"));
+    let path = path_str(&d.join("user.tra"));
     ex(&mut s, "file.saveAs", json!({"path": path}));
 
     // Importing that file's pages into another document brings the copies along.
@@ -516,15 +516,15 @@ fn library_styles_apply_and_import_with_pages() {
 fn bad_library_files_are_errors() {
     let d = dir("bad");
     let mut s = Session::new();
-    let missing = path_str(&d.join("missing.trama"));
+    let missing = path_str(&d.join("missing.tra"));
     assert!(matches!(s.execute("library.add", &json!({"path": missing})), Err(EngineError::Other(_))));
-    let junk = d.join("junk.trama");
+    let junk = d.join("junk.tra");
     std::fs::write(&junk, b"not a zip at all").unwrap();
     assert!(s.execute("library.add", &json!({"path": path_str(&junk)})).is_err());
     std::fs::write(&junk, b"{\"name\": \"json\"}").unwrap();
     assert!(s.execute("library.add", &json!({"path": path_str(&junk)})).is_err());
     // A Trama file that was never published.
-    let plain = d.join("plain.trama");
+    let plain = d.join("plain.tra");
     std::fs::write(&plain, trama_format::save_bytes(&Document::new("Plain"), None).unwrap()).unwrap();
     let e = s.execute("library.add", &json!({"path": path_str(&plain)})).unwrap_err();
     assert!(e.to_string().contains("no published library"), "{e}");
@@ -533,18 +533,18 @@ fn bad_library_files_are_errors() {
     kit(&mut lib);
     ex(&mut lib, "library.publish", json!({}));
     let good = trama_format::save_bytes(lib.doc().unwrap(), None).unwrap();
-    let cut = d.join("cut.trama");
+    let cut = d.join("cut.tra");
     std::fs::write(&cut, &good[..good.len() / 2]).unwrap();
     assert!(s.execute("library.add", &json!({"path": path_str(&cut)})).is_err());
     // Oversized files are refused before they are read.
-    let ok = d.join("ok.trama");
+    let ok = d.join("ok.tra");
     std::fs::write(&ok, &good).unwrap();
     let mut cache = Cache::default();
     let e = cache.load_limited(&path_str(&ok), 16).unwrap_err();
     assert!(e.to_string().contains("too large"), "{e}");
     assert!(cache.load(&path_str(&ok)).is_ok());
     // Its own library can't be added to a file.
-    let own = d.join("own.trama");
+    let own = d.join("own.tra");
     ex(&mut lib, "file.saveAs", json!({"path": path_str(&own)}));
     assert!(lib.execute("library.add", &json!({"path": path_str(&own)})).is_err());
     // Commands naming no library fail cleanly, and nothing was enabled.
@@ -558,7 +558,7 @@ fn bad_library_files_are_errors() {
 #[test]
 fn library_variants_swaps_and_undo() {
     let d = dir("variants");
-    let lib_path = path_str(&d.join("chips.trama"));
+    let lib_path = path_str(&d.join("chips.tra"));
     let mut lib = Session::new();
     let mut variants = Vec::new();
     for (i, color) in ["#ff0000", "#00ff00"].iter().enumerate() {
@@ -601,7 +601,7 @@ fn library_variants_swaps_and_undo() {
 #[test]
 fn library_survives_saving_with_versions() {
     let d = dir("versions");
-    let path = path_str(&d.join("kit.trama"));
+    let path = path_str(&d.join("kit.tra"));
     let mut lib = Session::new();
     kit(&mut lib);
     let r = ex(&mut lib, "library.publish", json!({}));
@@ -661,37 +661,37 @@ fn library_links_follow_a_moved_folder() {
     std::fs::create_dir_all(a.join("pages")).unwrap();
     let mut lib = Session::new();
     kit(&mut lib);
-    let lid = publish_to(&mut lib, &path_str(&a.join("lib").join("kit.trama")));
+    let lid = publish_to(&mut lib, &path_str(&a.join("lib").join("kit.tra")));
 
     let mut s = Session::new();
-    ex(&mut s, "file.saveAs", json!({"path": path_str(&a.join("pages").join("Page.trama"))}));
-    ex(&mut s, "library.add", json!({"path": path_str(&a.join("lib").join("kit.trama"))}));
+    ex(&mut s, "file.saveAs", json!({"path": path_str(&a.join("pages").join("Page.tra"))}));
+    ex(&mut s, "library.add", json!({"path": path_str(&a.join("lib").join("kit.tra"))}));
     ex(&mut s, "library.place", json!({"library": lid, "component": "Card", "x": 0, "y": 0}));
     ex(&mut s, "file.save", json!({}));
     // The folder moves (or is cloned elsewhere): the library keeps its place next to the page.
     std::fs::rename(&a, &b).unwrap();
     let mut moved = Session::empty();
-    ex(&mut moved, "file.open", json!({"path": path_str(&b.join("pages").join("Page.trama"))}));
+    ex(&mut moved, "file.open", json!({"path": path_str(&b.join("pages").join("Page.tra"))}));
     link_found(&mut moved, &lid);
 
     // A file from before relative links: the absolute path is followed.
     let old = d.join("old");
     std::fs::create_dir_all(&old).unwrap();
     let mut doc = Document::new("Old");
-    let abs = path_str(&b.join("lib").join("kit.trama"));
+    let abs = path_str(&b.join("lib").join("kit.tra"));
     doc.libraries_mut().enabled.push(LibraryLink { id: lid.clone(), name: "Kit".into(), path: abs, version: 1, ..Default::default() });
-    std::fs::write(old.join("Old.trama"), trama_format::save_bytes(&doc, None).unwrap()).unwrap();
+    std::fs::write(old.join("Old.tra"), trama_format::save_bytes(&doc, None).unwrap()).unwrap();
     let mut s = Session::empty();
-    ex(&mut s, "file.open", json!({"path": path_str(&old.join("Old.trama"))}));
+    ex(&mut s, "file.open", json!({"path": path_str(&old.join("Old.tra"))}));
     link_found(&mut s, &lid);
 
     // A relative path written by hand goes by the document's folder, not the working directory.
     let mut doc = Document::new("Hand");
-    let rel = "../lib/kit.trama".to_string();
+    let rel = "../lib/kit.tra".to_string();
     doc.libraries_mut().enabled.push(LibraryLink { id: lid.clone(), name: "Kit".into(), path: rel, version: 1, ..Default::default() });
-    std::fs::write(b.join("pages").join("Hand.trama"), trama_format::save_bytes(&doc, None).unwrap()).unwrap();
+    std::fs::write(b.join("pages").join("Hand.tra"), trama_format::save_bytes(&doc, None).unwrap()).unwrap();
     let mut s = Session::empty();
-    ex(&mut s, "file.open", json!({"path": path_str(&b.join("pages").join("Hand.trama"))}));
+    ex(&mut s, "file.open", json!({"path": path_str(&b.join("pages").join("Hand.tra"))}));
     link_found(&mut s, &lid);
     let _ = std::fs::remove_dir_all(&d);
 }

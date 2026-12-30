@@ -126,7 +126,7 @@ fn import_parts(
 
 /// The note about fonts the file carries (Sketch 7x and newer can embed them, as `fontReferences`
 /// with `fontData`): Trama doesn't use fonts from inside documents, so their text shows in
-/// installed fonts. To do once `.trama` documents can carry fonts (loading them only for the
+/// installed fonts. To do once `.tra` documents can carry fonts (loading them only for the
 /// session would lose them on the first save and reopen).
 fn embedded_fonts(document: &Value) -> Option<String> {
     let refs = document.get("fontReferences").and_then(Value::as_array)?;

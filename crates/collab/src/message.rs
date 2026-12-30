@@ -667,7 +667,7 @@ pub enum LibraryReq {
     /// The file's library, unless the server's version is `have`; `usage` reports how the asking
     /// file uses it.
     Fetch { have: Option<u64>, usage: Option<Usage> },
-    /// Keep `archive` (a `.trama` archive holding the published library) as the file's library.
+    /// Keep `archive` (a `.tra` archive holding the published library) as the file's library.
     /// Needs an edit link; the library must be the one kept (same id) at a newer version.
     Publish { archive: Vec<u8> },
     /// The usage reports of the files that use the library.
@@ -700,7 +700,7 @@ pub enum LibraryReply {
     Ready {
         access: Access,
     },
-    /// The library (a `.trama` archive holding it) at `version`.
+    /// The library (a `.tra` archive holding it) at `version`.
     Library {
         version: u64,
         archive: Vec<u8>,

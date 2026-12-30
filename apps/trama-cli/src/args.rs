@@ -12,7 +12,7 @@ use trama_doc::{PrintSettings, VdCompat};
 
 /// Trama without a window
 ///
-/// Files: .trama (native), .penpot (Penpot 2.x), .json (Trama or REST API file JSON), .fig
+/// Files: .tra (native), .penpot (Penpot 2.x), .json (Trama or REST API file JSON), .fig
 /// (best effort; `info` lists what wasn't imported), .sketch (Sketch 48 or newer, best effort),
 /// .svg, .png/.jpg/.webp/.gif/.bmp (open as an image layer).
 #[derive(Parser)]
@@ -137,7 +137,7 @@ pub struct ScaleArg {
     pub scale: f64,
 }
 
-/// Convert by extension (.trama, .json, .svg, .png, .jpg, .webp, .pdf, .fig, .penpot)
+/// Convert by extension (.tra, .json, .svg, .png, .jpg, .webp, .pdf, .fig, .penpot)
 #[derive(Args)]
 pub struct ConvertArgs {
     /// The document to read
@@ -248,7 +248,7 @@ pub enum ConnectCommand {
 /// Entries that don't fit (an unknown component, a bad template) are reported and skipped.
 #[derive(Args)]
 pub struct ConnectPublishArgs {
-    /// The design file (.trama), saved in place
+    /// The design file (.tra), saved in place
     #[arg(value_name = "FILE")]
     pub file: String,
     /// The mappings
@@ -389,22 +389,22 @@ mod tests {
 
     #[test]
     fn info_and_the_roots() {
-        let Command::Info(a) = ok(&["info", "a.trama", "--json", "--automation-read-root", "in", "--automation-read-root=more"]) else {
+        let Command::Info(a) = ok(&["info", "a.tra", "--json", "--automation-read-root", "in", "--automation-read-root=more"]) else {
             panic!("info")
         };
-        assert_eq!(a.file, "a.trama");
+        assert_eq!(a.file, "a.tra");
         assert!(a.json);
         assert_eq!(a.roots.automation_read_root, ["in", "more"]);
         assert!(a.roots.automation_write_root.is_empty());
-        let Command::Info(a) = ok(&["info", "--json", "--", "--drawing.trama"]) else { panic!("info") };
-        assert_eq!(a.file, "--drawing.trama");
+        let Command::Info(a) = ok(&["info", "--json", "--", "--drawing.tra"]) else { panic!("info") };
+        assert_eq!(a.file, "--drawing.tra");
     }
 
     #[test]
     fn export_takes_every_documented_option() {
         let Command::Export(a) = ok(&[
             "export",
-            "app.trama",
+            "app.tra",
             "-o",
             "poster.pdf",
             "--format=PDF",
@@ -424,26 +424,26 @@ mod tests {
         ]) else {
             panic!("export")
         };
-        assert_eq!((a.file.as_str(), a.out.as_str(), a.format.as_deref()), ("app.trama", "poster.pdf", Some("pdf")));
+        assert_eq!((a.file.as_str(), a.out.as_str(), a.format.as_deref()), ("app.tra", "poster.pdf", Some("pdf")));
         assert_eq!((a.scale.scale, a.page.as_deref(), a.node.as_deref()), (2.0, Some("Screens"), Some("Poster")));
         let print = a.print();
         assert!((print.bleed - 3.0 * 72.0 / 25.4).abs() < 1e-9, "{}", print.bleed);
         assert!(print.crop_marks && print.bleed_marks && print.cmyk);
         assert_eq!(a.vd_compat, trama_doc::VdCompat::Exact);
         // The defaults, and `--out` for `-o`.
-        let Command::Export(a) = ok(&["export", "app.trama", "--out=exports/"]) else { panic!("export") };
+        let Command::Export(a) = ok(&["export", "app.tra", "--out=exports/"]) else { panic!("export") };
         assert_eq!((a.out.as_str(), a.format.as_deref(), a.scale.scale, a.print().bleed), ("exports/", None, 1.0, 0.0));
         assert_eq!(a.vd_compat, trama_doc::VdCompat::default());
     }
 
     #[test]
     fn convert_render_run_commands_perf() {
-        let Command::Convert(a) = ok(&["convert", "in.svg", "out.trama"]) else { panic!("convert") };
-        assert_eq!((a.input.as_str(), a.output.as_str()), ("in.svg", "out.trama"));
-        let Command::Render(a) = ok(&["render", "doc.trama", "--out", "doc.png", "--scale=0.5", "--page", "P"]) else { panic!("render") };
+        let Command::Convert(a) = ok(&["convert", "in.svg", "out.tra"]) else { panic!("convert") };
+        assert_eq!((a.input.as_str(), a.output.as_str()), ("in.svg", "out.tra"));
+        let Command::Render(a) = ok(&["render", "doc.tra", "--out", "doc.png", "--scale=0.5", "--page", "P"]) else { panic!("render") };
         assert_eq!((a.out.as_str(), a.scale.scale, a.page.as_deref()), ("doc.png", 0.5, Some("P")));
-        let Command::Run(a) = ok(&["run", "s.jsonl", "--in", "a.trama", "--out", "b.trama", "--automation-write-root", "."]) else { panic!("run") };
-        assert_eq!((a.script.as_str(), a.input.as_deref(), a.out.as_deref()), ("s.jsonl", Some("a.trama"), Some("b.trama")));
+        let Command::Run(a) = ok(&["run", "s.jsonl", "--in", "a.tra", "--out", "b.tra", "--automation-write-root", "."]) else { panic!("run") };
+        assert_eq!((a.script.as_str(), a.input.as_deref(), a.out.as_deref()), ("s.jsonl", Some("a.tra"), Some("b.tra")));
         assert_eq!(a.roots.automation_write_root, ["."]);
         let Command::Commands(a) = ok(&["commands", "--json", "--filter=--help"]) else { panic!("commands") };
         assert!(a.json);
@@ -476,10 +476,10 @@ mod tests {
             panic!("plugin")
         };
         assert_eq!((a.folder.as_str(), a.server.as_str()), ("dist/counter", "ws://h:47900/"));
-        let Command::Connect { command: ConnectCommand::Publish(a) } = ok(&["connect", "publish", "ui.trama"]) else { panic!("connect") };
-        assert_eq!((a.file.as_str(), a.mappings.as_str(), a.dry_run), ("ui.trama", "trama.connect.json", false));
+        let Command::Connect { command: ConnectCommand::Publish(a) } = ok(&["connect", "publish", "ui.tra"]) else { panic!("connect") };
+        assert_eq!((a.file.as_str(), a.mappings.as_str(), a.dry_run), ("ui.tra", "trama.connect.json", false));
         let Command::Connect { command: ConnectCommand::Publish(a) } =
-            ok(&["connect", "publish", "ui.trama", "--mappings", "code/map.json", "--dry-run"])
+            ok(&["connect", "publish", "ui.tra", "--mappings", "code/map.json", "--dry-run"])
         else {
             panic!("connect")
         };
@@ -504,7 +504,7 @@ mod tests {
             (&[], DisplayHelpOnMissingArgumentOrSubcommand),
             (&["bogus"], InvalidSubcommand),
             (&["version"], InvalidSubcommand),
-            (&["export", "x.trama"], MissingRequiredArgument),
+            (&["export", "x.tra"], MissingRequiredArgument),
             (&["info", "--nope", "a"], UnknownArgument),
             (&["info", "a", "b"], UnknownArgument),
             (&["info", "--json=1", "a"], TooManyValues),
@@ -552,7 +552,7 @@ mod tests {
             &["-h"],
             &["help"],
             &["help", "export"],
-            &["export", "x.trama", "-o", "out", "--help"],
+            &["export", "x.tra", "-o", "out", "--help"],
             &["export", "-o", "--help"],
             &["mcp", "--attach", "notaport", "--help"],
             &["mcp", "--attach", "localhost:notaport", "--help"],

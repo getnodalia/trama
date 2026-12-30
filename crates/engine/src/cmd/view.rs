@@ -833,7 +833,7 @@ mod start_on_home_tests {
         let mut s = Session::new();
         assert_eq!(s.execute("pref.zoomSpeed", &json!({"speed": 99})).unwrap()["speed"], 3.0);
         assert_eq!(s.execute("pref.autoSaveDelay", &json!({"seconds": 0})).unwrap()["seconds"], 1.0);
-        s.prefs.recent_files = (0..20).map(|i| format!("/tmp/{i}.trama")).collect();
+        s.prefs.recent_files = (0..20).map(|i| format!("/tmp/{i}.tra")).collect();
         assert_eq!(s.execute("pref.recentLimit", &json!({"files": 1})).unwrap()["files"], 5);
         assert_eq!(s.prefs.recent_files.len(), 5);
         for id in ["pref.zoomSpeed", "pref.autoSaveDelay", "pref.recentLimit"] {

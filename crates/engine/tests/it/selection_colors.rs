@@ -617,7 +617,7 @@ fn color_library(tag: &str) -> (Fixture, std::path::PathBuf, Value) {
     let fixture = Fixture(std::env::temp_dir().join(format!("trama-selection-colors-{tag}-{}", std::process::id())));
     let _ = std::fs::remove_dir_all(&fixture.0);
     std::fs::create_dir(&fixture.0).unwrap();
-    let path = fixture.0.join("library.trama");
+    let path = fixture.0.join("library.tra");
     let mut publisher = Session::new();
     run(&mut publisher, "style.create", json!({"type":"paint","name":"Brand","value":"#0000ff"}));
     run(&mut publisher, "style.create", json!({"type":"paint","name":"_Draft","value":"#00ff00"}));

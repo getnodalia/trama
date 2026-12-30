@@ -6,6 +6,7 @@
   <mime-type type="application/x-trama">
     <comment>Trama document</comment>
     <icon name="dev.danielmiguelt.Trama"/>
+    <glob pattern="*.tra"/>
     <glob pattern="*.trama"/>
     <glob pattern="*.figcraft"/>
   </mime-type>

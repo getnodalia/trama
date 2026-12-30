@@ -38,16 +38,16 @@ fn app(file: Option<&'static str>) -> (FigApp, Saved) {
 
 #[test]
 fn save_keeps_the_name_the_host_opened() {
-    let (mut app, got) = app(Some("client.trama"));
+    let (mut app, got) = app(Some("client.tra"));
     app.save();
-    assert_eq!(got.lock().unwrap().as_slice(), ["client.trama"]);
+    assert_eq!(got.lock().unwrap().as_slice(), ["client.tra"]);
 }
 
 #[test]
 fn save_as_uses_the_document_s_own_name() {
-    let (mut app, got) = app(Some("client.trama"));
+    let (mut app, got) = app(Some("client.tra"));
     app.save_as_dialog();
-    assert_eq!(got.lock().unwrap().as_slice(), ["Original.trama"]);
+    assert_eq!(got.lock().unwrap().as_slice(), ["Original.tra"]);
 }
 
 #[test]
@@ -55,6 +55,6 @@ fn without_a_host_file_or_for_a_copy_format_save_is_a_save_as() {
     for file in [None, Some("design.json"), Some("export.fig")] {
         let (mut app, got) = app(file);
         app.save();
-        assert_eq!(got.lock().unwrap().as_slice(), ["Original.trama"], "{file:?}");
+        assert_eq!(got.lock().unwrap().as_slice(), ["Original.tra"], "{file:?}");
     }
 }

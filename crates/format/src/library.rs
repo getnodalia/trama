@@ -1,4 +1,4 @@
-//! A published library inside a `.trama` archive.
+//! A published library inside a `.tra` archive.
 //!
 //! `library/manifest.json` holds the [`LibraryManifest`]; `library/document.json` the snapshot of
 //! the published assets (a `document.json` of its own). Images the snapshot uses are read from
@@ -155,7 +155,7 @@ pub(crate) fn read(
     Ok(Some(PublishedLibrary { manifest, doc: Arc::new(doc) }))
 }
 
-/// Read the published library of a `.trama` file (only its library entries are read): `None`
+/// Read the published library of a `.tra` file (only its library entries are read): `None`
 /// when the file was never published, an error when it isn't a Trama archive or is damaged.
 pub fn read_library<R: Read + Seek>(r: R) -> Result<Option<PublishedLibrary>, FormatError> {
     read_library_within(r, u64::MAX)

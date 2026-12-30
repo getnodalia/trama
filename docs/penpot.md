@@ -8,7 +8,7 @@ in Rust. Import and export run offline on desktop, CLI, MCP and WASM.
 - **File → Open…** opens a `.penpot` as a separate unsaved document. Dropping it
   onto the canvas does the same. The original archive is not overwritten.
 - **File → Import from file…** adds its pages to the current document.
-- **Save / Save as…** writes native `.trama` files.
+- **Save / Save as…** writes native `.tra` files.
 - **Export** with format `penpot` writes an archive for a Penpot team.
 
 Engine commands use the same importer and exporter:
@@ -24,8 +24,8 @@ reported in `warnings`; the CLI prints them as notes.
 
 ```sh
 trama-cli info example.penpot --json
-trama-cli convert example.penpot editable.trama
-trama-cli export editable.trama -o out.penpot --format penpot
+trama-cli convert example.penpot editable.tra
+trama-cli export editable.tra -o out.penpot --format penpot
 ```
 
 ## Supported content

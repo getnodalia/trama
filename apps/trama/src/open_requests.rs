@@ -1,6 +1,6 @@
 //! Documents the file manager asks the running Trama to open, and the macOS quit event (#289).
 //!
-//! Finder double-clicks, Open With, drops on the Dock icon and `open -a Trama file.trama` reach
+//! Finder double-clicks, Open With, drops on the Dock icon and `open -a Trama file.tra` reach
 //! macOS apps as a `kAEOpenDocuments` Apple event instead of arguments, and on Linux and Windows a
 //! second launch that only names files should open them in the window already running instead of
 //! starting another. Both arrive through `nodalia-open` (nodalia-design), the one mechanism every

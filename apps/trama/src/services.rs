@@ -438,8 +438,8 @@ fn read_clipboard<T>(c: &mut arboard::Clipboard, read: fn(&mut arboard::Clipboar
 
 /// Native Save as filters; other callers keep their existing combined filter.
 fn save_filters<'a>(exts: &'a [&'a str]) -> Vec<(&'static str, &'a [&'a str])> {
-    if exts == ["trama", "fig"] {
-        vec![("Trama (.trama)", &exts[..1]), (trama_ui_egui::i18n::tr(".fig (experimental)"), &exts[1..])]
+    if exts == ["tra", "fig"] {
+        vec![("Trama (.tra)", &exts[..1]), (trama_ui_egui::i18n::tr(".fig (experimental)"), &exts[1..])]
     } else {
         vec![("File", exts)]
     }
@@ -637,16 +637,16 @@ mod save_filter_tests {
 
     #[test]
     fn native_and_fig_save_filters_are_separate_with_native_first() {
-        let extensions = ["trama", "fig"];
+        let extensions = ["tra", "fig"];
         assert_eq!(
             save_filters(&extensions),
-            vec![("Trama (.trama)", &extensions[..1]), (trama_ui_egui::i18n::tr(".fig (experimental)"), &extensions[1..])]
+            vec![("Trama (.tra)", &extensions[..1]), (trama_ui_egui::i18n::tr(".fig (experimental)"), &extensions[1..])]
         );
     }
 
     #[test]
     fn other_save_filters_keep_one_combined_group() {
-        for extensions in [&["trama"][..], &["fig"][..], &["png"][..], &["png", "jpg", "webp"][..], &[][..]] {
+        for extensions in [&["tra"][..], &["fig"][..], &["png"][..], &["png", "jpg", "webp"][..], &[][..]] {
             assert_eq!(save_filters(extensions), vec![("File", extensions)]);
         }
     }
