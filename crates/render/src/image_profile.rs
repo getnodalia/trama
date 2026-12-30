@@ -32,6 +32,10 @@ impl Source {
 
     /// The colour space of encoded image `bytes` (reads the headers only).
     pub fn of(bytes: &[u8]) -> Source {
+        // BMP has always used the untagged fallback in Source::read.
+        if bytes.starts_with(b"BM") {
+            return Source::default();
+        }
         if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
             return png_chunks(bytes);
         }
