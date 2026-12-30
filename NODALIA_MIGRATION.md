@@ -6,6 +6,8 @@ pull request that adds this file.
 
 ## Current state
 
+2026-12-30 · `nodalia-raster` · Foundation reduces non-interlaced static PNGs one scanline at a time. Integer boundaries count each sample once. The tests cover a 250-to-48 reduction, native 16-bit channels and failure on a damaged final checksum.
+
 Pure-Rust interface design and prototyping app (egui), MIT OR Apache-2.0. Its code base began as
 FigCraft (credited in `NOTICE`, `LICENSE-MIT` and About). Cargo git dependencies come from
 getnodalia/foundation (shared libraries, egui and winit, fonts) and getnodalia/nodalia-design
