@@ -118,6 +118,24 @@ fn decode_in(bytes: &[u8], target: ColorProfile) -> Option<(Pixmap, bool)> {
 /// tall.
 pub(crate) fn decode_within(bytes: &[u8], target: ColorProfile, max_side: u32, max_bytes: u64) -> Option<(Pixmap, bool)> {
     use image::ImageDecoder;
+    if bytes.starts_with(b"BM") {
+        use nodalia_raster::decode::{Decoder, Error};
+        match Decoder::bmp(bytes) {
+            Ok(reader) => {
+                let (w, h) = reader.dimensions();
+                // Untagged BMP is treated as sRGB. Avoid a temporary RGB image
+                // when the final surface itself fits the source allowance.
+                if w.max(h) <= max_side.min(MAX_SIDE) && u64::from(w) * u64::from(h) <= max_bytes / 4 {
+                    let rgba = image::RgbaImage::from_raw(w, h, reader.rgba8(max_bytes).ok()?)?;
+                    return Some((premultiplied(rgba)?, true));
+                }
+                let img = image8((w, h), reader.layout(), reader.samples8(max_bytes).ok()?)?;
+                return render_samples(img, &crate::image_profile::Source::default(), target, max_side);
+            }
+            Err(Error::Unsupported) => {}
+            Err(_) => return None,
+        }
+    }
     if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
         use nodalia_raster::png::decode::{Decoder, Error, Rows, header};
         if let Ok(info) = header(bytes) {
@@ -515,6 +533,14 @@ pub fn apply_filters(p: &mut Pixmap, f: &ImageFilters) {
 
 /// Read an image's pixel size without keeping the decode.
 pub fn dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
+    if bytes.starts_with(b"BM") {
+        use nodalia_raster::decode::{Decoder, Error};
+        match Decoder::bmp(bytes) {
+            Ok(reader) => return Some(reader.dimensions()),
+            Err(Error::Unsupported) => {}
+            Err(_) => return None,
+        }
+    }
     if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
         use nodalia_raster::png::decode::{Error, header};
         match header(bytes) {
@@ -555,6 +581,24 @@ mod placement_tests {
     use super::{decode_within, dimensions, png_samples};
     use nodalia_raster::encode::{Color, Layout, samples16};
     use trama_color::ColorProfile;
+
+    #[test]
+    fn bitmap_placement_obeys_the_native_budget_and_preserves_masked_alpha() {
+        let indexed = nodalia_raster::bmp::indexed(2, 1, &[1, 0], &[[7, 9, 10], [2, 4, 6]]).expect("fixture");
+        assert_eq!(dimensions(&indexed[..62]), Some((2, 1)));
+        assert!(decode_within(&indexed[..62], ColorProfile::Srgb, 2, 8).is_none());
+        assert!(decode_within(&indexed, ColorProfile::Srgb, 2, 5).is_none());
+        for budget in [6, 8] {
+            let (pm, assumed) = decode_within(&indexed, ColorProfile::Srgb, 2, budget).expect("fits");
+            assert!(assumed);
+            assert_eq!(pm.data(), &[2, 4, 6, 255, 7, 9, 10, 255]);
+        }
+        let rgba = nodalia_raster::bmp::samples8(2, 1, Layout::Rgba, &[10, 20, 30, 0, 50, 100, 200, 128]).expect("fixture");
+        let (pm, _) = decode_within(&rgba, ColorProfile::Srgb, 2, 8).expect("alpha");
+        assert_eq!(pm.data(), &[0, 0, 0, 0, 25, 50, 100, 128]);
+        let (small, _) = decode_within(&rgba, ColorProfile::Srgb, 1, 8).expect("thumbnail");
+        assert_eq!((small.width(), small.height()), (1, 1));
+    }
 
     #[test]
     fn dimensions_need_no_pixel_payload_but_check_the_header() {
