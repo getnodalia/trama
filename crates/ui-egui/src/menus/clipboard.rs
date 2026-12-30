@@ -148,6 +148,18 @@ fn clipboard_png(app: &mut FigApp) -> Option<(Vec<u8>, f64, f64)> {
 const MAX_PASTED_IMAGE_PIXELS: u64 = 100_000_000;
 
 fn with_pixel_size(png: Vec<u8>) -> Option<(Vec<u8>, (u32, u32))> {
+    if png.starts_with(b"\x89PNG\r\n\x1a\n") {
+        use nodalia_raster::png::decode::{Decoder, Error};
+        match Decoder::new(&png, MAX_PASTED_IMAGE_PIXELS, 512 << 20) {
+            Ok(reader) => {
+                let size = reader.dimensions();
+                reader.validate().ok()?;
+                return Some((png, size));
+            }
+            Err(Error::Unsupported) => {}
+            Err(_) => return None,
+        }
+    }
     use image::ImageDecoder as _;
     let decoder = image::ImageReader::new(std::io::Cursor::new(&png)).with_guessed_format().ok()?.into_decoder().ok()?;
     let (w, h) = decoder.dimensions();
@@ -184,7 +196,14 @@ pub(super) fn trama_svg_export(doc: &trama_doc::Document, ids: &[trama_doc::Node
 
 #[cfg(test)]
 mod pixel_tests {
-    use super::encode_clipboard_pixels;
+    use super::{encode_clipboard_pixels, with_pixel_size};
+
+    #[test]
+    fn png_validation_preserves_original_compressed_bytes_and_rejects_truncation() {
+        let (png, size) = encode_clipboard_pixels((3, 1, vec![77; 12])).unwrap();
+        assert_eq!(with_pixel_size(png.clone()), Some((png.clone(), size)));
+        assert!(with_pixel_size(png[..png.len() - 12].to_vec()).is_none());
+    }
 
     #[test]
     fn straight_clipboard_pixels_keep_hidden_rgb_and_row_order() {

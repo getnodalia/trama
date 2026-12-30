@@ -229,3 +229,13 @@ fn text_without_colour_ink_keeps_its_outlines() {
     assert!(gid != 0, "Inter draws A");
     assert!(face.color_layers(gid).is_none() && face.color_bitmap(gid, &no_coords(), 32.0).is_none());
 }
+
+#[test]
+fn png_strike_limits_each_axis_and_rounds_deep_samples_before_alpha() {
+    use nodalia_raster::encode::{Color, Layout, samples8, samples16};
+    let side = MAX_PNG_SIDE + 1;
+    let narrow = samples8(side, 1, Layout::Gray, &vec![0; side as usize], Color::Untagged).unwrap();
+    assert!(decode_png(&narrow).is_none());
+    let pixels = samples16(2, 1, Layout::GrayAlpha, &[129, 65535, 65535, 0], Color::Untagged).unwrap();
+    assert_eq!(decode_png(&pixels), Some((vec![1, 1, 1, 255, 0, 0, 0, 0], 2, 1)));
+}
