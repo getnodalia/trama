@@ -3052,7 +3052,7 @@ dependencies = [
 [[package]]
 name = "nodalia-figma-rest"
 version = "0.1.0"
-source = "git+https://github.com/getnodalia/foundation?rev=ea5eb0f60510c38e8f21bd246b9bbbb9feb3391a#ea5eb0f60510c38e8f21bd246b9bbbb9feb3391a"
+source = "git+https://github.com/getnodalia/foundation?rev=08c31c57ee54edf560234ab8d50ee441f06f6dee#08c31c57ee54edf560234ab8d50ee441f06f6dee"
 dependencies = [
  "serde",
  "serde_json",
@@ -3062,7 +3062,7 @@ dependencies = [
 [[package]]
 name = "nodalia-figma-rest"
 version = "0.1.0"
-source = "git+https://github.com/getnodalia/foundation?rev=08c31c57ee54edf560234ab8d50ee441f06f6dee#08c31c57ee54edf560234ab8d50ee441f06f6dee"
+source = "git+https://github.com/getnodalia/foundation?rev=ea5eb0f60510c38e8f21bd246b9bbbb9feb3391a#ea5eb0f60510c38e8f21bd246b9bbbb9feb3391a"
 dependencies = [
  "serde",
  "serde_json",
