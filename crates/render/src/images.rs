@@ -453,6 +453,14 @@ pub fn apply_filters(p: &mut Pixmap, f: &ImageFilters) {
 
 /// Read an image's pixel size without keeping the decode.
 pub fn dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
+    if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        use nodalia_raster::png::decode::{Error, header};
+        match header(bytes) {
+            Ok(info) => return Some((info.width, info.height)),
+            Err(Error::Unsupported) => {} // Animated PNG or an extension that needs the compatibility reader.
+            Err(_) => return None,
+        }
+    }
     let reader = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().ok()?;
     reader.into_dimensions().ok()
 }
@@ -478,4 +486,20 @@ pub fn padded(hash: &str, filters: &ImageFilters, profile: ColorProfile, pm: &Pi
     let out = Arc::new(pad(pm)?);
     padded_cache().lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(key, out.clone(), MAX_CACHED_BYTES);
     Some(out)
+}
+
+#[cfg(test)]
+mod placement_tests {
+    use super::dimensions;
+    use nodalia_raster::encode::{Color, Layout, samples16};
+
+    #[test]
+    fn dimensions_need_no_pixel_payload_but_check_the_header() {
+        let mut png = samples16(3, 2, Layout::Gray, &[0, 1, 2, 3, 4, u16::MAX], Color::Untagged).expect("fixture");
+        let start = png.windows(4).position(|w| w == b"IDAT").expect("image data") + 4;
+        assert_eq!(dimensions(&png[..start]), Some((3, 2)));
+        assert_eq!(dimensions(&png[..start - 1]), None);
+        png[29] ^= 1; // IHDR checksum
+        assert_eq!(dimensions(&png), None);
+    }
 }
