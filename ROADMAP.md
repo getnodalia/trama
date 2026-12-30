@@ -141,7 +141,7 @@ Ranked; detail and milestones in [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Progress log
 
-- **2026-12-30** · M7 · Pasting a static PNG validates the stream without a full image. PNGs without colour transforms or resizing decode directly into premultiplied pixmaps.
+- **2026-12-30** · M7 · Pasting a static PNG validates the stream without a full image. PNGs without colour transforms or resizing decode directly into premultiplied pixmaps. Foundation also reads PNG colour hints, bounded ICC profiles and colour glyphs. Text and rendering no longer depend directly on the png crate.
 - **2026-12-29** · M7 · Foundation checks PNG resolution and progressive JPEG sampling. Damaged density tags no longer shrink a picture on placement.
 
 - **2026-12-29** · The desktop app saves recovery copies and online notes with private Foundation writes. The font store and settings share the same file writer.
@@ -378,7 +378,7 @@ Ranked; detail and milestones in [`docs/roadmap.md`](docs/roadmap.md).
 
 | Date | Change | Summary |
 |---|---|---|
-| 2026-12-30 | minor | Pasting a static PNG validates the stream without a full image. PNGs without colour transforms or resizing decode directly into premultiplied pixmaps. |
+| 2026-12-30 | minor | Pasting a static PNG validates the stream without a full image. PNGs without colour transforms or resizing decode directly into premultiplied pixmaps. Foundation also reads PNG colour hints, bounded ICC profiles and colour glyphs. Text and rendering no longer depend directly on the png crate. |
 | 2026-12-29 | minor | Screenshots convert one row at a time. Raw clipboard pixels go straight to Foundation without decoding the new PNG again. |
 | 2026-12-29 | minor | Foundation writes PNG scanlines directly from the pixmap. Round trips cover untagged RGBA, sRGB and Display P3 with cICP and ICC. |
 | 2026-12-29 | minor | Check PNG density and progressive JPEG headers with Foundation. Keep screenshot placement at integer scales from 2× to 4×. |

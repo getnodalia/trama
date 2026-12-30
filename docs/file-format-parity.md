@@ -33,7 +33,7 @@ and prototype interactions are still unchecked there.
 | Format | Figma | Trama | Notes | Hours |
 |---|---|---|---|---|
 | SVG | editable vectors | **yes**, editable | corpus of 21 synthetic files with hand-computed expected pixels, structure and round-trip checks; gradients, `color()` (sRGB, Display P3) and `color-mix()` (sRGB, OKLab, OKLCH) colours, patterns as image fills, clip paths, masks, shadow/blur filters, blend modes, text as text layers; other filters dropped with a warning; text on one path as text on a path (on several paths as outlines); a pattern's tile is drawn once per scale however many layers use it, and its layers count in the import's 100,000-layer budget; fuzzed | 2–4 (filters) |
-| PNG, JPG | yes | yes | PNG paste checks filters, indices and checksums without retaining a surface. Only matching metric PNG axes with a valid checksum can trigger screenshot scaling. Foundation checks progressive JPEG sampling before decoding. embedded ICC profiles (PNG `iCCP`, JPG APP2) and PNG `sRGB` / `gAMA` / `cHRM` chunks convert the image into the file's colour space; no profile (or CMYK, damaged): taken as sRGB | — Foundation writes PNG scanlines directly from the pixmap. Round trips cover untagged RGBA, sRGB and Display P3 with cICP and ICC. |
+| PNG, JPG | yes | yes | PNG paste checks filters, indices and checksums without retaining a surface. Colour glyphs and PNG profiles use Foundation. Only matching metric PNG axes with a valid checksum can trigger screenshot scaling. Foundation checks progressive JPEG sampling before decoding. embedded ICC profiles (PNG `iCCP`, JPG APP2) and PNG `sRGB` / `gAMA` / `cHRM` chunks convert the image into the file's colour space; no profile (or CMYK, damaged): taken as sRGB | — Foundation writes PNG scanlines directly from the pixmap. Round trips cover untagged RGBA, sRGB and Display P3 with cICP and ICC. |
 | GIF | yes (animated) | **yes**, animated | the file is kept as is; the canvas and PNG, JPG and PDF exports show the first frame (SVG exports embed the file, so viewers that animate GIFs animate it), the presenter and the preview play it (frames decoded on first play: at most 500 frames and 128 MB, past that the rest don't play; always loops) | — |
 | WebP | yes | yes | embedded ICC profile honoured | — |
 | HEIC | yes | **no** | shortcut: no Rust decoder; the usable ones (libheif, libde265) are C libraries, and HEVC carries patents. Revisit when a Rust decoder exists | 2–3 |
@@ -198,7 +198,7 @@ scales and empty-style clears; they have not been checked in other software.
 
 | Date | Change | Summary |
 |---|---|---|
-| 2026-12-30 | minor | Pasting a static PNG validates the stream without a full image. PNGs without colour transforms or resizing decode directly into premultiplied pixmaps. |
+| 2026-12-30 | minor | Pasting a static PNG validates the stream without a full image. PNGs without colour transforms or resizing decode directly into premultiplied pixmaps. Foundation also reads PNG colour hints, bounded ICC profiles and colour glyphs. Text and rendering no longer depend directly on the png crate. |
 | 2026-12-29 | minor | Screenshots convert one row at a time. Raw clipboard pixels go straight to Foundation without decoding the new PNG again. |
 | 2026-12-29 | minor | Foundation writes PNG scanlines directly from the pixmap. Round trips cover untagged RGBA, sRGB and Display P3 with cICP and ICC. |
 | 2026-12-29 | minor | Check PNG density and progressive JPEG headers with Foundation. Keep screenshot placement at integer scales from 2× to 4×. |

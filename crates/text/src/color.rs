@@ -200,12 +200,7 @@ fn placement(glyph: &BitmapGlyph, size: f64, upem: f64) -> (f64, f64) {
 /// A strike's pixels as premultiplied RGBA (what the renderer's pixmaps hold), with their size.
 fn decode(glyph: &BitmapGlyph<'_>) -> Option<(Vec<u8>, u32, u32)> {
     match &glyph.data {
-        // The OpenType spec's PNG strikes are plain PNGs (straight alpha), so they are
-        // premultiplied here for the renderer.
-        BitmapData::Png(png) => {
-            let (rgba, width, height) = decode_png(png)?;
-            Some((premultiplied(rgba), width, height))
-        }
+        BitmapData::Png(png) => decode_png(png),
         // Bit depth 32 without PNG is BGRA with premultiplied channels (the spec says so).
         BitmapData::Bgra(bgra) => {
             let (width, height) = (glyph.width, glyph.height);
@@ -224,44 +219,18 @@ fn decode(glyph: &BitmapGlyph<'_>) -> Option<(Vec<u8>, u32, u32)> {
 #[path = "color_tests.rs"]
 mod tests;
 
-/// A PNG strike as straight 8-bit RGBA.
+/// Decode a PNG strike straight into the renderer's premultiplied buffer.
+/// Check both axes before allocation, even for narrow glyphs.
 fn decode_png(png: &[u8]) -> Option<(Vec<u8>, u32, u32)> {
-    let mut decoder = png::Decoder::new(std::io::Cursor::new(png));
-    // Expand palettes, `tRNS` and sub-byte samples to 8-bit RGBA.
-    decoder.set_transformations(png::Transformations::normalize_to_color8() | png::Transformations::ALPHA);
-    let mut reader = decoder.read_info().ok()?;
-    // The header's size is checked before anything is allocated for it: a font can claim any size.
-    let (w, h) = reader.info().size();
-    if w == 0 || h == 0 || w > MAX_PNG_SIDE || h > MAX_PNG_SIDE {
+    let count = u64::from(MAX_PNG_SIDE).pow(2);
+    let frame = nodalia_raster::png::decode::Decoder::new(png, count, 8 * count).ok()?;
+    let (width, height) = frame.dimensions();
+    if width > MAX_PNG_SIDE || height > MAX_PNG_SIDE {
         return None;
     }
-    let buf_size = reader.output_buffer_size()?;
-    if buf_size > 4 * 1024 * 1024 {
-        return None;
-    }
-    let mut buf = vec![0u8; buf_size];
-    let info = reader.next_frame(&mut buf).ok()?;
-    let (width, height) = (info.width, info.height);
-    let data = buf.get(..info.buffer_size())?;
-    let rgba = match info.color_type {
-        png::ColorType::Rgba => data.to_vec(),
-        png::ColorType::Rgb => data.as_chunks::<3>().0.iter().flat_map(|p| [p[0], p[1], p[2], 255]).collect(),
-        png::ColorType::Grayscale => data.iter().flat_map(|g| [*g, *g, *g, 255]).collect(),
-        png::ColorType::GrayscaleAlpha => data.as_chunks::<2>().0.iter().flat_map(|p| [p[0], p[0], p[0], p[1]]).collect(),
-        png::ColorType::Indexed => return None,
-    };
+    let mut rgba = vec![0; width as usize * height as usize * 4];
+    frame.read_premultiplied_rgba8_into(&mut rgba).ok()?;
     Some((rgba, width, height))
-}
-
-/// Straight RGBA → premultiplied RGBA (in place).
-fn premultiplied(mut rgba: Vec<u8>) -> Vec<u8> {
-    for px in rgba.chunks_exact_mut(4) {
-        let a = u32::from(px[3]);
-        for c in &mut px[..3] {
-            *c = ((u32::from(*c) * a + 127) / 255) as u8;
-        }
-    }
-    rgba
 }
 
 /// Premultiplied RGBA scaled to `dw`×`dh`: a box average when shrinking, bilinear when growing.

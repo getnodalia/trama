@@ -14,7 +14,7 @@ trama-doc = { workspace = true }
 skrifa = { workspace = true }
 harfrust = { workspace = true }
 # Colour emoji: sbix/CBDT strikes are PNG images the text layer decodes for the renderer.
-png = { workspace = true }
+nodalia-raster = { workspace = true }
 unicode-bidi = { workspace = true }
 unicode-segmentation = { workspace = true }
 icu_segmenter = { workspace = true }

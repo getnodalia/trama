@@ -32,6 +32,9 @@ impl Source {
 
     /// The colour space of encoded image `bytes` (reads the headers only).
     pub fn of(bytes: &[u8]) -> Source {
+        if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+            return png_chunks(bytes);
+        }
         image::ImageReader::new(Cursor::new(bytes))
             .with_guessed_format()
             .ok()
@@ -45,12 +48,14 @@ impl Source {
     /// read them if such files turn up.
     pub(crate) fn read(bytes: &[u8], dec: &mut impl ImageDecoder) -> Source {
         let format = image::guess_format(bytes).ok();
-        if !matches!(format, Some(ImageFormat::Png | ImageFormat::Jpeg | ImageFormat::WebP | ImageFormat::Tiff)) {
+        if format == Some(ImageFormat::Png) {
+            return png_chunks(bytes);
+        }
+        if !matches!(format, Some(ImageFormat::Jpeg | ImageFormat::WebP | ImageFormat::Tiff)) {
             return Source::default();
         }
         match dec.icc_profile() {
             Ok(Some(icc)) => from_icc(&icc),
-            _ if format == Some(ImageFormat::Png) => png_chunks(bytes),
             _ => Source::default(),
         }
     }
@@ -119,21 +124,20 @@ fn name(p: &moxcms::ColorProfile) -> String {
 /// sRGB's white point and primaries (CIE 1931 xy), as a PNG `cHRM` chunk lists them.
 const SRGB_CHRM: [(f32, f32); 4] = [(0.3127, 0.3290), (0.64, 0.33), (0.30, 0.60), (0.15, 0.06)];
 
-/// A PNG's `sRGB` chunk, or its `gAMA` chunk with `cHRM` primaries (sRGB's when missing or invalid).
+/// Prefer a bounded embedded ICC profile, then sRGB, then gamma with optional primaries.
 fn png_chunks(bytes: &[u8]) -> Source {
-    let Ok(reader) = png::Decoder::new(Cursor::new(bytes)).read_info() else { return Source::default() };
-    let info = reader.info();
-    if info.srgb.is_some() {
+    let hints = nodalia_raster::png::color::hints(bytes);
+    if let Some(profile) = hints.icc(MAX_ICC_BYTES) {
+        return from_icc(&profile);
+    }
+    if hints.srgb.is_some() {
         return Source::srgb();
     }
-    let Some(gamma) = info.gama_chunk.map(|g| g.into_value()).filter(|g| g.is_finite() && (0.1..=10.0).contains(g)) else {
-        return Source::default();
-    };
-    let xy = |(x, y): (png::ScaledFloat, png::ScaledFloat)| Chromaticity::new(x.into_value(), y.into_value());
-    let chrm = info
-        .chrm_chunk
-        .map(|c| [xy(c.white), xy(c.red), xy(c.green), xy(c.blue)])
-        .filter(|cs| cs.iter().all(|c| c.x.is_finite() && c.y.is_finite() && c.x >= 0.0 && c.y > 0.001 && c.x + c.y <= 1.0));
+    let Some(gamma) = hints.gamma.filter(|v| (0.1..=10.0).contains(v)) else { return Source::default() };
+    let chrm = hints
+        .primaries
+        .filter(|points| points.iter().all(|&(x, y)| y > 0.001 && x + y <= 1.0))
+        .map(|points| points.map(|(x, y)| Chromaticity::new(x, y)));
     let near = |cs: &[Chromaticity; 4]| cs.iter().zip(SRGB_CHRM).all(|(c, (x, y))| (c.x - x).abs() < 0.01 && (c.y - y).abs() < 0.01);
     // gAMA 1/2.2 is what PNG writers put next to (or instead of) an `sRGB` chunk: it means sRGB.
     if chrm.as_ref().is_none_or(near) && (gamma * 2.2 - 1.0).abs() < 0.01 {
