@@ -83,9 +83,9 @@ nodalia-penpot = { git = "https://github.com/getnodalia/foundation", rev = "ac1b
 # a .fig message onto the REST file JSON, and that JSON's shared helpers. These crates share
 # types, so they stay on one rev; they share none with the crates above.
 nodalia-sketch = { git = "https://github.com/getnodalia/foundation", rev = "c0dca10b95e68cd7319e87560a916bf38e8b67ec" }
-nodalia-fig = { git = "https://github.com/getnodalia/foundation", rev = "6ccba2874e3ae92b8e739cf00869d29b3d9f51fb" }
+nodalia-fig = { git = "https://github.com/getnodalia/foundation", rev = "a85a1f02a1f97334f46b8f38c07e75a37dd79032" }
 nodalia-trama-format = { git = "https://github.com/getnodalia/foundation", rev = "2c7f7720895bfe8f05d7623594be6336b005ca51" }
-nodalia-figma-rest = { git = "https://github.com/getnodalia/foundation", rev = "6ccba2874e3ae92b8e739cf00869d29b3d9f51fb" }
+nodalia-figma-rest = { git = "https://github.com/getnodalia/foundation", rev = "a85a1f02a1f97334f46b8f38c07e75a37dd79032" }
 
 # foundation
 kurbo = { version = "0.13", features = ["serde"] }
