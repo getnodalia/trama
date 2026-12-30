@@ -119,7 +119,21 @@ fn decode_in(bytes: &[u8], target: ColorProfile) -> Option<(Pixmap, bool)> {
 pub(crate) fn decode_within(bytes: &[u8], target: ColorProfile, max_side: u32, max_bytes: u64) -> Option<(Pixmap, bool)> {
     use image::ImageDecoder;
     if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
-        use nodalia_raster::png::decode::{Decoder, Error};
+        use nodalia_raster::png::decode::{Decoder, Error, Rows, header};
+        if let Ok(info) = header(bytes) {
+            let longest = info.width.max(info.height);
+            if !info.interlaced && max_side > 0 && longest > max_side && longest <= 1 << 22 {
+                match Rows::progressive(bytes, u64::MAX, max_bytes) {
+                    Ok(rows) => {
+                        let small = png_thumbnail(rows, max_side)?;
+                        let source = crate::image_profile::Source::of(bytes);
+                        return render_samples(small, &source, target, max_side);
+                    }
+                    Err(Error::Unsupported) => {}
+                    Err(_) => return None,
+                }
+            }
+        }
         match Decoder::new(bytes, u64::MAX, max_bytes) {
             Ok(reader) => {
                 let (w, h) = reader.dimensions();
@@ -158,18 +172,43 @@ pub(crate) fn decode_within(bytes: &[u8], target: ColorProfile, max_side: u32, m
 /// Retain native channels and depth until *after* resampling. Expanding everything to
 /// RGBA8 first would lose grey-profile handling and round 16-bit samples twice.
 fn png_samples(reader: &nodalia_raster::png::decode::Decoder<'_>) -> Option<image::DynamicImage> {
+    if reader.is_16_bit() {
+        image16(reader.dimensions(), reader.layout(), reader.samples16().ok()?)
+    } else {
+        image8(reader.dimensions(), reader.layout(), reader.samples8().ok()?)
+    }
+}
+
+// Read only as much as one scanline at a time. Never use a partial thumbnail
+// if the final row fails validation. Keep the existing aspect-ratio rounding.
+fn png_thumbnail(rows: nodalia_raster::png::decode::Rows<&[u8]>, side: u32) -> Option<image::DynamicImage> {
+    use nodalia_raster::reduce::{thumbnail8, thumbnail16};
+    let (w, h) = rows.dimensions();
+    let scale = f64::from(side) / f64::from(w.max(h));
+    let scaled = |v| ((f64::from(v) * scale).round() as u32).max(1);
+    let to = (scaled(w), scaled(h));
+    if rows.is_16_bit() { image16(to, rows.layout(), thumbnail16(rows, to).ok()?) } else { image8(to, rows.layout(), thumbnail8(rows, to).ok()?) }
+}
+
+fn image8((w, h): (u32, u32), layout: nodalia_raster::encode::Layout, data: Vec<u8>) -> Option<image::DynamicImage> {
     use image::{DynamicImage, ImageBuffer};
     use nodalia_raster::encode::Layout;
-    let (w, h) = reader.dimensions();
-    Some(match (reader.layout(), reader.is_16_bit()) {
-        (Layout::Gray, false) => DynamicImage::ImageLuma8(ImageBuffer::from_raw(w, h, reader.samples8().ok()?)?),
-        (Layout::Gray, true) => DynamicImage::ImageLuma16(ImageBuffer::from_raw(w, h, reader.samples16().ok()?)?),
-        (Layout::GrayAlpha, false) => DynamicImage::ImageLumaA8(ImageBuffer::from_raw(w, h, reader.samples8().ok()?)?),
-        (Layout::GrayAlpha, true) => DynamicImage::ImageLumaA16(ImageBuffer::from_raw(w, h, reader.samples16().ok()?)?),
-        (Layout::Rgb, false) => DynamicImage::ImageRgb8(ImageBuffer::from_raw(w, h, reader.samples8().ok()?)?),
-        (Layout::Rgb, true) => DynamicImage::ImageRgb16(ImageBuffer::from_raw(w, h, reader.samples16().ok()?)?),
-        (Layout::Rgba, false) => DynamicImage::ImageRgba8(ImageBuffer::from_raw(w, h, reader.samples8().ok()?)?),
-        (Layout::Rgba, true) => DynamicImage::ImageRgba16(ImageBuffer::from_raw(w, h, reader.samples16().ok()?)?),
+    Some(match layout {
+        Layout::Gray => DynamicImage::ImageLuma8(ImageBuffer::from_raw(w, h, data)?),
+        Layout::GrayAlpha => DynamicImage::ImageLumaA8(ImageBuffer::from_raw(w, h, data)?),
+        Layout::Rgb => DynamicImage::ImageRgb8(ImageBuffer::from_raw(w, h, data)?),
+        Layout::Rgba => DynamicImage::ImageRgba8(ImageBuffer::from_raw(w, h, data)?),
+    })
+}
+
+fn image16((w, h): (u32, u32), layout: nodalia_raster::encode::Layout, data: Vec<u16>) -> Option<image::DynamicImage> {
+    use image::{DynamicImage, ImageBuffer};
+    use nodalia_raster::encode::Layout;
+    Some(match layout {
+        Layout::Gray => DynamicImage::ImageLuma16(ImageBuffer::from_raw(w, h, data)?),
+        Layout::GrayAlpha => DynamicImage::ImageLumaA16(ImageBuffer::from_raw(w, h, data)?),
+        Layout::Rgb => DynamicImage::ImageRgb16(ImageBuffer::from_raw(w, h, data)?),
+        Layout::Rgba => DynamicImage::ImageRgba16(ImageBuffer::from_raw(w, h, data)?),
     })
 }
 
@@ -538,6 +577,20 @@ mod placement_tests {
         let (pm, assumed) = decode_within(&png, ColorProfile::Srgb, 1, 24).expect("thumbnail");
         assert!(assumed);
         assert_eq!(pm.data(), &[64, 39, 43, 128]);
+    }
+
+    #[test]
+    fn png_thumbnail_counts_boundary_pixels_once_and_checks_the_tail() {
+        let mut line = [0; 250];
+        line[125] = 252;
+        let mut bytes = nodalia_raster::encode::samples8(250, 1, Layout::Gray, &line, Color::Untagged).expect("fixture");
+        let (small, assumed) = decode_within(&bytes, ColorProfile::Srgb, 48, 250).expect("thumbnail");
+        assert!(assumed);
+        assert_eq!((small.width(), small.height()), (48, 1));
+        assert_eq!(&small.data()[23 * 4..25 * 4], &[0, 0, 0, 255, 42, 42, 42, 255]);
+        let crc = bytes.len() - 13;
+        bytes[crc] ^= 1;
+        assert!(decode_within(&bytes, ColorProfile::Srgb, 48, 250).is_none());
     }
 
     #[test]
