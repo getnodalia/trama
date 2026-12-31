@@ -3040,7 +3040,7 @@ source = "git+https://github.com/getnodalia/foundation?rev=881be8fb90d30f13c67ff
 [[package]]
 name = "nodalia-deflate"
 version = "1.0.0"
-source = "git+https://github.com/getnodalia/foundation?rev=c10ee7f9010757081aaefb54bf0044a7e6f339ab#c10ee7f9010757081aaefb54bf0044a7e6f339ab"
+source = "git+https://github.com/getnodalia/foundation?rev=6fe47a20f52f52c328a2e44bb7bf63c383d7b407#6fe47a20f52f52c328a2e44bb7bf63c383d7b407"
 
 [[package]]
 name = "nodalia-docpath"
@@ -3154,7 +3154,7 @@ source = "git+https://github.com/getnodalia/foundation?rev=881be8fb90d30f13c67ff
 [[package]]
 name = "nodalia-inflate"
 version = "1.0.0"
-source = "git+https://github.com/getnodalia/foundation?rev=c10ee7f9010757081aaefb54bf0044a7e6f339ab#c10ee7f9010757081aaefb54bf0044a7e6f339ab"
+source = "git+https://github.com/getnodalia/foundation?rev=6fe47a20f52f52c328a2e44bb7bf63c383d7b407#6fe47a20f52f52c328a2e44bb7bf63c383d7b407"
 
 [[package]]
 name = "nodalia-keymap"
@@ -3231,9 +3231,9 @@ dependencies = [
 [[package]]
 name = "nodalia-raster"
 version = "1.0.0"
-source = "git+https://github.com/getnodalia/foundation?rev=c10ee7f9010757081aaefb54bf0044a7e6f339ab#c10ee7f9010757081aaefb54bf0044a7e6f339ab"
+source = "git+https://github.com/getnodalia/foundation?rev=6fe47a20f52f52c328a2e44bb7bf63c383d7b407#6fe47a20f52f52c328a2e44bb7bf63c383d7b407"
 dependencies = [
- "nodalia-inflate 1.0.0 (git+https://github.com/getnodalia/foundation?rev=c10ee7f9010757081aaefb54bf0044a7e6f339ab)",
+ "nodalia-inflate 1.0.0 (git+https://github.com/getnodalia/foundation?rev=6fe47a20f52f52c328a2e44bb7bf63c383d7b407)",
  "nodalia-zlib",
 ]
 
@@ -3397,10 +3397,10 @@ dependencies = [
 [[package]]
 name = "nodalia-zlib"
 version = "1.0.0"
-source = "git+https://github.com/getnodalia/foundation?rev=c10ee7f9010757081aaefb54bf0044a7e6f339ab#c10ee7f9010757081aaefb54bf0044a7e6f339ab"
+source = "git+https://github.com/getnodalia/foundation?rev=6fe47a20f52f52c328a2e44bb7bf63c383d7b407#6fe47a20f52f52c328a2e44bb7bf63c383d7b407"
 dependencies = [
- "nodalia-deflate 1.0.0 (git+https://github.com/getnodalia/foundation?rev=c10ee7f9010757081aaefb54bf0044a7e6f339ab)",
- "nodalia-inflate 1.0.0 (git+https://github.com/getnodalia/foundation?rev=c10ee7f9010757081aaefb54bf0044a7e6f339ab)",
+ "nodalia-deflate 1.0.0 (git+https://github.com/getnodalia/foundation?rev=6fe47a20f52f52c328a2e44bb7bf63c383d7b407)",
+ "nodalia-inflate 1.0.0 (git+https://github.com/getnodalia/foundation?rev=6fe47a20f52f52c328a2e44bb7bf63c383d7b407)",
 ]
 
 [[package]]
@@ -5527,8 +5527,8 @@ dependencies = [
  "flate2",
  "imbl",
  "nodalia-base64",
- "nodalia-deflate 1.0.0 (git+https://github.com/getnodalia/foundation?rev=c10ee7f9010757081aaefb54bf0044a7e6f339ab)",
- "nodalia-inflate 1.0.0 (git+https://github.com/getnodalia/foundation?rev=c10ee7f9010757081aaefb54bf0044a7e6f339ab)",
+ "nodalia-deflate 1.0.0 (git+https://github.com/getnodalia/foundation?rev=6fe47a20f52f52c328a2e44bb7bf63c383d7b407)",
+ "nodalia-inflate 1.0.0 (git+https://github.com/getnodalia/foundation?rev=6fe47a20f52f52c328a2e44bb7bf63c383d7b407)",
  "postcard",
  "serde",
  "serde_json",
@@ -5724,7 +5724,7 @@ dependencies = [
  "image",
  "log",
  "moxcms",
- "nodalia-inflate 1.0.0 (git+https://github.com/getnodalia/foundation?rev=c10ee7f9010757081aaefb54bf0044a7e6f339ab)",
+ "nodalia-inflate 1.0.0 (git+https://github.com/getnodalia/foundation?rev=6fe47a20f52f52c328a2e44bb7bf63c383d7b407)",
  "nodalia-raster",
  "rayon",
  "tiny-skia 0.12.0",
@@ -5745,7 +5745,7 @@ dependencies = [
  "ctrlc",
  "env_logger",
  "log",
- "nodalia-inflate 1.0.0 (git+https://github.com/getnodalia/foundation?rev=c10ee7f9010757081aaefb54bf0044a7e6f339ab)",
+ "nodalia-inflate 1.0.0 (git+https://github.com/getnodalia/foundation?rev=6fe47a20f52f52c328a2e44bb7bf63c383d7b407)",
  "rustix 1.1.5",
  "serde",
  "serde_json",
@@ -5769,7 +5769,7 @@ dependencies = [
  "base64 0.22.1",
  "flate2",
  "nodalia-base64",
- "nodalia-inflate 1.0.0 (git+https://github.com/getnodalia/foundation?rev=c10ee7f9010757081aaefb54bf0044a7e6f339ab)",
+ "nodalia-inflate 1.0.0 (git+https://github.com/getnodalia/foundation?rev=6fe47a20f52f52c328a2e44bb7bf63c383d7b407)",
  "nodalia-xml",
  "thiserror 2.0.21",
  "trama-color",
