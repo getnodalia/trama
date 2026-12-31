@@ -6,6 +6,8 @@ pull request that adds this file.
 
 ## Current state
 
+2026-12-31 · `nodalia-raster` · Foundation reads RLE4, RLE8, RGB555 and RGB565. Full-size opaque bitmaps reuse the RGBA buffer without another pass over the pixels. Tests compare compressed and plain images at native and thumbnail sizes.
+
 2026-12-30 · `nodalia-raster` · Foundation expands Windows BMP palettes and reads uncompressed rows into the final RGBA allocation when size permits. Tests cover exact RGB budgets, masked transparency, short rows and thumbnail dimensions.
 
 2026-12-30 · `nodalia-raster` · Foundation reduces non-interlaced static PNGs one scanline at a time. Integer boundaries count each sample once. The tests cover a 250-to-48 reduction, native 16-bit channels and failure on a damaged final checksum.
