@@ -236,7 +236,7 @@ impl Default for Prefs {
             recent_files: Vec::new(),
             recent_limit: cmd::file::MAX_RECENT,
             online_files: Vec::new(),
-            getting_started_dismissed: false,
+            getting_started_dismissed: true,
             link_notice_skipped: false,
             home_views: BTreeMap::new(),
             home_sort: "modified".into(),

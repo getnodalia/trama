@@ -64,6 +64,7 @@ status = "draft — reviewed by a native speaker, awaiting a maintainer's approv
 "Three plan cards with one raised, billing toggle, questions and a footer" = "სამი გეგმის ბარათი, რომელთაგან ერთი ამაღლებულია, გადახდის გადამრთველი, კითხვები და ქვედა კოლონტიტული"
 "Trama began as FigCraft, by the ArtCraft Team and the FigCraft contributors, under the same licences." = "Trama დაიწყო როგორც FigCraft, ArtCraft Team-ისა და FigCraft-ის კონტრიბუტორების მიერ, იმავე ლიცენზიებით."
 "Trigger layer" = "გამშვები შრე"
+"What shall we design?" = "რას შევქმნით?"
 "Whole screen" = "მთელი ეკრანი"
 "(no longer published)" = "(აღარ არის გამოქვეყნებული)"
 "({n} warnings: some entries were skipped)" = { one = "(გაფრთხილება: {n}; ზოგი ჩანაწერი გამოტოვებულია)", other = "(გაფრთხილება: {n}; ზოგი ჩანაწერი გამოტოვებულია)" }
@@ -1248,7 +1249,6 @@ status = "draft — reviewed by a native speaker, awaiting a maintainer's approv
 "Save file" = "ფაილის შენახვა"
 "Save files automatically" = "ფაილების ავტომატურად შენახვა"
 "Search templates" = "შაბლონების ძიება"
-"See all templates" = "ყველა შაბლონის ნახვა"
 "Select layers and they space themselves as their content changes" = "შრეები შიგთავსის ცვლილებისას თავად დაშორდება"
 "SHA-256: {sha}…" = "SHA-256: {sha}…"
 "Same as layer" = "შრის მსგავსად"
