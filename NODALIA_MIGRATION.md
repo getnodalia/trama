@@ -6,6 +6,8 @@ pull request that adds this file.
 
 ## Current state
 
+2026-12-31 · Foundation `97dd9b9d` · FIG, Sketch, Penpot and native Trama documents now share the same compression crates as collaboration and raster decoding. On the 0.15.0 base, removing the extra `nodalia-deflate` and `nodalia-inflate` entries reduces the lockfile from 709 to 707 packages. All 2,311 dependency references still resolve. The adapter source files are unchanged. The two Figma REST sources remain separate because they serve different callers. Run `python3 scripts/provenance.py consumers --fail-on-split` in Foundation with this Cargo.lock to check for duplicate revisions.
+
 2026-12-31 · `nodalia-raster` · Foundation reads RLE4, RLE8, RGB555 and RGB565. Full-size opaque bitmaps reuse the RGBA buffer without another pass over the pixels. Tests compare compressed and plain images at native and thumbnail sizes.
 
 2026-12-30 · `nodalia-raster` · Foundation expands Windows BMP palettes and reads uncompressed rows into the final RGBA allocation when size permits. Tests cover exact RGB budgets, masked transparency, short rows and thumbnail dimensions.
