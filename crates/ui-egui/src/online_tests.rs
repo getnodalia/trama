@@ -195,8 +195,8 @@ fn click(h: &mut Harness, shapes: &[Shape], text: &str) -> Vec<Shape> {
 /// Open the menu of the row of the file called `name`.
 fn menu(h: &mut Harness, name: &str) -> Vec<Shape> {
     let shapes = h.frames(1);
-    // The button at the row's end (the list is 720 wide from x = 280).
-    h.click(pos2(280.0 + 720.0 - 18.0, text_center(&shapes, name).y));
+    // The button at the row's end (the list is 720 wide from x = 220, Home's column).
+    h.click(pos2(220.0 + 720.0 - 18.0, text_center(&shapes, name).y));
     h.frames(3)
 }
 

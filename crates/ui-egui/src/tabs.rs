@@ -159,7 +159,9 @@ pub fn tab_bar(app: &mut FigApp, ui: &mut Ui) {
         let preferred: Vec<f32> = document_tabs.iter().map(|&i| preferred_width(app, i)).collect();
         // Leave the new-tab button, the workspace selector, window controls and a draggable gap free.
         let assistant_w = assistant_button_width(app);
-        let room = (rect.max.x - buttons_w - WORKSPACE_W - 24.0 - x - 34.0 - assistant_w).max(0.0);
+        let editing = editing_design(app);
+        let header_end_w = if editing { MODES_W + PRESENT_W } else { 0.0 };
+        let room = (rect.max.x - buttons_w - header_end_w - 24.0 - x - 34.0 - assistant_w).max(0.0);
         let present_pref: Vec<f32> = app.ui.presents.iter().map(present_tab_width).collect();
         let present_on = app.ui.present.as_ref().and(app.ui.present_active);
         let active_present = present_on.and_then(|id| app.ui.presents.iter().position(|p| p.id == id));
@@ -282,11 +284,7 @@ pub fn tab_bar(app: &mut FigApp, ui: &mut Ui) {
             app.run("file.new", json!({}));
             app.ui.home = false;
         }
-        let right_end = workspace_selector(app, ui, &t, rect, buttons_w);
-        let right_end = assistant_button_at(app, ui, rect, right_end, assistant_w);
-        if app.ui.title_bar != TitleBar::Native {
-            drag_free_space(ui, rect, nr.max.x, right_end);
-        }
+        header_end(app, ui, &t, rect, (nr.max.x, rect.max.x - buttons_w - 8.0), assistant_w);
         if let Some(i) = switch {
             pause_present(app);
             app.run("doc.switch", json!({"index": i}));
@@ -355,12 +353,12 @@ fn overflow_button(ui: &mut Ui, t: &Tokens, at: egui::Pos2, salt: &str, label: &
 
 /// Only the free space between `from_x` and `to_x` drags the window (a full-bar drag target would
 /// steal tab drags); double click maximizes.
-fn drag_free_space(ui: &mut Ui, rect: Rect, from_x: f32, to_x: f32) {
+fn drag_free_space(ui: &mut Ui, rect: Rect, salt: &str, from_x: f32, to_x: f32) {
     if from_x >= to_x {
         return;
     }
     let free = Rect::from_min_max(pos2(from_x, rect.min.y), pos2(to_x, rect.max.y));
-    let drag = ui.interact(free, ui.scope_id().with("titlebar_drag"), Sense::click_and_drag());
+    let drag = ui.interact(free, ui.scope_id().with(salt), Sense::click_and_drag());
     if drag.drag_started() {
         ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
     }
@@ -403,8 +401,9 @@ fn home_tab(app: &mut FigApp, ui: &mut Ui, t: &Tokens, x: f32, rect: Rect) -> f3
     w
 }
 
-/// The workspace selector's width in the bar.
-const WORKSPACE_W: f32 = 150.0;
+/// The room kept for the mode capsule, and for play and Share, when fitting tabs.
+const MODES_W: f32 = 300.0;
+const PRESENT_W: f32 = 180.0;
 
 /// NDL's main menu (the hamburger) at `x`, opening the menu under it; returns the room it takes.
 fn main_menu_button(app: &mut FigApp, ui: &mut Ui, t: &Tokens, x: f32, rect: Rect) -> f32 {
@@ -425,13 +424,35 @@ fn main_menu_button(app: &mut FigApp, ui: &mut Ui, t: &Tokens, x: f32, rect: Rec
     36.0
 }
 
-/// The creator suite's workspace selector at the bar's end, left of the window buttons, while a
-/// design file shows: Design, Prototype and Inspect (Dev Mode). Returns its left edge.
-fn workspace_selector(app: &mut FigApp, ui: &mut Ui, t: &Tokens, rect: Rect, buttons_w: f32) -> f32 {
-    let end = rect.max.x - buttons_w - 8.0;
+/// What follows the tabs, between `left` and `right`: play, Share, the assistant and the mode
+/// capsule; the room left free drags the window.
+fn header_end(app: &mut FigApp, ui: &mut Ui, t: &Tokens, rect: Rect, (left, right): (f32, f32), assistant_w: f32) {
+    let right = present_and_share(app, ui, t, rect, right);
+    let right = assistant_button_at(app, ui, rect, right, assistant_w);
+    let modes = mode_tabs(app, ui, t, rect, left, right);
+    if app.ui.title_bar == TitleBar::Native {
+        return;
+    }
+    match modes {
+        Some(modes) => {
+            drag_free_space(ui, rect, "titlebar_drag", left, modes.min.x);
+            drag_free_space(ui, rect, "titlebar_drag_end", modes.max.x, right);
+        }
+        None => drag_free_space(ui, rect, "titlebar_drag", left, right),
+    }
+}
+
+/// A design file is being edited: the header offers its modes, play and Share.
+fn editing_design(app: &FigApp) -> bool {
+    app.has_files() && !app.ui.home && app.ui.present.is_none()
+}
+
+/// The centred Design, Prototype and Inspect (Dev Mode) capsule, centred in the window and moved
+/// aside only when the tabs or the buttons would cover it. A board has no modes.
+fn mode_tabs(app: &mut FigApp, ui: &mut Ui, t: &Tokens, rect: Rect, left: f32, right: f32) -> Option<Rect> {
     let board = app.session.doc().is_ok_and(trama_engine::board::is_board);
-    if !app.has_files() || app.ui.home || app.ui.present.is_some() || board {
-        return end;
+    if !editing_design(app) || board {
+        return None;
     }
     let names = [tr("Design"), tr("Prototype"), tr("Inspect")];
     let current = match app.ui.right_tab {
@@ -439,15 +460,81 @@ fn workspace_selector(app: &mut FigApp, ui: &mut Ui, t: &Tokens, rect: Rect, but
         crate::RightTab::Prototype => 1,
         crate::RightTab::Inspect => 2,
     };
-    let r = Rect::from_min_size(pos2(end - WORKSPACE_W, rect.center().y - 14.0), vec2(WORKSPACE_W, 28.0));
-    let mut wu = ui.new_child(egui::UiBuilder::new().max_rect(r).layout(egui::Layout::left_to_right(egui::Align::Center)));
-    use nodalia_theme::creator::WorkspacePick;
-    if let Some(WorkspacePick::Workspace(i)) =
-        nodalia_theme::creator::workspace_selector(&mut wu, &t.creator(), "trama", names[current], &names, names.len(), &[], WORKSPACE_W)
-    {
+    let text: f32 = names.iter().map(|n| ui.painter().layout_no_wrap((*n).to_string(), semibold(TAB_TEXT), t.text).size().x).sum();
+    let room = (right - left - 16.0).max(0.0);
+    let pad = ((room - text - 12.0) / 6.0).clamp(4.0, 18.0);
+    let total = text + 6.0 * pad + 12.0;
+    let x = (rect.center().x - total / 2.0).min(right - 8.0 - total).max(left + 8.0);
+    let capsule = Rect::from_min_size(pos2(x, rect.center().y - 18.0), vec2(total, 36.0));
+    ui.painter().rect_filled(capsule, CornerRadius::same(18), t.panel);
+    let mut at = capsule.min.x + 4.0;
+    let mut picked = None;
+    for (i, name) in names.into_iter().enumerate() {
+        let selected = i == current;
+        let galley = ui.painter().layout_no_wrap(name.to_string(), semibold(TAB_TEXT), if selected { t.bg } else { t.text_secondary });
+        let r = Rect::from_min_size(pos2(at, capsule.center().y - 14.0), vec2(galley.size().x + 2.0 * pad, 28.0));
+        at = r.max.x + 2.0;
+        let resp = ui.interact(r, ui.scope_id().with(("mode", i)), Sense::click());
+        crate::a11y::tab(&resp, name, selected);
+        if selected {
+            ui.painter().rect_filled(r, CornerRadius::same(14), t.text);
+        } else if resp.hovered() {
+            ui.painter().rect_filled(r, CornerRadius::same(14), t.hover);
+        }
+        ui.painter().galley(r.center() - galley.size() / 2.0, galley, t.text);
+        if resp.clicked() {
+            picked = Some(i);
+        }
+    }
+    if let Some(i) = picked {
         crate::toolbar::pick_mode(app, i + 1);
     }
-    r.min.x
+    Some(capsule)
+}
+
+/// Share (the filled button) with play and its menu to its left, ending at `end`; returns where the
+/// room before them ends.
+fn present_and_share(app: &mut FigApp, ui: &mut Ui, t: &Tokens, rect: Rect, end: f32) -> f32 {
+    if !editing_design(app) {
+        return end;
+    }
+    // As wide as its label needs (longer in some languages).
+    let label = ui.painter().layout_no_wrap(tr("Share").to_string(), semibold(TAB_TEXT), t.accent_on);
+    let sw = (label.size().x + 36.0).max(72.0);
+    let share = Rect::from_min_size(pos2(end - sw, rect.center().y - 16.0), vec2(sw, 32.0));
+    let sresp = ui.interact(share, ui.scope_id().with("share"), Sense::click()).tip(tr("Share: live session, export"));
+    crate::a11y::button(&sresp, tr("Share"));
+    ui.painter().rect_filled(share, CornerRadius::same(16), if sresp.hovered() { t.accent_hover } else { t.accent });
+    ui.painter().galley(share.center() - label.size() / 2.0, label, t.accent_on);
+    crate::live::share_popover(app, &sresp);
+    // Play presents; its chevron opens the play menu (present, or preview in a pane).
+    let play = Rect::from_min_size(pos2(share.min.x - 50.0, rect.center().y - 16.0), vec2(42.0, 32.0));
+    let (tri_r, chev_r) =
+        (Rect::from_min_max(play.min, pos2(play.max.x - 16.0, play.max.y)), Rect::from_min_max(pos2(play.max.x - 16.0, play.min.y), play.max));
+    let present_keys = crate::toolbar::pretty_shortcut(crate::shortcuts::shortcut("proto.present").unwrap_or(""));
+    let presp = ui.interact(tri_r, ui.scope_id().with("play"), Sense::click()).tip(format!("{}  {present_keys}", tr("Present")));
+    let mresp = ui.interact(chev_r, ui.scope_id().with("play_menu"), Sense::click()).tip(tr("Present or preview"));
+    if presp.hovered() || mresp.hovered() {
+        ui.painter().rect_filled(play, CornerRadius::same(16), bar_hover(t));
+    }
+    let c = play.center() - vec2(7.0, 0.0);
+    ui.painter().add(egui::Shape::closed_line(vec![c + vec2(-5.0, -7.0), c + vec2(7.0, 0.0), c + vec2(-5.0, 7.0)], Stroke::new(1.4, t.icon)));
+    icons::paint(ui.painter(), Rect::from_center_size(play.center() + vec2(12.0, 0.0), vec2(10.0, 10.0)), Icon::Chevron, t.icon_secondary);
+    if presp.clicked() {
+        app.run("proto.present", json!({}));
+    }
+    crate::right::menu_popup(&mresp).width(200.0).show(|ui| {
+        if crate::right::menu_item(ui, tr("Present"), &present_keys) {
+            app.run("proto.present", json!({}));
+            ui.close();
+        }
+        let (label, cmd) = if app.ui.preview.is_some() { (tr("Close preview"), "proto.closePreview") } else { (tr("Preview"), "proto.preview") };
+        if crate::right::menu_item(ui, label, "") {
+            app.run(cmd, json!({}));
+            ui.close();
+        }
+    });
+    play.min.x - 8.0
 }
 
 /// What a drag on a document tab is doing.

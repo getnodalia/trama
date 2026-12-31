@@ -63,7 +63,7 @@ fn templates_tab(u: &mut Ui) -> Vec<Shape> {
 }
 
 #[test]
-fn the_sidebar_has_recents_online_and_templates_and_no_placeholders() {
+fn the_sections_are_recents_online_and_templates_with_no_placeholders() {
     let mut u = first_run();
     let s = shapes(&mut u);
     assert!(has_text(&s, "Recents") && has_text(&s, "Online") && has_text(&s, "Templates"));
@@ -74,8 +74,8 @@ fn the_sidebar_has_recents_online_and_templates_and_no_placeholders() {
     let tab = |label: &str| nodes.iter().find(|n| n.role() == Role::Tab && n.label() == Some(label)).unwrap_or_else(|| panic!("no tab {label}"));
     assert_eq!((tab("Recents").is_selected(), tab("Online").is_selected(), tab("Templates").is_selected()), (Some(true), Some(false), Some(false)));
     // In reading order: Recents, Online, Templates.
-    let top = |label: &str| tab(label).bounds().unwrap().y0;
-    assert!(top("Recents") < top("Online") && top("Online") < top("Templates"));
+    let left = |label: &str| tab(label).bounds().unwrap().x0;
+    assert!(left("Recents") < left("Online") && left("Online") < left("Templates"));
     // Each is clicked into, and `ui.inspect` and `ui.set {homeSection}` name them the same way.
     for (label, section) in [("Online", Section::Online), ("Templates", Section::Templates), ("Recents", Section::Recents)] {
         let s = shapes(&mut u);
@@ -372,7 +372,7 @@ fn a_first_run_offers_templates_on_recents_and_recent_files_replace_them() {
     let offered = TEMPLATES.iter().filter(|t| has_text(&s, t.name)).count();
     assert_eq!(offered, 4);
     assert!(!has_text(&s, "Recent files") && !has_text(&s, "Open files"));
-    click(&mut u, text_center(&s, "See all templates"));
+    click(&mut u, text_center(&s, "Templates"));
     assert_eq!(u.app.ui.home_view.section, Section::Templates);
     // From the row: a click opens it.
     u.app.ui.home_view.section = Section::Recents;
@@ -384,7 +384,7 @@ fn a_first_run_offers_templates_on_recents_and_recent_files_replace_them() {
     u.app.session.prefs.recent_files = vec!["/tmp/ridgeline.tra".into()];
     let s = settle(&mut u);
     assert!(has_text(&s, "Recent files") && has_text(&s, "ridgeline"));
-    assert!(!has_text(&s, "Start from a template") && !has_text(&s, "See all templates"));
+    assert!(!has_text(&s, "Start from a template"));
     assert!(has_text(&s, "Open files"), "the document opened from the template is listed");
 }
 
@@ -427,6 +427,9 @@ fn an_open_files_long_name_and_path_share_their_row_without_overlapping() {
 #[test]
 fn the_getting_started_card_closes_stays_closed_and_comes_back_from_help() {
     let mut u = first_run();
+    // Off until asked for: Home starts with the ways to start.
+    assert!(!has_text(&settle(&mut u), "Getting started"));
+    crate::menus::invoke(&mut u.app, "help.gettingStarted");
     let s = settle(&mut u);
     assert!(has_text(&s, "Getting started"));
     for tip in ["Draw a frame", "Add auto layout", "Make a component", "Prototype", "Share with a code", "Export"] {
@@ -469,7 +472,7 @@ fn the_file_menu_item_shows_the_templates() {
 }
 
 #[test]
-fn tab_walks_the_sidebar_in_order_before_a_sections_controls() {
+fn tab_walks_the_sections_in_order_before_a_sections_controls() {
     let mut u = first_run();
     let mut names = Vec::new();
     for _ in 0..40 {
