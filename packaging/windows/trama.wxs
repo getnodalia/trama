@@ -78,7 +78,7 @@
           <Extension Id="tra" ContentType="application/x-trama">
             <Verb Id="open" Command="Open" TargetFile="TramaExe" Argument="&quot;%1&quot;" />
           </Extension>
-          <Extension Id="trama" ContentType="application/x-trama">
+          <Extension Id="trama">
             <Verb Id="open" Command="Open" TargetFile="TramaExe" Argument="&quot;%1&quot;" />
           </Extension>
         </ProgId>
