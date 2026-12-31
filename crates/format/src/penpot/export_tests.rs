@@ -784,6 +784,102 @@ fn image_fills_write_media_and_storage_objects() {
     assert!(matches!(&n.fills[0].kind, PaintKind::Image(img) if img.image == hash));
 }
 
+fn penpot_image_document(bytes: Vec<u8>) -> Document {
+    let mut doc = Document::new("Image fills");
+    let hash = crate::image_hash(&bytes);
+    doc.images.insert(hash.clone(), crate::image_data(bytes));
+    let p = page(&doc);
+    for name in ["Picture", "Copy"] {
+        let id = add(&mut doc, p, NodeKind::Rectangle, name, 0.0, 0.0, 30.0, 20.0);
+        doc.node_mut(id).unwrap().fills = vec![Paint::image(hash.clone(), ImageScaleMode::Fill)];
+    }
+    doc
+}
+
+fn exported_image(bytes: Vec<u8>, mime: &str, extension: &str) -> Vec<u8> {
+    let (archive, warnings) = export(&penpot_image_document(bytes)).unwrap();
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let e = entries(&archive);
+    let fill = &shape(&e, "Picture")["fills"][0]["fillImage"];
+    assert_eq!(fill, &shape(&e, "Copy")["fills"][0]["fillImage"]);
+    assert_eq!((fill["width"].as_u64(), fill["height"].as_u64(), fill["mtype"].as_str()), (Some(3), Some(2), Some(mime)));
+    assert_eq!(e.keys().filter(|k| k.contains("/media/")).count(), 1);
+    let media = e.iter().find(|(k, _)| k.contains("/media/")).unwrap().1;
+    assert_eq!(media["id"], fill["id"]);
+    let id = media["mediaId"].as_str().unwrap();
+    let object = &e[&format!("objects/{id}.json")];
+    let mut z = zip::ZipArchive::new(Cursor::new(&archive)).unwrap();
+    let mut blob = Vec::new();
+    z.by_name(&format!("objects/{id}.{extension}")).unwrap().read_to_end(&mut blob).unwrap();
+    assert_eq!(object["size"].as_u64(), Some(blob.len() as u64));
+    assert_eq!(object["contentType"], mime);
+    blob
+}
+
+#[test]
+fn bmp_fill_writes_rgb_png_without_row_padding() {
+    use nodalia_raster::encode::{Color as PngColor, Layout, samples8};
+
+    let rgb = image::RgbImage::from_fn(3, 2, |x, y| image::Rgb([x as u8 * 91, y as u8 * 205, 43]));
+    let mut bmp = Cursor::new(Vec::new());
+    rgb.write_to(&mut bmp, image::ImageFormat::Bmp).unwrap();
+    let png = exported_image(bmp.into_inner(), "image/png", "png");
+    assert_eq!(png, samples8(3, 2, Layout::Rgb, rgb.as_raw(), PngColor::Untagged).unwrap());
+    assert_eq!(image::load_from_memory(&png).unwrap().as_rgb8(), Some(&rgb));
+}
+
+#[test]
+fn tiff_fill_preserves_straight_rgba16_and_writes_untagged_png() {
+    use image::codecs::tiff::{TiffDecoder, TiffEncoder};
+    use image::{ImageDecoder, ImageEncoder};
+
+    let rgba = image::ImageBuffer::from_fn(3, 2, |x, y| image::Rgba([0x1234_u16 + x as u16, 0xfedc, y as u16, [0, 0x7f01, 0xffff][x as usize]]));
+    let pixels = image::DynamicImage::ImageRgba16(rgba);
+    let profile = trama_doc::color::ColorProfile::DisplayP3.icc();
+    let mut tiff = Cursor::new(Vec::new());
+    let mut encoder = TiffEncoder::new(&mut tiff);
+    encoder.set_icc_profile(profile.clone()).unwrap();
+    encoder.write_image(pixels.as_bytes(), 3, 2, image::ExtendedColorType::Rgba16).unwrap();
+    let source = tiff.into_inner();
+    assert_eq!(TiffDecoder::new(Cursor::new(&source)).unwrap().icc_profile().unwrap(), Some(profile));
+    let png = exported_image(source, "image/png", "png");
+    let decoded = image::load_from_memory(&png).unwrap();
+    assert_eq!(decoded.as_rgba16(), pixels.as_rgba16());
+    let mut decoder = image::codecs::png::PngDecoder::new(Cursor::new(&png)).unwrap();
+    assert!(decoder.icc_profile().unwrap().is_none());
+}
+
+#[test]
+fn penpot_native_media_pass_through_byte_for_byte() {
+    use image::ImageFormat;
+
+    let image = image::DynamicImage::ImageRgb8(image::RgbImage::from_pixel(3, 2, image::Rgb([9, 43, 252])));
+    for (format, mime, extension) in [
+        (ImageFormat::Png, "image/png", "png"),
+        (ImageFormat::Jpeg, "image/jpeg", "jpg"),
+        (ImageFormat::WebP, "image/webp", "webp"),
+        (ImageFormat::Gif, "image/gif", "gif"),
+    ] {
+        let mut bytes = Cursor::new(Vec::new());
+        image.write_to(&mut bytes, format).unwrap();
+        let original = bytes.into_inner();
+        assert_eq!(exported_image(original.clone(), mime, extension), original);
+    }
+}
+
+#[test]
+fn unreadable_bmp_and_float_tiff_warn_without_dangling_media() {
+    let mut tiff = Cursor::new(Vec::new());
+    image::DynamicImage::new_rgb32f(3, 2).write_to(&mut tiff, image::ImageFormat::Tiff).unwrap();
+    for bytes in [b"BM".to_vec(), tiff.into_inner()] {
+        let (archive, warnings) = export(&penpot_image_document(bytes)).unwrap();
+        assert!(warnings.iter().any(|w| w.contains("image fill")), "{warnings:?}");
+        let e = entries(&archive);
+        assert!(e.keys().all(|k| !k.contains("/media/") && !k.starts_with("objects/")));
+        assert!(shape(&e, "Picture")["fills"][0].get("fillImage").is_none());
+    }
+}
+
 #[test]
 fn duplicated_penpot_ids_are_made_unique_per_page() {
     let mut doc = Document::new("Dupes");
