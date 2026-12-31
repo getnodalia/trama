@@ -19,7 +19,7 @@ User-facing names say **Trama**. Files, binaries and ids stay lowercase
 | Display name | Trama |
 | Packages / binaries | `trama` (app), `trama-cli` (headless CLI), `trama-web` (browser) |
 | Bundle / app id | `dev.danielmiguelt.Trama` |
-| Native document | `.trama`, MIME `application/x-trama`, UTI `dev.danielmiguelt.Trama.document` |
+| Native document | `.tra`, MIME `application/x-trama`, UTI `dev.danielmiguelt.Trama.document` |
 | Also opens | `.svg`, `.png`, `.jpg`/`.jpeg` ("Open with", never the default app) |
 | WiX UpgradeCode | `33A433A8-CFE1-4969-ACAD-171AAB11DE3E` (fixed forever; never reuse it in another app) |
 | Linux categories | `Graphics;2DGraphics;VectorGraphics;X-Design;` (`Design` isn't a registered freedesktop category, so `desktop-file-validate` rejects it) |
@@ -118,7 +118,7 @@ hdiutil attach -nobrowse -readonly dist/release/trama-*-macos-aarch64.dmg   # in
 
 `packaging/windows/package.ps1 -Arch x64|x86|arm64` builds with `+crt-static` (no VC++
 redistributable), checks each exe's PE machine and subsystem (app GUI, CLI console), builds the
-MSI with WiX v5 (`trama.wxs`: per-machine, Start Menu shortcut, owner of `.trama`, "Open with"
+MSI with WiX v5 (`trama.wxs`: per-machine, Start Menu shortcut, owner of `.tra`, "Open with"
 for SVG/PNG/JPEG, App Paths, setup wizard with art drawn from the app icon), validates ICE50 and
 zips a portable build. The files are unsigned, so SmartScreen may warn on first run.
 `apps/trama/build.rs` embeds the icon and version info with `winresource`.
@@ -131,7 +131,7 @@ Locally on Windows: `dotnet tool install -g wix --version 5.0.2`,
 
 `packaging/linux/package.sh [--formats "appimage deb rpm tar"]` stages one FHS tree (binaries,
 `dev.danielmiguelt.Trama.desktop`, hicolor icons 16–512 px, AppStream metainfo, a
-shared-mime-info file for `.trama`) and builds every format from it: `.tar.gz`; `.deb` and
+shared-mime-info file for `.tra`) and builds every format from it: `.tar.gz`; `.deb` and
 `.rpm` with [nfpm](https://nfpm.goreleaser.com/); and an `.AppImage` with update information and
 a `.zsync`, whose `AppRun` registers the desktop entry and icons on launch so Wayland docks show
 the right icon (`TRAMA_NO_DESKTOP_INTEGRATION=1` opts out; covered by `apprun-test.sh`) and runs

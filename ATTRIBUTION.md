@@ -16,7 +16,7 @@ MIT OR Apache-2.0. No third-party icon sets are used.
 | `assets/splash/trama.jpg` | Wassily Kandinsky (1866–1944), *Composition 8*, 1923 | [Wikimedia Commons, "Vassily Kandinsky, 1923 - Composition 8"](https://commons.wikimedia.org/wiki/File:Vassily_Kandinsky,_1923_-_Composition_8,_huile_sur_toile,_140_cm_x_201_cm,_Mus%C3%A9e_Guggenheim,_New_York.jpg) | Public domain | The loading banner's picture, scaled down to 1280 px. SHA-256 `43237637418eebd18fe7ead7fc9c4ce622076541fed31a180a4c72e987a4e596` |
 | `docs/images/` (`art-*.png`) | FigCraft contributors | PNG exports by Trama's renderer of the synthetic demo documents in `examples/` | MIT OR Apache-2.0 | No third-party artwork |
 | `docs/images/` (`ui-*.png`) | Nodalia | Screenshots of Trama in Nodalia Design (light and dark), showing the synthetic demo documents in `examples/`, taken through the control channel | MIT OR Apache-2.0 | Original; no third-party artwork |
-| `examples/*.trama` | FigCraft contributors | Synthetic demo documents built through Trama's command API; invented copy, shapes and vectors drawn from scratch, no images or embedded fonts | MIT OR Apache-2.0 | Text uses Inter (OFL, from craft-fonts or the system); no third-party artwork |
+| `examples/*.tra` | FigCraft contributors | Synthetic demo documents built through Trama's command API; invented copy, shapes and vectors drawn from scratch, no images or embedded fonts | MIT OR Apache-2.0 | Text uses Inter (OFL, from craft-fonts or the system); no third-party artwork |
 
 ## Fonts (build input, not in this repository)
 
@@ -26,7 +26,7 @@ Release builds embed fonts from the optional craft-fonts build input
 
 | Family | Licence | Upstream |
 |---|---|---|
-| Inter (embedded through nodalia-design's `nodalia-typography` crate as the unmodified variable font, not through the build input) | SIL Open Font License 1.1 | https://github.com/rsms/inter |
+| Nodalia Arco, Nodalia Arco Mono and their Korean, Arabic and Armenian faces (the interface; embedded through nodalia-design's `nodalia-arco` crate, not through the build input) | SIL Open Font License 1.1 | https://github.com/getnodalia/foundation/tree/nodalia/fonts |
 | Archivo | SIL Open Font License 1.1 | [Google Fonts / Archivo](https://github.com/google/fonts/tree/6c70c829f09ea345d3590406693220ea35c6553f/ofl/archivo) |
 | Roboto, Montserrat, Lato, Open Sans, Poppins, Nunito Sans, Merriweather, Playfair Display, Carlito, Caladea | SIL Open Font License 1.1 | Google Fonts / upstream repositories (see craft-fonts) |
 | Liberation Sans, Serif, Mono | SIL Open Font License 1.1 | https://github.com/liberationfonts |
@@ -63,9 +63,9 @@ Other languages are checked only with a Hunspell dictionary installed on the com
 |---|---|---|---|---|
 | `crates/ui-egui/locales/ar.toml` | @hussain-hz with OpenAI Codex (AI-assisted) | Original Arabic wording from Trama's English catalog and engine command labels; no proprietary localisation consulted | MIT OR Apache-2.0 | Draft; native-speaker review and maintainer approval pending |
 
-## Nodalia Arco 1.250
+## Nodalia Arco 1.250, Arco Mono 1.320
 
-Interface typefaces by The Nodalia Project Authors. [Foundation](https://github.com/getnodalia/foundation/tree/230b07dc968cd1d6dcfa50edc93f8310b3ea815a/fonts) supplies the static UI and monospace fonts under SIL OFL 1.1. Include the following licence with redistributed application assets.
+Interface typefaces by The Nodalia Project Authors. [Foundation](https://github.com/getnodalia/foundation/tree/0c41421d1a217f16a18f9a32880b49d112cf9420/fonts) supplies the static UI and monospace fonts under SIL OFL 1.1. Include the following licence with redistributed application assets.
 
 Copyright 2026 The Nodalia Project Authors (https://github.com/getnodalia/foundation)
 
@@ -163,7 +163,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ## Nodalia Emoji 1.0
 
-Nodalia Emoji 1.0 by The Nodalia Project Authors uses the same SIL OFL 1.1 licence as Arco. The [Nodalia Design adapter](https://github.com/getnodalia/nodalia-design/tree/48b31a2c56e357e1d02616ac48fe7f03220eba20/packages/gtk/crate/fonts/nodalia-emoji) bundles the Foundation colour font. Keep the OFL and Unicode data notices with the distributed fonts.
+Nodalia Emoji 1.0 by The Nodalia Project Authors uses the same SIL OFL 1.1 licence as Arco. The [Nodalia Design adapter](https://github.com/getnodalia/nodalia-design/tree/9b0cbafc101ee15a931d1e24282c58ba44459e0b/packages/gtk/crate/fonts/nodalia-emoji) bundles the Foundation colour font. Keep the OFL and Unicode data notices with the distributed fonts.
 
 UNICODE LICENSE V3
 

@@ -6,7 +6,10 @@
 //! fully editable. This module has no Python, network or UI dependency and works with WASM.
 
 use std::collections::{BTreeMap, BTreeSet};
+#[cfg(test)]
 use std::io::{self, Cursor, Read};
+
+use nodalia_zip::{Archive, Limits};
 
 use serde_json::Value;
 use trama_doc::color::{BlendMode, Color, ColorStop, Gradient, GradientKind, ImageScaleMode, Paint, PaintKind};
@@ -17,9 +20,10 @@ use trama_doc::{
     StrokeCap, StrokeJoin, Style, StyleKind, StyleRun, TextAlignH, TextAutoResize, TextCase, TextData, TextDecoration, TextStyle, VConstraint,
     Variable, VariableType, VariableValue, VectorNetwork,
 };
+#[cfg(test)]
 use zip::ZipArchive;
 
-use crate::{FormatError, ValidNames, add_image};
+use crate::{FormatError, add_image};
 
 mod embedded_fonts;
 mod export;
@@ -72,7 +76,7 @@ fn old_format() -> FormatError {
 }
 
 /// Why `bytes` can't be read as a ZIP, in words that say what to do about it.
-fn not_a_zip(bytes: &[u8], error: &zip::result::ZipError) -> FormatError {
+fn not_a_zip(bytes: &[u8], error: &nodalia_zip::Error) -> FormatError {
     if bytes.starts_with(OLD_BINARY_MAGIC) {
         old_format()
     } else if bytes.starts_with(b"PK") {
@@ -143,67 +147,51 @@ impl InflateBudget {
     }
 }
 
-struct BudgetReader<'a, R> {
-    inner: R,
-    budget: &'a mut InflateBudget,
+/// Reserve before decoding. The archive enforces exact decoded sizes and
+/// CRCs, so a failed read cannot spend its allocation a second time.
+fn reserve(budget: &mut InflateBudget, size: u64) -> Result<(), FormatError> {
+    if size > budget.remaining {
+        budget.remaining = 0;
+        budget.exceeded = true;
+        return Err(corrupt("actual decompressed ZIP contents exceed 1 GiB"));
+    }
+    budget.remaining -= size;
+    Ok(())
 }
 
-impl<R: Read> Read for BudgetReader<'_, R> {
-    fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
-        if out.is_empty() {
-            return Ok(0);
-        }
-        if self.budget.remaining == 0 {
-            // Distinguish exact-budget EOF from data past the limit.
-            let mut probe = [0_u8; 1];
-            return match self.inner.read(&mut probe)? {
-                0 => Ok(0),
-                _ => {
-                    self.budget.exceeded = true;
-                    Err(io::Error::other("Penpot decompression budget exhausted"))
-                }
-            };
-        }
-        let limit = out.len().min(usize::try_from(self.budget.remaining).unwrap_or(usize::MAX));
-        let read = self.inner.read(&mut out[..limit])?;
-        self.budget.remaining -= read as u64;
-        Ok(read)
+fn open_archive(bytes: &[u8]) -> Result<Archive<'_>, FormatError> {
+    let limits = Limits { max_entries: MAX_ENTRIES as u64, max_total_bytes: MAX_DECOMPRESSED };
+    let archive = Archive::open(bytes, limits).map_err(|e| match e {
+        nodalia_zip::Error::TooManyEntries { .. } => corrupt("too many ZIP members"),
+        _ => not_a_zip(bytes, &e),
+    })?;
+    if archive.has_duplicate_names() {
+        return Err(corrupt("duplicate ZIP member"));
     }
+    if archive.has_overlapping_files().map_err(|e| corrupt(e.to_string()))? {
+        return Err(corrupt("overlapping ZIP members"));
+    }
+    Ok(archive)
 }
 
-/// Read a JSON archive member within the per-member decompression limit.
-fn json(z: &mut ZipArchive<Cursor<&[u8]>>, path: &str, budget: &mut InflateBudget) -> Result<Value, FormatError> {
-    let entry = z.by_name(path).map_err(|e| corrupt(format!("{path}: {e}")))?;
-    if entry.size() > MAX_JSON {
-        return Err(corrupt(format!("JSON member too large: {path}")));
-    }
-    let mut data = Vec::new();
-    BudgetReader { inner: entry, budget }.take(MAX_JSON + 1).read_to_end(&mut data).map_err(|e| corrupt(e.to_string()))?;
-    if data.len() as u64 > MAX_JSON {
-        return Err(corrupt(format!("JSON member too large: {path}")));
-    }
-    budget.parse_json(&data, path)
+fn json(z: &mut Archive<'_>, path: &str, budget: &mut InflateBudget) -> Result<Value, FormatError> {
+    let mut limit = MAX_JSON;
+    shape_json(z, path, budget, &mut limit)
 }
 
-/// Read a shape JSON member within member and per-page decompression limits.
-fn shape_json(z: &mut ZipArchive<Cursor<&[u8]>>, path: &str, budget: &mut InflateBudget, page_budget: &mut u64) -> Result<Value, FormatError> {
-    let entry = z.by_name(path).map_err(|e| corrupt(format!("{path}: {e}")))?;
-    if entry.size() > MAX_JSON {
+/// Read a JSON member within the shared expansion and structure limits.
+/// Stored JSON can be parsed in place. Page data has an extra aggregate limit.
+fn shape_json(z: &mut Archive<'_>, path: &str, budget: &mut InflateBudget, page_budget: &mut u64) -> Result<Value, FormatError> {
+    let size = z.declared_size(path).ok_or_else(|| corrupt(format!("{path}: missing ZIP member")))?;
+    if size > MAX_JSON {
         return Err(corrupt(format!("JSON member too large: {path}")));
     }
-    if entry.size() > *page_budget {
+    if size > *page_budget {
         return Err(corrupt("page shapes exceed byte budget"));
     }
-    let mut data = Vec::new();
-    let max_read = (MAX_JSON + 1).min(*page_budget + 1);
-    BudgetReader { inner: entry, budget }.take(max_read).read_to_end(&mut data).map_err(|e| corrupt(e.to_string()))?;
-    if data.len() as u64 > MAX_JSON {
-        return Err(corrupt(format!("JSON member too large: {path}")));
-    }
-    if data.len() as u64 > *page_budget {
-        return Err(corrupt("page shapes exceed byte budget"));
-    }
-    *page_budget -= data.len() as u64;
+    reserve(budget, size)?;
+    let data = z.read_cow(path, MAX_JSON).map_err(|e| corrupt(format!("{path}: {e}")))?.ok_or_else(|| corrupt("missing JSON member"))?;
+    *page_budget -= size;
     budget.parse_json(&data, path)
 }
 
@@ -403,23 +391,10 @@ pub fn import(bytes: &[u8]) -> Result<(Document, Vec<String>), FormatError> {
     if bytes.len() > MAX_ARCHIVE {
         return Err(corrupt("archive exceeds 512 MiB"));
     }
-    let mut z = ZipArchive::new(Cursor::new(bytes)).map_err(|e| not_a_zip(bytes, &e))?;
-    if z.len() > MAX_ENTRIES {
-        return Err(corrupt("too many ZIP members"));
-    }
-    // Reject oversized logical archives before decoding any JSON. This guards against ZIP bombs
-    // whose compressed size is innocuous but whose advertised uncompressed size is enormous.
+    let mut z = open_archive(bytes)?;
+    // Reject oversized logical archives before decoding any JSON.
     let mut expanded = 0_u64;
-    let mut names = BTreeSet::new();
-    for index in 0..z.len() {
-        let member = z.by_index(index).map_err(|e| corrupt(e.to_string()))?;
-        // An importer never extracts members to disk, but ambiguous ZIP names can
-        // cause one member to be inspected and another member to be read by name.
-        // Reject duplicates and traversal instead of guessing which version is real.
-        let name = member.name().map_err(|e| corrupt(format!("invalid ZIP member name: {e}")))?;
-        if !names.insert(name.to_string()) {
-            return Err(corrupt(format!("duplicate ZIP member: {}", name.chars().take(200).collect::<String>())));
-        }
+    for name in z.names() {
         if name.starts_with('/')
             || name.contains('\\')
             || name.split('/').any(|part| part == "." || part == "..")
@@ -427,7 +402,7 @@ pub fn import(bytes: &[u8]) -> Result<(Document, Vec<String>), FormatError> {
         {
             return Err(corrupt("unsafe ZIP member path"));
         }
-        expanded = expanded.saturating_add(member.size());
+        expanded = expanded.saturating_add(z.declared_size(&name).ok_or_else(|| corrupt("missing ZIP member"))?);
         if expanded > MAX_DECOMPRESSED {
             return Err(corrupt("ZIP contents exceed 1 GiB"));
         }
@@ -486,11 +461,12 @@ pub fn import(bytes: &[u8]) -> Result<(Document, Vec<String>), FormatError> {
         // The page index files are peers of the directories containing their layers.
         let prefix = format!("{base}/pages/");
         let page_names: Vec<String> = z
-            .valid_names()
+            .names()
             .filter(|name| {
                 name.strip_prefix(&prefix).is_some_and(|part| part.len() == 41 && part.ends_with(".json") && part.get(..36).is_some_and(uuid))
             })
             .take(501)
+            .map(std::borrow::Cow::into_owned)
             .collect();
         if page_names.len() > 500 {
             return Err(corrupt("too many pages"));
@@ -546,12 +522,13 @@ pub fn import(bytes: &[u8]) -> Result<(Document, Vec<String>), FormatError> {
             }
             let page_prefix = format!("{prefix}{page_id}/");
             let paths: Vec<String> = z
-                .valid_names()
+                .names()
                 .filter(|name| {
                     name.strip_prefix(&page_prefix)
                         .is_some_and(|part| part.len() == 41 && part.ends_with(".json") && part.get(..36).is_some_and(uuid))
                 })
                 .take(MAX_LAYERS + 1)
+                .map(std::borrow::Cow::into_owned)
                 .collect();
             if paths.len() > MAX_LAYERS {
                 return Err(corrupt("too many layers on a page"));
@@ -659,7 +636,7 @@ pub fn import(bytes: &[u8]) -> Result<(Document, Vec<String>), FormatError> {
     doc.current_page = doc.first_page();
     // Penpot's multidimensional themes and original token aliases cannot safely be
     // flattened to a single Trama mode. Store the bounded original on the first
-    // page, which survives saving as .trama; never claim live shape bindings.
+    // page, which survives saving as .tra; never claim live shape bindings.
     if let Some(page) = doc.first_page()
         && let Some(node) = doc.node_mut(page)
     {
@@ -1489,12 +1466,13 @@ fn bind_applied_tokens(doc: &mut Document, active_modes: &BTreeMap<String, Strin
 
 /// Import Penpot library colors as reusable native styles. Original design-token
 /// references are handled separately by `bind_applied_tokens` after shape import.
-fn import_document_colors(z: &mut ZipArchive<Cursor<&[u8]>>, base: &str, doc: &mut Document, warnings: &mut Vec<String>, budget: &mut InflateBudget) {
+fn import_document_colors(z: &mut Archive<'_>, base: &str, doc: &mut Document, warnings: &mut Vec<String>, budget: &mut InflateBudget) {
     let prefix = format!("{base}/colors/");
     let paths = z
-        .valid_names()
+        .names()
         .filter(|name| name.strip_prefix(&prefix).is_some_and(|part| part.len() == 41 && part.ends_with(".json") && part.get(..36).is_some_and(uuid)))
         .take(2049)
+        .map(std::borrow::Cow::into_owned)
         .collect::<Vec<_>>();
     if paths.len() > 2048 {
         warn(warnings, "Penpot color library exceeds 2048 swatches; truncated".into());
@@ -1537,7 +1515,7 @@ fn import_document_colors(z: &mut ZipArchive<Cursor<&[u8]>>, base: &str, doc: &m
 /// Text layers keep their own values; those that name a typography and show it are linked to it
 /// ([`library::settle_links`]).
 fn import_typography_styles(
-    z: &mut ZipArchive<Cursor<&[u8]>>,
+    z: &mut Archive<'_>,
     base: &str,
     doc: &mut Document,
     warnings: &mut Vec<String>,
@@ -1546,9 +1524,10 @@ fn import_typography_styles(
     let mut custom_refs = Vec::new();
     let prefix = format!("{base}/typographies/");
     let paths: Vec<String> = z
-        .valid_names()
+        .names()
         .filter(|name| name.strip_prefix(&prefix).is_some_and(|part| part.len() == 41 && part.ends_with(".json") && part.get(..36).is_some_and(uuid)))
         .take(2049)
+        .map(std::borrow::Cow::into_owned)
         .collect();
     if paths.len() > 2048 {
         warn(warnings, "Penpot typography library exceeds 2048 entries; truncated".into());
@@ -2408,7 +2387,7 @@ fn import_themed_tokens(
 
 /// Import supported scalar tokens and retain their original source.
 fn import_token_variables(
-    z: &mut ZipArchive<Cursor<&[u8]>>,
+    z: &mut Archive<'_>,
     base: &str,
     doc: &mut Document,
     active_modes: &mut BTreeMap<String, String>,
@@ -2416,7 +2395,9 @@ fn import_token_variables(
     budget: &mut InflateBudget,
 ) -> Option<String> {
     let path = format!("{base}/tokens.json");
-    z.index_for_name(&path)?;
+    if !z.contains(&path) {
+        return None;
+    }
     let value = match json(z, &path, budget) {
         Ok(v) => v,
         Err(_) => {
@@ -2550,15 +2531,16 @@ fn report_design_system_limits(doc: &Document, warnings: &mut Vec<String>) {
 /// that original into a native Trama component. Copies are still independent layers until the
 /// Penpot override/source graph can be translated safely (see docs).
 fn component_masters(
-    z: &mut ZipArchive<Cursor<&[u8]>>,
+    z: &mut Archive<'_>,
     base: &str,
     budget: &mut InflateBudget,
 ) -> (BTreeMap<String, String>, BTreeMap<String, String>, BTreeMap<String, String>) {
     let prefix = format!("{base}/components/");
     let paths = z
-        .valid_names()
+        .names()
         .filter(|name| name.strip_prefix(&prefix).is_some_and(|part| part.len() == 41 && part.ends_with(".json") && part.get(..36).is_some_and(uuid)))
         .take(10001)
+        .map(std::borrow::Cow::into_owned)
         .collect::<Vec<_>>();
     let mut result = BTreeMap::new();
     let mut variant_names = BTreeMap::new();
@@ -3019,7 +3001,7 @@ fn svg_paint_ref(text: &str) -> Option<&str> {
 /// What importing a page's layers shares from layer to layer: the archive and the page's shapes,
 /// and the document, budgets and warnings they add to.
 struct LayerImport<'a, 'b> {
-    z: &'a mut ZipArchive<Cursor<&'b [u8]>>,
+    z: &'a mut Archive<'b>,
     base: &'a str,
     shapes: &'a BTreeMap<String, Value>,
     children_by_parent: &'a BTreeMap<String, Vec<String>>,
@@ -4165,7 +4147,7 @@ fn effects(v: &Value, warnings: &mut Vec<String>) -> Vec<Effect> {
 
 /// Resolve a Penpot image fill through `media/<id>.json` -> `objects/<mediaId>.png|jpg`.
 fn paints(
-    z: &mut ZipArchive<Cursor<&[u8]>>,
+    z: &mut Archive<'_>,
     base: &str,
     shape: &Value,
     key: &str,
@@ -4200,16 +4182,13 @@ fn paints(
                     };
                     if let Some(obj) = object_id {
                         let p = format!("objects/{obj}.{extension}");
-                        let data = z.by_name(&p).ok().and_then(|f| {
-                            if f.size() > MAX_IMAGE {
+                        let data = z.declared_size(&p).and_then(|size| {
+                            let limit = MAX_IMAGE.min(MAX_TOTAL_IMAGES.saturating_sub(*image_bytes) as u64);
+                            if size > limit {
                                 return None;
                             }
-                            let mut bytes = Vec::new();
-                            BudgetReader { inner: f, budget: &mut *budget }.take(MAX_IMAGE + 1).read_to_end(&mut bytes).ok()?;
-                            if bytes.len() as u64 > MAX_IMAGE || bytes.len() > MAX_TOTAL_IMAGES.saturating_sub(*image_bytes) {
-                                return None;
-                            }
-                            Some(bytes)
+                            reserve(budget, size).ok()?;
+                            z.read(&p, limit).ok().flatten()
                         });
                         data.and_then(|b| {
                             let size = b.len();
@@ -4392,19 +4371,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn inflate_budget_counts_bytes_read_even_when_headers_claim_less() {
-        // Two independent readers share the same actual output limit.
+    fn member_reads_share_one_budget_even_when_an_optional_member_fails() {
+        let mut writer = nodalia_zip::Writer::new();
+        writer.add("one", b"abcd", nodalia_zip::Compression::Stored).unwrap();
+        writer.add("two", b"xyz", nodalia_zip::Compression::Stored).unwrap();
+        let mut bytes = writer.finish().unwrap();
+        bytes[33] ^= 1;
+        let mut archive = open_archive(&bytes).unwrap();
         let mut budget = InflateBudget { remaining: 5, ..InflateBudget::new(0) };
-        let mut first = Vec::new();
-        BudgetReader { inner: Cursor::new(b"abcd"), budget: &mut budget }.read_to_end(&mut first).unwrap();
-        assert_eq!(first, b"abcd");
+        assert!(json(&mut archive, "one", &mut budget).is_err());
         assert_eq!(budget.remaining, 1);
-
-        let mut second = Vec::new();
-        let result = BudgetReader { inner: Cursor::new(b"xyz"), budget: &mut budget }.read_to_end(&mut second);
-        assert!(result.is_err(), "bytes beyond the combined budget must be rejected");
+        assert!(json(&mut archive, "two", &mut budget).is_err());
         assert_eq!(budget.remaining, 0);
         assert!(budget.check().is_err());
+    }
+
+    #[test]
+    fn misleading_stored_size_is_refused_before_json_or_media_allocation() {
+        let mut writer = nodalia_zip::Writer::new();
+        writer.add("key", b"abcd", nodalia_zip::Compression::Stored).unwrap();
+        let mut bytes = writer.finish().unwrap();
+        bytes[22] = 1;
+        bytes[37 + 24] = 1;
+        assert!(open_archive(&bytes).is_err());
     }
 
     #[test]
@@ -4415,7 +4404,7 @@ mod tests {
             writer.write_all(b"[0,0]").unwrap();
         }
         let bytes = writer.finish().unwrap().into_inner();
-        let mut archive = ZipArchive::new(Cursor::new(bytes.as_slice())).unwrap();
+        let mut archive = open_archive(&bytes).unwrap();
         let mut budget = InflateBudget { json_values: 6, ..InflateBudget::new(0) };
         let mut page_bytes = MAX_PAGE_SHAPES_BYTES;
         assert_eq!(json(&mut archive, "tokens.json", &mut budget).unwrap(), serde_json::json!([0, 0]));
@@ -4585,14 +4574,14 @@ mod tests {
         z.start_file("shape.json", SimpleFileOptions::default()).unwrap();
         z.write_all(br#"{"id":"00000000-0000-0000-0000-000000000001","type":"rect"}"#).unwrap();
         let bytes = z.finish().unwrap().into_inner();
-        let mut archive = ZipArchive::new(Cursor::new(bytes.as_slice())).unwrap();
+        let mut archive = open_archive(&bytes).unwrap();
 
         let mut inflate_budget = InflateBudget::new(0);
         let mut page_budget = 10u64; // Too small for the shape JSON (~60 bytes)
         let res = shape_json(&mut archive, "shape.json", &mut inflate_budget, &mut page_budget);
         assert!(res.is_err());
 
-        let mut archive2 = ZipArchive::new(Cursor::new(bytes.as_slice())).unwrap();
+        let mut archive2 = open_archive(&bytes).unwrap();
         let mut inflate_budget2 = InflateBudget::new(0);
         let mut page_budget2 = 1000u64;
         let res2 = shape_json(&mut archive2, "shape.json", &mut inflate_budget2, &mut page_budget2);

@@ -1,4 +1,4 @@
-//! The picture a saved file carries of itself: `thumbnail.png` inside a `.trama` or `.fig` zip,
+//! The picture a saved file carries of itself: `thumbnail.png` inside a `.tra` or `.fig` zip,
 //! `previews/preview.png` inside a `.sketch` zip (the home screen's recent files show it), and the colour of the page it sits on. Image files are
 //! their own picture. Everything is read within caps: a missing, damaged or oversized picture gives
 //! `None`, never an error or a panic.
@@ -25,7 +25,7 @@ pub struct Thumbnail {
     pub rgba: Vec<u8>,
 }
 
-/// The bytes of `thumbnail.png` in a zip archive (`.trama`, `.fig`); `None` when it isn't a zip,
+/// The bytes of `thumbnail.png` in a zip archive (`.tra`, `.fig`); `None` when it isn't a zip,
 /// has no thumbnail, or the thumbnail is larger than [`MAX_THUMBNAIL_BYTES`].
 pub fn thumbnail_png<R: Read + Seek>(archive: R) -> Option<Vec<u8>> {
     nodalia_trama_format::read_preview_thumbnail(archive).ok().flatten()
@@ -33,8 +33,8 @@ pub fn thumbnail_png<R: Read + Seek>(archive: R) -> Option<Vec<u8>> {
 
 /// The bytes of `previews/preview.png` in a `.sketch` zip; `None` as [`thumbnail_png`] gives it.
 pub fn sketch_preview_png<R: Read + Seek>(archive: R) -> Option<Vec<u8>> {
-    let mut z = zip::ZipArchive::new(archive).ok()?;
-    crate::read_member(&mut z, "previews/preview.png", MAX_THUMBNAIL_BYTES).ok()
+    let mut z = nodalia_zip::SeekArchive::open(archive, 100_000).ok()?;
+    z.read("previews/preview.png", MAX_THUMBNAIL_BYTES).ok().flatten()
 }
 
 /// Decode a picture (PNG, JPEG, WebP, GIF, BMP or TIFF) no larger than [`MAX_THUMBNAIL_SIDE`] on
@@ -62,7 +62,7 @@ pub fn decode_thumbnail(bytes: &[u8], fit: u32) -> Option<Thumbnail> {
 /// What kind of file `path` is, for its picture and its icon.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FileKind {
-    /// `.trama`
+    /// `.tra`
     Trama,
     /// `.fig`
     Fig,
@@ -79,7 +79,7 @@ impl FileKind {
     pub fn of(path: &Path) -> FileKind {
         let ext = path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
         match ext.as_str() {
-            "trama" | "figcraft" => FileKind::Trama,
+            "tra" | "trama" | "figcraft" => FileKind::Trama,
             // A FigJam `.jam` is the same archive.
             "fig" | "jam" => FileKind::Fig,
             "sketch" => FileKind::Sketch,
@@ -91,7 +91,7 @@ impl FileKind {
 }
 
 /// The picture of the file at `path`, at most `fit` pixels on its longer side: the thumbnail a
-/// `.trama`, `.fig` or `.sketch` file carries, or an image file itself (up to [`MAX_IMAGE_FILE_BYTES`]).
+/// `.tra`, `.fig` or `.sketch` file carries, or an image file itself (up to [`MAX_IMAGE_FILE_BYTES`]).
 /// `None` for anything else, and for a file that is missing, unreadable or damaged.
 pub fn file_thumbnail(path: &Path, fit: u32) -> Option<Thumbnail> {
     match FileKind::of(path) {
@@ -143,8 +143,8 @@ pub fn file_preview(path: &Path, fit: u32) -> Preview {
     }
 }
 
-/// The [`Preview`] of a `.trama` or `.fig` archive: `thumbnail.png`, and the first page's colour
-/// from `document.json` (`.trama`) or `meta.json` (`.fig`).
+/// The [`Preview`] of a `.tra` or `.fig` archive: `thumbnail.png`, and the first page's colour
+/// from `document.json` (`.tra`) or `meta.json` (`.fig`).
 pub fn archive_preview<R: Read + Seek>(archive: R, fit: u32) -> Preview {
     let Ok(mut z) = nodalia_trama_format::SeekArchive::open(archive, u64::MAX) else { return Preview::default() };
     let native = nodalia_trama_format::read_preview_archive_from(&mut z);
@@ -158,7 +158,7 @@ pub fn archive_preview<R: Read + Seek>(archive: R, fit: u32) -> Preview {
     Preview { page, picture, kind }
 }
 
-/// The first page's background in a `.trama` `document.json`, and the file's kind.
+/// The first page's background in a `.tra` `document.json`, and the file's kind.
 fn trama_page(head: &nodalia_trama_format::PreviewDocument) -> (Option<[f32; 4]>, trama_doc::FileKind) {
     let page = head.pages.first().and_then(|first| head.nodes.get(&first.to_string())).and_then(|n| n.background.as_ref()).and_then(rgba);
     let kind = match head.kind {

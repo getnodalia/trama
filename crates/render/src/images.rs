@@ -118,6 +118,60 @@ fn decode_in(bytes: &[u8], target: ColorProfile) -> Option<(Pixmap, bool)> {
 /// tall.
 pub(crate) fn decode_within(bytes: &[u8], target: ColorProfile, max_side: u32, max_bytes: u64) -> Option<(Pixmap, bool)> {
     use image::ImageDecoder;
+    if bytes.starts_with(b"BM") {
+        use nodalia_raster::decode::{Decoder, Error};
+        match Decoder::bmp(bytes) {
+            Ok(reader) => {
+                let (w, h) = reader.dimensions();
+                // Untagged BMP is treated as sRGB. Avoid a temporary RGB image
+                // when the final surface itself fits the source allowance.
+                if w.max(h) <= max_side.min(MAX_SIDE) && u64::from(w) * u64::from(h) <= max_bytes / 4 {
+                    let rgba = image::RgbaImage::from_raw(w, h, reader.rgba8(max_bytes).ok()?)?;
+                    return Some((premultiplied(rgba)?, true));
+                }
+                let img = image8((w, h), reader.layout(), reader.samples8(max_bytes).ok()?)?;
+                return render_samples(img, &crate::image_profile::Source::default(), target, max_side);
+            }
+            Err(Error::Unsupported) => {}
+            Err(_) => return None,
+        }
+    }
+    if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        use nodalia_raster::png::decode::{Decoder, Error, Rows, header};
+        if let Ok(info) = header(bytes) {
+            let longest = info.width.max(info.height);
+            if !info.interlaced && max_side > 0 && longest > max_side && longest <= 1 << 22 {
+                match Rows::progressive(bytes, u64::MAX, max_bytes) {
+                    Ok(rows) => {
+                        let small = png_thumbnail(rows, max_side)?;
+                        let source = crate::image_profile::Source::of(bytes);
+                        return render_samples(small, &source, target, max_side);
+                    }
+                    Err(Error::Unsupported) => {}
+                    Err(_) => return None,
+                }
+            }
+        }
+        match Decoder::new(bytes, u64::MAX, max_bytes) {
+            Ok(reader) => {
+                let (w, h) = reader.dimensions();
+                if w.max(h) <= max_side.min(MAX_SIDE)
+                    && u64::from(w) * u64::from(h) <= max_bytes / 4
+                    && !nodalia_raster::png::chunks(bytes)
+                        .take_while(|(kind, _)| *kind != b"IDAT")
+                        .any(|(kind, _)| matches!(kind, b"iCCP" | b"cHRM" | b"gAMA" | b"cICP"))
+                {
+                    let mut pixmap = Pixmap::new(w, h)?;
+                    reader.read_premultiplied_rgba8_into(pixmap.data_mut()).ok()?;
+                    return Some((pixmap, true));
+                }
+                let source = crate::image_profile::Source::of(bytes);
+                return render_samples(png_samples(&reader)?, &source, target, max_side);
+            }
+            Err(Error::Unsupported) => {} // APNG and extensions still need a format-aware decoder.
+            Err(_) => return None,
+        }
+    }
     if trama_format::jpeg::finer_than_first(bytes) {
         return None;
     }
@@ -130,14 +184,65 @@ pub(crate) fn decode_within(bytes: &[u8], target: ColorProfile, max_side: u32, m
         return None;
     }
     let source = crate::image_profile::Source::read(bytes, &mut dec);
-    let mut img = image::DynamicImage::from_decoder(dec).ok()?;
+    render_samples(image::DynamicImage::from_decoder(dec).ok()?, &source, target, max_side)
+}
+
+/// Retain native channels and depth until *after* resampling. Expanding everything to
+/// RGBA8 first would lose grey-profile handling and round 16-bit samples twice.
+fn png_samples(reader: &nodalia_raster::png::decode::Decoder<'_>) -> Option<image::DynamicImage> {
+    if reader.is_16_bit() {
+        image16(reader.dimensions(), reader.layout(), reader.samples16().ok()?)
+    } else {
+        image8(reader.dimensions(), reader.layout(), reader.samples8().ok()?)
+    }
+}
+
+// Read only as much as one scanline at a time. Never use a partial thumbnail
+// if the final row fails validation. Keep the existing aspect-ratio rounding.
+fn png_thumbnail(rows: nodalia_raster::png::decode::Rows<&[u8]>, side: u32) -> Option<image::DynamicImage> {
+    use nodalia_raster::reduce::{thumbnail8, thumbnail16};
+    let (w, h) = rows.dimensions();
+    let scale = f64::from(side) / f64::from(w.max(h));
+    let scaled = |v| ((f64::from(v) * scale).round() as u32).max(1);
+    let to = (scaled(w), scaled(h));
+    if rows.is_16_bit() { image16(to, rows.layout(), thumbnail16(rows, to).ok()?) } else { image8(to, rows.layout(), thumbnail8(rows, to).ok()?) }
+}
+
+fn image8((w, h): (u32, u32), layout: nodalia_raster::encode::Layout, data: Vec<u8>) -> Option<image::DynamicImage> {
+    use image::{DynamicImage, ImageBuffer};
+    use nodalia_raster::encode::Layout;
+    Some(match layout {
+        Layout::Gray => DynamicImage::ImageLuma8(ImageBuffer::from_raw(w, h, data)?),
+        Layout::GrayAlpha => DynamicImage::ImageLumaA8(ImageBuffer::from_raw(w, h, data)?),
+        Layout::Rgb => DynamicImage::ImageRgb8(ImageBuffer::from_raw(w, h, data)?),
+        Layout::Rgba => DynamicImage::ImageRgba8(ImageBuffer::from_raw(w, h, data)?),
+    })
+}
+
+fn image16((w, h): (u32, u32), layout: nodalia_raster::encode::Layout, data: Vec<u16>) -> Option<image::DynamicImage> {
+    use image::{DynamicImage, ImageBuffer};
+    use nodalia_raster::encode::Layout;
+    Some(match layout {
+        Layout::Gray => DynamicImage::ImageLuma16(ImageBuffer::from_raw(w, h, data)?),
+        Layout::GrayAlpha => DynamicImage::ImageLumaA16(ImageBuffer::from_raw(w, h, data)?),
+        Layout::Rgb => DynamicImage::ImageRgb16(ImageBuffer::from_raw(w, h, data)?),
+        Layout::Rgba => DynamicImage::ImageRgba16(ImageBuffer::from_raw(w, h, data)?),
+    })
+}
+
+fn render_samples(
+    mut img: image::DynamicImage,
+    source: &crate::image_profile::Source,
+    target: ColorProfile,
+    max_side: u32,
+) -> Option<(Pixmap, bool)> {
     if img.width() > max_side || img.height() > max_side {
         // `thumbnail` keeps the aspect ratio and works in integers (no float copy of the pixels).
         img = img.thumbnail(max_side, max_side);
     }
     match source.convert(&img, target) {
-        Some(rgba) => Some((premultiplied(&rgba)?, false)),
-        None => Some((premultiplied(&img.to_rgba8())?, true)),
+        Some(rgba) => Some((premultiplied(rgba)?, false)),
+        None => Some((premultiplied(img.into_rgba8())?, true)),
     }
 }
 
@@ -179,23 +284,19 @@ pub fn profile_name(hash: &str, data: Option<&ImageData>) -> Option<String> {
 }
 
 /// Straight RGBA → a premultiplied pixmap (max 16k per side).
-fn premultiplied(rgba: &image::RgbaImage) -> Option<Pixmap> {
+fn premultiplied(rgba: image::RgbaImage) -> Option<Pixmap> {
     let (w, h) = rgba.dimensions();
     if w == 0 || h == 0 || w > MAX_SIDE || h > MAX_SIDE {
         return None;
     }
-    let mut p = Pixmap::new(w, h)?;
-    for (dst, src) in p.data_mut().as_chunks_mut::<4>().0.iter_mut().zip(rgba.as_raw().chunks_exact(4)) {
-        let a = u32::from(src.get(3).copied().unwrap_or(255));
-        let pm = |c: u8| ((u32::from(c) * a + 127) / 255) as u8;
-        dst.copy_from_slice(&[
-            pm(src.first().copied().unwrap_or(0)),
-            pm(src.get(1).copied().unwrap_or(0)),
-            pm(src.get(2).copied().unwrap_or(0)),
-            a as u8,
-        ]);
+    let mut data = rgba.into_raw();
+    for [r, g, b, a] in data.as_chunks_mut::<4>().0 {
+        let pm = |c: u8| ((u32::from(c) * u32::from(*a) + 127) / 255) as u8;
+        *r = pm(*r);
+        *g = pm(*g);
+        *b = pm(*b);
     }
-    Some(p)
+    Pixmap::from_vec(data, tiny_skia::IntSize::from_wh(w, h)?)
 }
 
 /// The decoded (and filtered) image for `hash` in the colour space `profile`, cached.
@@ -313,7 +414,7 @@ pub fn decode_frames(bytes: &[u8]) -> Option<Vec<(Pixmap, f64)>> {
     for f in dec.into_frames().take(most) {
         let Ok(f) = f else { break };
         let (n, d) = f.delay().numer_denom_ms();
-        out.push((premultiplied(f.buffer())?, frame_secs(n, d)));
+        out.push((premultiplied(f.into_buffer())?, frame_secs(n, d)));
     }
     (out.len() > 1).then_some(out)
 }
@@ -432,6 +533,22 @@ pub fn apply_filters(p: &mut Pixmap, f: &ImageFilters) {
 
 /// Read an image's pixel size without keeping the decode.
 pub fn dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
+    if bytes.starts_with(b"BM") {
+        use nodalia_raster::decode::{Decoder, Error};
+        match Decoder::bmp(bytes) {
+            Ok(reader) => return Some(reader.dimensions()),
+            Err(Error::Unsupported) => {}
+            Err(_) => return None,
+        }
+    }
+    if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        use nodalia_raster::png::decode::{Error, header};
+        match header(bytes) {
+            Ok(info) => return Some((info.width, info.height)),
+            Err(Error::Unsupported) => {} // Animated PNG or an extension that needs the compatibility reader.
+            Err(_) => return None,
+        }
+    }
     let reader = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().ok()?;
     reader.into_dimensions().ok()
 }
@@ -457,4 +574,76 @@ pub fn padded(hash: &str, filters: &ImageFilters, profile: ColorProfile, pm: &Pi
     let out = Arc::new(pad(pm)?);
     padded_cache().lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(key, out.clone(), MAX_CACHED_BYTES);
     Some(out)
+}
+
+#[cfg(test)]
+mod placement_tests {
+    use super::{decode_within, dimensions, png_samples};
+    use nodalia_raster::encode::{Color, Layout, samples16};
+    use trama_color::ColorProfile;
+
+    #[test]
+    fn bitmap_placement_obeys_the_native_budget_and_preserves_masked_alpha() {
+        let indexed = nodalia_raster::bmp::indexed(2, 1, &[1, 0], &[[7, 9, 10], [2, 4, 6]]).expect("fixture");
+        assert_eq!(dimensions(&indexed[..62]), Some((2, 1)));
+        assert!(decode_within(&indexed[..62], ColorProfile::Srgb, 2, 8).is_none());
+        assert!(decode_within(&indexed, ColorProfile::Srgb, 2, 5).is_none());
+        for budget in [6, 8] {
+            let (pm, assumed) = decode_within(&indexed, ColorProfile::Srgb, 2, budget).expect("fits");
+            assert!(assumed);
+            assert_eq!(pm.data(), &[2, 4, 6, 255, 7, 9, 10, 255]);
+        }
+        let rgba = nodalia_raster::bmp::samples8(2, 1, Layout::Rgba, &[10, 20, 30, 0, 50, 100, 200, 128]).expect("fixture");
+        let (pm, _) = decode_within(&rgba, ColorProfile::Srgb, 2, 8).expect("alpha");
+        assert_eq!(pm.data(), &[0, 0, 0, 0, 25, 50, 100, 128]);
+        let (small, _) = decode_within(&rgba, ColorProfile::Srgb, 1, 8).expect("thumbnail");
+        assert_eq!((small.width(), small.height()), (1, 1));
+    }
+
+    #[test]
+    fn dimensions_need_no_pixel_payload_but_check_the_header() {
+        let mut png = samples16(3, 2, Layout::Gray, &[0, 1, 2, 3, 4, u16::MAX], Color::Untagged).expect("fixture");
+        let start = png.windows(4).position(|w| w == b"IDAT").expect("image data") + 4;
+        assert_eq!(dimensions(&png[..start]), Some((3, 2)));
+        assert_eq!(dimensions(&png[..start - 1]), None);
+        png[29] ^= 1; // IHDR checksum
+        assert_eq!(dimensions(&png), None);
+    }
+
+    #[test]
+    fn png_thumbnail_resamples_native_channels_before_rounding() {
+        let samples = [0, 0, 65535, 32768, 65535, 20000, 127, 32768, 32767, 40000, 130, 32768];
+        let png = samples16(3, 1, Layout::Rgba, &samples, Color::Untagged).expect("fixture");
+        let reader = nodalia_raster::png::decode::Decoder::new(&png, 3, 24).expect("exact budget");
+        let img = png_samples(&reader).expect("16-bit samples");
+        assert_eq!(img.as_rgba16().expect("retain precision").as_raw(), &samples);
+        assert!(decode_within(&png, ColorProfile::Srgb, 1, 23).is_none());
+        let (pm, assumed) = decode_within(&png, ColorProfile::Srgb, 1, 24).expect("thumbnail");
+        assert!(assumed);
+        assert_eq!(pm.data(), &[64, 39, 43, 128]);
+    }
+
+    #[test]
+    fn png_thumbnail_counts_boundary_pixels_once_and_checks_the_tail() {
+        let mut line = [0; 250];
+        line[125] = 252;
+        let mut bytes = nodalia_raster::encode::samples8(250, 1, Layout::Gray, &line, Color::Untagged).expect("fixture");
+        let (small, assumed) = decode_within(&bytes, ColorProfile::Srgb, 48, 250).expect("thumbnail");
+        assert!(assumed);
+        assert_eq!((small.width(), small.height()), (48, 1));
+        assert_eq!(&small.data()[23 * 4..25 * 4], &[0, 0, 0, 255, 42, 42, 42, 255]);
+        let crc = bytes.len() - 13;
+        bytes[crc] ^= 1;
+        assert!(decode_within(&bytes, ColorProfile::Srgb, 48, 250).is_none());
+    }
+
+    #[test]
+    fn png_linear_gamma_is_applied_before_premultiplication() {
+        let mut png = samples16(1, 1, Layout::Rgba, &[16384, 16384, 16384, 32768], Color::Untagged).expect("fixture");
+        // Valid gAMA=1.0, with CRC, immediately after IHDR.
+        png.splice(33..33, [0, 0, 0, 4, 103, 65, 77, 65, 0, 1, 134, 160, 49, 232, 150, 95]);
+        let (pm, assumed) = decode_within(&png, ColorProfile::Srgb, 1, 8).expect("tagged image");
+        assert!(!assumed);
+        assert!(matches!(pm.data(), [r @ 67..=70,g,b,128] if r == g && g == b));
+    }
 }

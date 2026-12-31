@@ -11,6 +11,18 @@ fn invite() -> Invite {
     Invite::new("192.168.1.20:47900", "0123456789abcdef", TOKEN)
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn shared_encoding_round_trips_both_invitation_forms() -> Result<(), String> {
+    let token = crate::token::secret()?;
+    assert_eq!(token.len(), 22);
+    assert!(token.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_')));
+    let i = Invite::new("studio.local:47900", "0123456789abcdef", token);
+    assert!(Invite::parse(&i.link()).as_ref() == Ok(&i));
+    assert!(Invite::parse(&i.url()).as_ref() == Ok(&i));
+    Ok(())
+}
+
 #[test]
 fn both_forms_read_back() {
     let i = invite();

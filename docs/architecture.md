@@ -23,7 +23,7 @@ replaced.
 | L2 | `trama-plugin` | ~1.0k | Plugin manifest and the WebAssembly sandbox (wasmi, metered, memory cap, no file system, network or clock) |
 | L2 | `trama-pathops` | ~1.1k | Booleans (linesweeper), outline stroke with alignment, arrowheads |
 | L3 | `trama-render` | ~5.4k | Scene → pixels on tiny-skia (CPU): isolated layers for opacity/blend/effects, clips, masks, shadows, blurs (uniform, progressive, background), noise, texture, glass, text; banded in parallel; retained rendering of only what changed; levels of detail when zoomed out |
-| L3 | `trama-format` | ~5.2k | Native `.trama` (zip of `document.json` + images; streamed JSON), local library files, versions, REST API file JSON import (`rest/`), best-effort `.fig` import and experimental export (`fig` module) |
+| L3 | `trama-format` | ~5.2k | Native `.tra` (zip of `document.json` + images; streamed JSON), local library files, versions, REST API file JSON import (`rest/`), best-effort `.fig` import and experimental export (`fig` module) |
 | L4 | `trama-svg` | ~3.7k | SVG export and import (usvg) |
 | L4 | `trama-pdf` | ~2.3k | PDF export (krilla) with print options |
 | L4 | `trama-vectordrawable` | ~1.2k | Android Vector Drawable (XML) export: baked path data, gradients through `aapt:attr`, clip groups, compatibility modes and warnings |
@@ -65,7 +65,7 @@ express an effect.
 
 ## File I/O
 
-`.trama` is the native format (atomic saves, autosave checkpoints; the desktop app keeps
+`.tra` is the native format (atomic saves, autosave checkpoints; the desktop app keeps
 recovery copies of unsaved documents that reopen after a crash or a forced quit). Imports: REST API
 file JSON with variables and images, SVG, raster images, clipboard content and `.fig` files (best
 effort). Exports: PNG, JPG, WebP, SVG, PDF, code and `.fig` (experimental). The `.fig`

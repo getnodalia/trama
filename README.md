@@ -27,7 +27,7 @@
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/getnodalia/nodalia-web/main/assets/screens/trama/trama-dark.jpg" width="100%" alt="Trama in its dark theme editing the Ridgeline hiking app: phone screens on the canvas, the layers panel on the left and the Design panel on the right, as rounded islands on the window colour">
-  <br><sub><b>Ridgeline</b> (<a href="examples/ridgeline-app.trama">examples/ridgeline-app.trama</a>): auto layout screens built from components, with Light and Dark modes from one set of colour variables.</sub>
+  <br><sub><b>Ridgeline</b> (<a href="examples/ridgeline-app.tra">examples/ridgeline-app.tra</a>): auto layout screens built from components, with Light and Dark modes from one set of colour variables.</sub>
 </p>
 
 ---
@@ -38,7 +38,7 @@
 frames and auto layout, components and variants, vector networks, styles, variables and
 prototypes, Developer Mode hand-off and live sessions. It is a native app written in pure Rust,
 with no account, no telemetry and no cloud, and it runs on Linux, macOS, Windows and FreeBSD,
-and in the browser through WebAssembly. Its files are plain `.trama` archives on your own disk.
+and in the browser through WebAssembly. Its files are plain `.tra` archives on your own disk.
 
 Trama belongs to Nodalia's **Creator** suite with [Lienzo](https://github.com/getnodalia/lienzo)
 and [Pluma](https://github.com/getnodalia/pluma), and wears Nodalia Design: rounded islands on
@@ -62,7 +62,7 @@ the window colour, bold icons, a hamburger menu, and the suite's own window cont
   </tr>
   <tr>
     <td><sub><b>Light theme</b>: the same islands in light; the theme is chosen in Preferences.</sub></td>
-    <td><sub><b>Components and variants</b>: component sets, variant properties and the Assets panel · <code>examples/ridgeline-design-system.trama</code></sub></td>
+    <td><sub><b>Components and variants</b>: component sets, variant properties and the Assets panel · <code>examples/ridgeline-design-system.tra</code></sub></td>
   </tr>
 </table>
 
@@ -152,11 +152,11 @@ Every menu item, tool and gesture runs a command from one registry of 400+ comma
 
 ```sh
 # Headless: render and export
-trama-cli render landing.trama -o landing.png --scale 2
-trama-cli export landing.trama -o out/ --format svg
+trama-cli render landing.tra -o landing.png --scale 2
+trama-cli export landing.tra -o out/ --format svg
 
 # Run a script of commands without a window
-trama-cli run build-card.json --out card.trama
+trama-cli run build-card.json --out card.tra
 
 # Every command, with its parameters
 trama-cli commands --filter autoLayout
@@ -206,7 +206,7 @@ You need a recent stable Rust.
 ```sh
 git clone https://github.com/getnodalia/trama.git
 cd trama
-cargo run --release -p trama -- examples/ridgeline-app.trama   # the desktop app
+cargo run --release -p trama -- examples/ridgeline-app.tra   # the desktop app
 cargo run --release -p trama-server                            # the collaboration server (docs/server.md)
 cargo xtask ci                                                 # fmt, clippy, tests, layering, assets, wasm
 ```

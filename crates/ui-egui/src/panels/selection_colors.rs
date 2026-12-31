@@ -656,7 +656,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("trama-selection-colors-panel-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir(&dir).unwrap();
-        let path = dir.join("library.trama");
+        let path = dir.join("library.tra");
         let mut publisher = Session::new();
         publisher.execute("style.create", &json!({"type":"paint","name":"Ocean","value":"#00ffff"})).unwrap();
         publisher.execute("style.create", &json!({"type":"paint","name":"_Draft","value":"#ffff00"})).unwrap();

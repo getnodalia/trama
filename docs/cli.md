@@ -19,7 +19,7 @@ Failures exit with 1. The CLI never panics on input.
 
 A value that starts with `-` is written with `=`, for example `--filter=--json`, so an option never
 takes the next option as its value. Put options before `--` to pass a filename beginning with a
-dash, for example `trama-cli info --json -- --drawing.trama`. Every argument after `--` is
+dash, for example `trama-cli info --json -- --drawing.tra`. Every argument after `--` is
 literal, including a filename named `--no-system-fonts`.
 
 Not yet as RFC-0012 asks:
@@ -105,8 +105,8 @@ so are `.sketch` files saved by Sketch 48 or newer;
 `info` lists what wasn't imported as `note:` lines.
 
 ```text
-$ trama-cli info app.trama
-app.trama — App (412 nodes, 6 styles, 12 variables, 3 images)
+$ trama-cli info app.tra
+app.tra — App (412 nodes, 6 styles, 12 variables, 3 images)
 page 1 "Screens": 380 nodes, 4 top-level
   2 FRAME "Home" 393.0×852.0
   …
@@ -130,7 +130,7 @@ page 1 "Screens": 380 nodes, 4 top-level
   left out (comments, Developer Mode data, some bindings and settings…) is printed as `note:` lines;
   `docs/file-format-parity.md` lists what was checked and what is unchecked.
 - `--format xml` (or an `<out>` ending in `.xml`) writes an Android Vector Drawable, e.g.
-  `trama-cli export app.trama --node Icon -o ic_icon.xml`. What the format can't draw is
+  `trama-cli export app.tra --node Icon -o ic_icon.xml`. What the format can't draw is
   printed as `note:` lines; `--vd-compat` picks how it's handled: `bestEffort` (default:
   approximated), `exact` (left out) or `ignore` (no notes: overlapping layer opacity is dropped,
   even-odd fills keep `fillType="evenOdd"`, diamond gradients are left out). See
@@ -160,18 +160,18 @@ page 1 "Screens": 380 nodes, 4 top-level
   output intent (no CMYK profile ships with Trama), so proof against your printer's profile.
 
 ```sh
-trama-cli export app.trama -o exports/ --scale 2
-trama-cli export app.trama -o hero.svg --node "Hero"
-trama-cli export app.trama -o screens.pdf --page "Screens"
-trama-cli export app.trama -o poster.pdf --node "Poster" --bleed 3mm --crop-marks --cmyk
-trama-cli export app.trama -o handoff.fig
+trama-cli export app.tra -o exports/ --scale 2
+trama-cli export app.tra -o hero.svg --node "Hero"
+trama-cli export app.tra -o screens.pdf --page "Screens"
+trama-cli export app.tra -o poster.pdf --node "Poster" --bleed 3mm --crop-marks --cmyk
+trama-cli export app.tra -o handoff.fig
 ```
 
 ### `convert <in> <out>`
 
-By extension. Inputs: `.trama`, `.json` (Trama or REST API file JSON), `.fig` (best effort), `.sketch` (Sketch 48 or newer, best effort), `.svg` (an editable frame: groups,
+By extension. Inputs: `.tra`, `.json` (Trama or REST API file JSON), `.fig` (best effort), `.sketch` (Sketch 48 or newer, best effort), `.svg` (an editable frame: groups,
 shapes, text, gradients, masks and effects; `info` lists what it left out as `note:` lines), `.png/.jpg/.webp/.gif/.tif/.bmp`
-(an image layer). Outputs: `.trama`, `.json` (Trama JSON, pretty-printed), `.svg`,
+(an image layer). Outputs: `.tra`, `.json` (Trama JSON, pretty-printed), `.svg`,
 `.png/.jpg/.webp` (the current page rendered at 1x with its background), `.pdf` (the current page's
 frames, one page each), `.fig` (the whole file, experimental, as `export --format fig`), `.penpot`
 (the whole file as a Penpot 2.x archive, as `export --format penpot`).
@@ -243,8 +243,8 @@ them and `file.newFromTemplate` opens one as the document the following steps (a
 
 ```sh
 echo '[{"command": "file.newFromTemplate", "params": {"template": "dashboard"}}]' > start.json
-trama-cli run start.json --out dashboard.trama
-trama-cli export dashboard.trama -o dashboard.png
+trama-cli run start.json --out dashboard.tra
+trama-cli export dashboard.tra -o dashboard.png
 ```
 
 ### Confining a run: `--automation-read-root DIR` / `--automation-write-root DIR`
@@ -257,11 +257,11 @@ is refused — so a run given only a read root cannot write at all. Without eith
 reads and writes as the user who started it.
 
 ```sh
-# Renders in/doc.trama to out/ok.png and can touch nothing else.
-trama-cli render in/doc.trama -o out/ok.png \
+# Renders in/doc.tra to out/ok.png and can touch nothing else.
+trama-cli render in/doc.tra -o out/ok.png \
   --automation-read-root in --automation-write-root out
 
-trama-cli render in/doc.trama -o ./escaped.png \
+trama-cli render in/doc.tra -o ./escaped.png \
   --automation-read-root in --automation-write-root out
 # error: automation path rejected: . is outside the folders that may be written: …/out
 ```
@@ -297,7 +297,7 @@ size and SHA-256. The server's key comes from the address or, better, from the
 lists); it is never printed. The bundle is checked before it is sent and again by the server. See
 [plugins.md](plugins.md#plugin-directories).
 
-### `connect publish <file.trama> [--mappings FILE] [--dry-run]`
+### `connect publish <file.tra> [--mappings FILE] [--dry-run]`
 
 Publishes a code repository's component mappings to a design file: each link in the mappings file
 (default `trama.connect.json` in the current folder, the file Developer Mode's **Export code
@@ -309,7 +309,7 @@ is linked, nothing is saved and the exit code is 1. `--dry-run` reports what wou
 without saving. Run it from the repository, for example in CI after the mappings change:
 
 ```sh
-trama-cli connect publish ../design/ui.trama --mappings trama.connect.json
+trama-cli connect publish ../design/ui.tra --mappings trama.connect.json
 ```
 
 It takes the automation roots like the other file subcommands. See

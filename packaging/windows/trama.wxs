@@ -73,11 +73,12 @@
           <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Trama" Description="Trama interface design and prototyping" WorkingDirectory="INSTALLFOLDER" Advertise="yes" Icon="TramaIcon.exe" IconIndex="0" />
         </File>
 
-        <!-- .trama: Trama's own format; Trama is its default app. -->
+        <!-- .tra (and the older .trama): Trama's own format; Trama is its default app. -->
         <ProgId Id="Trama.Document" Description="Trama Document" Icon="TramaExe" IconIndex="0">
-          <Extension Id="trama" ContentType="application/x-trama">
+          <Extension Id="tra" ContentType="application/x-trama">
             <Verb Id="open" Command="Open" TargetFile="TramaExe" Argument="&quot;%1&quot;" />
           </Extension>
+          <Extension Id="trama" />
         </ProgId>
         <!-- SVG and images: offered under "Open with", never forced as the default. -->
         <ProgId Id="Trama.Image" Description="Image" Icon="TramaExe" IconIndex="0" />
@@ -94,6 +95,7 @@
         <!-- "Open with" app list and the Run dialog (Win+R "trama"). -->
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\trama.exe" Name="FriendlyAppName" Value="Trama" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\trama.exe\shell\open\command" Value="&quot;[#TramaExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\trama.exe\SupportedTypes" Name=".tra" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\trama.exe\SupportedTypes" Name=".trama" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\trama.exe\SupportedTypes" Name=".figcraft" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\trama.exe\SupportedTypes" Name=".svg" Value="" Type="string" />

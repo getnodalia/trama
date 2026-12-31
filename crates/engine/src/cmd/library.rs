@@ -53,7 +53,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "library.add",
             "Add library",
-            "{path (.trama file published as a library, or a share link of a file on a server: a view link is enough)}",
+            "{path (.tra file published as a library, or a share link of a file on a server: a view link is enough)}",
             true,
             add
         ),

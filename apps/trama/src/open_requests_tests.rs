@@ -14,17 +14,17 @@ fn documents_from_finder_open_and_leave_the_home_screen() {
     let dir = std::env::temp_dir().join(format!("trama-open-requests-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("BLA-001.trama");
+    let file = dir.join("BLA-001.tra");
     let mut s = Session::new();
     s.execute("file.saveAs", &json!({"path": file.to_string_lossy()})).unwrap();
 
     let mut app = FigApp::new(Session::empty(), Box::new(NoServices));
     app.ui.home = true;
     // A file that can't be read is reported and doesn't keep the others from opening.
-    open_documents(&mut app, vec![dir.join("Missing.trama"), file.clone()]);
+    open_documents(&mut app, vec![dir.join("Missing.tra"), file.clone()]);
     let paths: Vec<_> = app.session.docs.iter().map(|d| d.path.clone().map(PathBuf::from)).collect();
     assert_eq!(paths, [Some(file)]);
     assert!(!app.ui.home, "the opened document shows");
-    assert!(app.ui.last_error.as_deref().is_some_and(|e| e.contains("Missing.trama")), "{:?}", app.ui.last_error);
+    assert!(app.ui.last_error.as_deref().is_some_and(|e| e.contains("Missing.tra")), "{:?}", app.ui.last_error);
     let _ = std::fs::remove_dir_all(&dir);
 }

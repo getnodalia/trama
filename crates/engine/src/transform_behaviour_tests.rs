@@ -137,7 +137,7 @@ fn command_resize_crops_image_pixels_and_round_trips() {
     assert_eq!(s.doc().unwrap(), &original);
     ex(&mut s, "edit.redo", json!({}));
     assert_eq!(s.doc().unwrap(), &cropped);
-    let path = std::env::temp_dir().join(format!("trama-command-crop-{}.trama", std::process::id()));
+    let path = std::env::temp_dir().join(format!("trama-command-crop-{}.tra", std::process::id()));
     ex(&mut s, "file.saveAs", json!({"path": path}));
     let mut reopened = session();
     ex(&mut reopened, "file.open", json!({"path": path}));

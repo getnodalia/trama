@@ -68,7 +68,7 @@ fn other() -> Session {
 fn import(s: &mut Session, file: &Session) -> Value {
     let bytes = trama_format::save_bytes(file.doc().unwrap(), None).unwrap();
     let data = base64::engine::general_purpose::STANDARD.encode(bytes);
-    ex(s, "file.import", json!({"data": data, "name": "other.trama"}))
+    ex(s, "file.import", json!({"data": data, "name": "other.tra"}))
 }
 
 /// The layers on the pages after the first `kept` pages.

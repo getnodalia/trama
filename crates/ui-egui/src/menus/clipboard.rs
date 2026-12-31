@@ -67,8 +67,7 @@ pub fn paste(app: &mut FigApp, event_text: Option<&str>, at: Option<(f64, f64)>)
             if dev_mode_refuses(app, "edit.paste") {
                 return;
             }
-            use base64::Engine as _;
-            let b64 = base64::engine::general_purpose::STANDARD.encode(png);
+            let b64 = nodalia_base64::encode(&png);
             // One selected layer that can have fills takes the image as its top fill.
             if let [target] = app.session.selection()[..]
                 && at.is_none()
@@ -127,8 +126,7 @@ fn paste_text(app: &mut FigApp, text: &str, (cx, cy): (f64, f64), center: bool) 
             ));
         }
     } else if trama_engine::looks_like_svg(text) {
-        use base64::Engine as _;
-        let b64 = base64::engine::general_purpose::STANDARD.encode(text.as_bytes());
+        let b64 = nodalia_base64::encode(text.as_bytes());
         app.run_user("file.import", json!({"data": b64, "name": "Pasted SVG.svg", "x": cx, "y": cy, "center": center}));
     } else {
         app.run("text.create", json!({"text": text, "x": cx, "y": cy}));
@@ -140,7 +138,7 @@ fn clipboard_png(app: &mut FigApp) -> Option<(Vec<u8>, f64, f64)> {
     let clipboard_png = app.services.clipboard_get_png().filter(|png| png.len() <= crate::MAX_CLIPBOARD_PNG_BYTES);
     let (png, (w, h)) = match clipboard_png.and_then(with_pixel_size) {
         Some(readable) => readable,
-        None => with_pixel_size(encoded_clipboard_image(app)?)?,
+        None => encode_clipboard_pixels(app.services.clipboard_get_image()?)?,
     };
     let density = trama_format::pixel_density(&png);
     let (w, h) = trama_format::placed_size(w, h, density, trama_engine::cmd::create::PLACED_IMAGE_MAX_SIDE);
@@ -150,6 +148,18 @@ fn clipboard_png(app: &mut FigApp) -> Option<(Vec<u8>, f64, f64)> {
 const MAX_PASTED_IMAGE_PIXELS: u64 = 100_000_000;
 
 fn with_pixel_size(png: Vec<u8>) -> Option<(Vec<u8>, (u32, u32))> {
+    if png.starts_with(b"\x89PNG\r\n\x1a\n") {
+        use nodalia_raster::png::decode::{Decoder, Error};
+        match Decoder::new(&png, MAX_PASTED_IMAGE_PIXELS, 512 << 20) {
+            Ok(reader) => {
+                let size = reader.dimensions();
+                reader.validate().ok()?;
+                return Some((png, size));
+            }
+            Err(Error::Unsupported) => {}
+            Err(_) => return None,
+        }
+    }
     use image::ImageDecoder as _;
     let decoder = image::ImageReader::new(std::io::Cursor::new(&png)).with_guessed_format().ok()?.into_decoder().ok()?;
     let (w, h) = decoder.dimensions();
@@ -160,12 +170,15 @@ fn with_pixel_size(png: Vec<u8>) -> Option<(Vec<u8>, (u32, u32))> {
     Some((png, (w, h)))
 }
 
-fn encoded_clipboard_image(app: &mut FigApp) -> Option<Vec<u8>> {
-    let (w, h, rgba) = app.services.clipboard_get_image()?;
-    let img = image::RgbaImage::from_raw(w, h, rgba)?;
-    let mut out = std::io::Cursor::new(Vec::new());
-    img.write_to(&mut out, image::ImageFormat::Png).ok()?;
-    Some(out.into_inner())
+/// The platform supplied raw samples. Validate them before compression and
+/// reuse their dimensions, avoiding an immediate decode of our own PNG.
+fn encode_clipboard_pixels((w, h, rgba): (u32, u32, Vec<u8>)) -> Option<(Vec<u8>, (u32, u32))> {
+    use nodalia_raster::encode::{Color, rgba8};
+    if u64::from(w) * u64::from(h) > MAX_PASTED_IMAGE_PIXELS {
+        return None;
+    }
+    let png = rgba8(w, h, &rgba, Color::Untagged).ok()?;
+    Some((png, (w, h)))
 }
 
 /// The text of a selection made only of text layers, one layer per line (None for any other
@@ -179,4 +192,27 @@ pub(super) fn text_layers_text(doc: &trama_doc::Document, ids: &[trama_doc::Node
 pub(super) fn trama_svg_export(doc: &trama_doc::Document, ids: &[trama_doc::NodeId]) -> Option<String> {
     let bytes = trama_engine::cmd::file::export_bytes(doc, ids, trama_doc::ExportFormat::Svg, 1.0).ok()?;
     String::from_utf8(bytes).ok()
+}
+
+#[cfg(test)]
+mod pixel_tests {
+    use super::{encode_clipboard_pixels, with_pixel_size};
+
+    #[test]
+    fn png_validation_preserves_original_compressed_bytes_and_rejects_truncation() {
+        let (png, size) = encode_clipboard_pixels((3, 1, vec![77; 12])).unwrap();
+        assert_eq!(with_pixel_size(png.clone()), Some((png.clone(), size)));
+        assert!(with_pixel_size(png[..png.len() - 12].to_vec()).is_none());
+    }
+
+    #[test]
+    fn straight_clipboard_pixels_keep_hidden_rgb_and_row_order() {
+        let rgba = vec![37, 45, 98, 0, 1, 4, 8, 1, 99, 110, 75, 128, 4, 5, 6, 255];
+        let (png, size) = encode_clipboard_pixels((2, 2, rgba.clone())).unwrap();
+        assert_eq!(size, (2, 2));
+        assert_eq!(image::load_from_memory(&png).unwrap().to_rgba8().into_raw(), rgba);
+        for (w, h) in [(0, 4), (1, 3), (2, 3), (u32::MAX, u32::MAX)] {
+            assert!(encode_clipboard_pixels((w, h, rgba.clone())).is_none());
+        }
+    }
 }

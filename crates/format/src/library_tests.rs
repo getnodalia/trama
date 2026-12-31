@@ -1,4 +1,4 @@
-//! Published libraries inside `.trama` archives.
+//! Published libraries inside `.tra` archives.
 
 use std::io::{Read, Write};
 

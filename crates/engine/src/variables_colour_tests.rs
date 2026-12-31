@@ -334,7 +334,7 @@ fn calculations_survive_save_and_load() {
     );
     let dir = std::env::temp_dir().join(format!("trama-colour-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("d.trama");
+    let path = dir.join("d.tra");
     ex(&mut s, "file.save", json!({"path": path.to_string_lossy()}));
     let mut t = Session::new();
     ex(&mut t, "file.open", json!({"path": path.to_string_lossy()}));

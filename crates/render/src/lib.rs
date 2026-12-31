@@ -497,11 +497,10 @@ fn write_encoded(
     enc.write_image(pixels, p.width(), p.height(), kind).map_err(|e| e.to_string())
 }
 
-/// Encode as PNG, with an `iCCP` chunk when `icc` is given.
-fn png_with(p: &Pixmap, icc: Option<Vec<u8>>) -> Result<Vec<u8>, String> {
-    let mut out = Vec::new();
-    write_encoded(image::codecs::png::PngEncoder::new(&mut out), &to_rgba8(p), p, image::ExtendedColorType::Rgba8, icc)?;
-    Ok(out)
+/// Stream the premultiplied surface directly. Write the colour declaration
+/// ahead of IDAT so a tagged export needs no second copy of the PNG.
+fn png_with(p: &Pixmap, color: nodalia_raster::encode::Color<'_>) -> Result<Vec<u8>, String> {
+    nodalia_raster::encode::premultiplied_rgba8(p.width(), p.height(), p.data(), color).map_err(|e| format!("PNG encode: {e:?}"))
 }
 
 /// Encode as JPEG over `background` (JPEG has no alpha), with an ICC profile when given.
@@ -532,7 +531,7 @@ fn webp_with(p: &Pixmap, icc: Option<Vec<u8>>) -> Result<Vec<u8>, String> {
 
 /// Encode as PNG (untagged).
 pub fn encode_png(p: &Pixmap) -> Result<Vec<u8>, String> {
-    png_with(p, None)
+    png_with(p, nodalia_raster::encode::Color::Untagged)
 }
 
 /// Encode as JPEG over `background` (JPEG has no alpha).
@@ -559,8 +558,12 @@ pub fn encode_export_with(p: &Pixmap, format: ExportFormat, profile: ColorProfil
     let icc = (!profile.is_srgb()).then(|| profile.icc());
     match format {
         ExportFormat::Png => {
-            let png = png_with(p, icc)?;
-            Ok(if profile.is_srgb() { png_insert_chunk(png, b"sRGB", &[0]) } else { png_insert_chunk(png, b"cICP", &profile.cicp()) })
+            use nodalia_raster::encode::Color as PngColor;
+            let color = match icc.as_deref() {
+                Some(icc) => PngColor::Profile { icc, cicp: profile.cicp() },
+                None => PngColor::Srgb,
+            };
+            png_with(p, color)
         }
         ExportFormat::Jpg => jpeg_with(p, Color::WHITE, quality, Some(profile.icc())),
         ExportFormat::Webp => webp_with(p, icc),
@@ -576,15 +579,13 @@ pub fn png_insert_chunk(png: Vec<u8>, kind: &[u8; 4], data: &[u8]) -> Vec<u8> {
     if head.get(12..16) != Some(b"IHDR".as_slice()) {
         return png;
     }
-    let mut crc = crc32fast::Hasher::new();
-    crc.update(kind);
-    crc.update(data);
+    let crc = nodalia_inflate::extend_crc32(nodalia_inflate::crc32(kind), data);
     let mut out = Vec::with_capacity(png.len() + 12 + data.len());
     out.extend_from_slice(head);
     out.extend_from_slice(&(data.len() as u32).to_be_bytes());
     out.extend_from_slice(kind);
     out.extend_from_slice(data);
-    out.extend_from_slice(&crc.finalize().to_be_bytes());
+    out.extend_from_slice(&crc.to_be_bytes());
     out.extend_from_slice(rest);
     out
 }

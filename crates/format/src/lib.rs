@@ -1,4 +1,4 @@
-//! The native `.trama` format.
+//! The native `.tra` format.
 //!
 //! A zip archive holding `document.json` (the [`Document`] as JSON, with a `format`/`version`
 //! header; layer fields at their default values are left out and read back as those defaults),
@@ -47,14 +47,14 @@ pub use nodalia_trama_format::{
     MAX_VERSION_INDEX, MAX_VERSION_NAME, MAX_VERSIONS, ReadBudget, VERSION, VersionEntry as NativeVersionEntry, VersionIndex as NativeVersionIndex,
     clip, document_limit, is_valid_version_id,
 };
-/// Trama's own extension. The shared format crate names the original one, which stays readable
+/// Trama's own extension. The shared format crate names another one, which stays readable
 /// through [`OLDER_EXTENSIONS`].
-pub const EXTENSION: &str = "trama";
-/// Extensions Trama's own documents were saved under before the app had its name: they open, and
-/// save, like `.trama` files (the contents are the same format).
-pub const OLDER_EXTENSIONS: &[&str] = &["figcraft"];
+pub const EXTENSION: &str = "tra";
+/// Extensions Trama's own documents were saved under before: they open, and
+/// save, like `.tra` files (the contents are the same format).
+pub const OLDER_EXTENSIONS: &[&str] = &["trama", "figcraft"];
 
-/// Whether `ext` (any case, no dot) names Trama's own document format: `.trama`, or an
+/// Whether `ext` (any case, no dot) names Trama's own document format: `.tra`, or an
 /// [`OLDER_EXTENSIONS`] one.
 pub fn is_native_extension(ext: &str) -> bool {
     ext.eq_ignore_ascii_case(EXTENSION) || OLDER_EXTENSIONS.iter().any(|old| ext.eq_ignore_ascii_case(old))
@@ -456,17 +456,17 @@ fn put_json(z: &mut nodalia_trama_format::ArchiveWriter, name: &str, doc: &Docum
     z.add_document_json(name, &FiniteValue(doc), &native_image_index(doc)).map_err(io_err)
 }
 
-/// Write a `.trama` archive to bytes.
+/// Write a `.tra` archive to bytes.
 pub fn save_bytes(doc: &Document, thumbnail_png: Option<&[u8]>) -> Result<Vec<u8>, FormatError> {
     save_bytes_with_versions(doc, thumbnail_png, &[])
 }
 
-/// Write a `.trama` archive with a version history (oldest first) to bytes.
+/// Write a `.tra` archive with a version history (oldest first) to bytes.
 pub fn save_bytes_with_versions(doc: &Document, thumbnail_png: Option<&[u8]>, versions: &[Version]) -> Result<Vec<u8>, FormatError> {
     save_bytes_with_history(doc, thumbnail_png, versions, &[])
 }
 
-/// Write a `.trama` archive with a version history (oldest first) and branches to bytes.
+/// Write a `.tra` archive with a version history (oldest first) and branches to bytes.
 pub fn save_bytes_with_history(
     doc: &Document,
     thumbnail_png: Option<&[u8]>,
@@ -561,11 +561,12 @@ fn put_versions(z: &mut nodalia_trama_format::ArchiveWriter, dir: &str, versions
     Ok(())
 }
 
-/// Read a `.trama` archive (or bare JSON) from bytes. Returns the document and any repairs made.
+/// Read a `.tra` archive (or bare JSON) from bytes. Returns the document and any repairs made.
 pub fn load_bytes(bytes: &[u8]) -> Result<(Document, Vec<String>), FormatError> {
     load_bytes_with_versions(bytes).map(|l| (l.doc, l.issues))
 }
 
+#[cfg(test)]
 /// The members of a zip archive whose names are valid.
 ///
 /// zip 9 reports a member name it can't decode as an error. An importer never reads such a member by
@@ -574,12 +575,14 @@ pub(crate) trait ValidNames {
     fn valid_names(&self) -> std::vec::IntoIter<String>;
 }
 
+#[cfg(test)]
 impl<R: Read + Seek> ValidNames for zip::ZipArchive<R> {
     fn valid_names(&self) -> std::vec::IntoIter<String> {
         self.file_names().filter_map(|name| name.ok().map(|name| name.into_owned())).collect::<Vec<_>>().into_iter()
     }
 }
 
+#[cfg(test)]
 /// Read a member from a foreign ZIP archive, refusing entries larger than `limit`.
 pub(crate) fn read_member<R: Read + std::io::Seek>(z: &mut zip::ZipArchive<R>, name: &str, limit: u64) -> Result<Vec<u8>, FormatError> {
     let f = z.by_name(name).map_err(|e| FormatError::Corrupt(format!("{name}: {e}")))?;
@@ -597,7 +600,7 @@ pub(crate) fn read_member<R: Read + std::io::Seek>(z: &mut zip::ZipArchive<R>, n
 /// The remaining archive-wide expansion budget while the app maps native records.
 pub(crate) type Unpacked = ReadBudget;
 
-/// Read a `.trama` archive (or bare JSON) with its version history.
+/// Read a `.tra` archive (or bare JSON) with its version history.
 pub fn load_bytes_with_versions(bytes: &[u8]) -> Result<Loaded, FormatError> {
     load_within(bytes, IMAGE_BUDGET)
 }

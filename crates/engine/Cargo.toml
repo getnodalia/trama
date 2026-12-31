@@ -28,7 +28,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 log = { workspace = true }
-base64 = { workspace = true }
+nodalia-base64 = { workspace = true }
 regex = { workspace = true }
 deunicode = { workspace = true }
 same-file = { workspace = true }
@@ -41,6 +41,7 @@ nodalia-font-store = { workspace = true, features = ["bundled-index"] }
 nodalia-font-catalog = { workspace = true }
 
 [dev-dependencies]
+base64 = { workspace = true }
 zip = { workspace = true }
 wat = { workspace = true }
 image = { workspace = true }

@@ -9,10 +9,10 @@ description = "Trama egui frontend (the Figma-style UI: canvas, toolbar, layers,
 workspace = true
 
 [dependencies]
-nodalia-arco = { git = "https://github.com/getnodalia/nodalia-design", rev = "48b31a2c56e357e1d02616ac48fe7f03220eba20", features = ["color-emoji"] }
+nodalia-raster = { workspace = true }
 nodalia-app-icon = { workspace = true }
 nodalia-theme = { workspace = true, features = ["creator"] }
-nodalia-typography = { workspace = true }
+nodalia-arco = { workspace = true }
 nodalia-ui = { workspace = true }
 trama-geom = { workspace = true }
 trama-color = { workspace = true }
@@ -28,7 +28,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 log = { workspace = true }
 chrono = { workspace = true }
-base64 = { workspace = true }
+nodalia-base64 = { workspace = true }
 image = { workspace = true }
 egui_extras = { workspace = true }
 web-time = "1.1.0"
@@ -37,6 +37,7 @@ web-time = "1.1.0"
 toml = "1"
 
 [dev-dependencies]
+base64 = { workspace = true }
 wat = { workspace = true }
 # Keep the test font features explicit; production uses the same bundled fallback faces.
 # Dependency dev-features do not propagate into app release builds.

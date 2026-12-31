@@ -7,7 +7,6 @@
 
 use std::sync::Arc;
 
-use base64::Engine as _;
 use serde_json::json;
 use trama_engine::branches::{needs_copy, recovery_copy, stamp};
 use trama_engine::doc::Document;
@@ -56,10 +55,9 @@ impl Unsaved {
 
     /// Each file as a saved `.trama` file in base64 (one that can't be written is left out).
     pub fn files(&self) -> Vec<String> {
-        let b64 = base64::engine::general_purpose::STANDARD;
         self.0
             .iter()
-            .filter_map(|c| trama_format::save_bytes_with_history(&c.doc, None, &c.versions, &c.branches).ok().map(|b| b64.encode(b)))
+            .filter_map(|c| trama_format::save_bytes_with_history(&c.doc, None, &c.versions, &c.branches).ok().map(|b| nodalia_base64::encode(&b)))
             .collect()
     }
 }

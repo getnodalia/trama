@@ -9,7 +9,7 @@ use crate::cmd::file::FileSnapshot;
 fn temp_file(name: &str) -> String {
     let dir = std::env::temp_dir().join(format!("trama-disk-changes-{}-{name}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    dir.join("TESTE.trama").to_string_lossy().into_owned()
+    dir.join("TESTE.tra").to_string_lossy().into_owned()
 }
 
 /// What the file on disk names its first page.

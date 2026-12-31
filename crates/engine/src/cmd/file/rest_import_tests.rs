@@ -1,3 +1,5 @@
+use base64::Engine as _;
+
 use super::*;
 
 /// A synthetic REST API file JSON: a component with a text layer, an instance of it whose text
@@ -120,7 +122,7 @@ fn open_takes_data_and_a_name_as_a_new_unsaved_document() {
     let data = base64::engine::general_purpose::STANDARD.encode(&bytes);
     let mut s = Session::new();
     let recent = s.prefs.recent_files.clone();
-    let r = s.execute("file.open", &json!({"data": data, "name": "Dropped.trama"})).unwrap();
+    let r = s.execute("file.open", &json!({"data": data, "name": "Dropped.tra"})).unwrap();
     let open = s.docs.len();
     assert_eq!(r["index"], open - 1, "a document of its own, made active");
     assert_eq!(s.ds().unwrap().path, None, "no path to save over");
@@ -139,7 +141,7 @@ fn save_as_data_hands_back_the_file_and_marks_it_saved_once_delivered() {
     assert!(s.execute("file.saveAs", &json!({})).is_err(), "no path and no data: still asks for a path");
     let recent = s.prefs.recent_files.clone();
     let r = s.execute("file.saveAs", &json!({"data": true})).unwrap();
-    assert_eq!(r["name"], "Untitled.trama");
+    assert_eq!(r["name"], "Untitled.tra");
     assert!(s.ds().unwrap().is_dirty(), "not delivered yet: a refused download must not lose the edits");
     s.execute("file.markSaved", &json!({})).unwrap();
     assert!(!s.ds().unwrap().is_dirty());
@@ -150,16 +152,32 @@ fn save_as_data_hands_back_the_file_and_marks_it_saved_once_delivered() {
     assert!(t.doc().unwrap().nodes().any(|n| matches!(n.kind, NodeKind::Rectangle)), "the bytes reopen");
 }
 
+fn rectangle_png() -> Vec<u8> {
+    let mut d = Document::new("x");
+    let p = d.first_page().unwrap();
+    let id = d.create(p, NodeKind::Rectangle, "R", 0.0, 0.0, 3.0, 2.0).unwrap();
+    export_bytes(&d, &[id], ExportFormat::Png, 1.0).unwrap()
+}
+
+#[test]
+fn raster_import_places_the_original_pixels_without_a_file_path() {
+    let png = rectangle_png();
+    let data = format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(&png));
+    let mut s = Session::new();
+    let r = s.execute("file.import", &json!({"data": data, "name": "Photo.png", "x": 10, "y": 17})).unwrap();
+    let doc = s.doc().unwrap();
+    let image = doc.images.get(r["image"].as_str().unwrap()).unwrap();
+    assert_eq!((image.width, image.height), (3, 2));
+    assert_eq!(image.bytes.as_slice(), png.as_slice());
+    let layer = doc.nodes().find(|node| node.name == "Photo").unwrap();
+    assert_eq!(layer.transform, trama_geom::Affine::translate((10., 17.)));
+}
+
 #[test]
 fn open_and_import_rest_json() {
     let dir = std::env::temp_dir().join(format!("trama-rest-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("images")).unwrap();
-    let png = {
-        let mut d = Document::new("x");
-        let p = d.first_page().unwrap();
-        let id = d.create(p, NodeKind::Rectangle, "R", 0.0, 0.0, 3.0, 2.0).unwrap();
-        export_bytes(&d, &[id], ExportFormat::Png, 1.0).unwrap()
-    };
+    let png = rectangle_png();
     std::fs::write(dir.join("images").join("photo1.png"), &png).unwrap();
     let path = dir.join("kit.json");
     std::fs::write(&path, serde_json::to_vec(&kit()).unwrap()).unwrap();

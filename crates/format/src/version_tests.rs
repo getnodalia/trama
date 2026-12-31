@@ -1,4 +1,4 @@
-//! The version history in `.trama` files: round trips, files without versions, damaged entries.
+//! The version history in `.tra` files: round trips, files without versions, damaged entries.
 
 use std::io::Write;
 use std::sync::Arc;
@@ -153,7 +153,7 @@ fn saving_refuses_bad_version_ids() {
 
 #[test]
 fn documents_saved_under_the_old_extension_are_native_files() {
-    for ext in ["trama", "TRAMA", "figcraft", "FigCraft"] {
+    for ext in ["tra", "TRA", "trama", "TRAMA", "figcraft", "FigCraft"] {
         assert!(is_native_extension(ext), "{ext}");
     }
     for ext in ["fig", "json", "", "tramas"] {

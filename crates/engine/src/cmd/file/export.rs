@@ -1,7 +1,16 @@
 use super::load::{ext, write};
 use super::save::thumbnail;
-use super::*;
+use super::{
+    Document, EngineError, ExportFormat, ExportSetting, ExportSize, Node, NodeId, NodeKind, PrintSettings, Result, Session, Value, bad, bool_of,
+    boolean, color_profile_param, export_file, get, id, json, num_or, string, targets, vd_compat_param,
+};
 use crate::params::{f64_of, req_targets};
+
+/// Move the encoded payload into the response without serializing it again.
+fn with_data(mut metadata: Value, bytes: &[u8]) -> Value {
+    metadata["data"] = Value::String(nodalia_base64::encode(bytes));
+    metadata
+}
 
 /// Encode `ids` (or the page) in `format` at `scale`.
 pub fn export_bytes(doc: &Document, ids: &[NodeId], format: ExportFormat, scale: f64) -> Result<Vec<u8>> {
@@ -113,7 +122,7 @@ pub(super) fn export(s: &mut Session, p: &Value) -> Result<Value> {
             write(&path, &bytes)?;
             json!({"path": path, "bytes": bytes.len(), "format": format.ext()})
         }
-        None => json!({"format": format.ext(), "data": base64::engine::general_purpose::STANDARD.encode(&bytes)}),
+        None => with_data(json!({"format": format.ext()}), &bytes),
     };
     // Android Vector Drawables say what they changed or left out (an empty list when nothing).
     if format == ExportFormat::VectorDrawable {
@@ -132,7 +141,7 @@ pub(super) fn export_fig(s: &mut Session, p: &Value) -> Result<Value> {
             write(&path, &bytes)?;
             Ok(json!({"path": path, "bytes": bytes.len(), "format": "fig", "warnings": warnings}))
         }
-        None => Ok(json!({"format": "fig", "data": base64::engine::general_purpose::STANDARD.encode(&bytes), "warnings": warnings})),
+        None => Ok(with_data(json!({"format": "fig", "warnings": warnings}), &bytes)),
     }
 }
 
@@ -143,7 +152,7 @@ fn export_penpot(s: &mut Session, p: &Value) -> Result<Value> {
             write(&path, &bytes)?;
             Ok(json!({"path": path, "bytes": bytes.len(), "format": "penpot", "warnings": warnings}))
         }
-        None => Ok(json!({"format": "penpot", "data": base64::engine::general_purpose::STANDARD.encode(&bytes), "warnings": warnings})),
+        None => Ok(with_data(json!({"format": "penpot", "warnings": warnings}), &bytes)),
     }
 }
 
@@ -390,7 +399,7 @@ pub(super) fn export_layers(s: &mut Session, p: &Value) -> Result<Value> {
                 f["path"] = json!(path);
             }
             None if zip => add_member(&mut members, job.file.as_str(), bytes, MAX_ZIP_BYTES)?,
-            None => f["data"] = json!(base64::engine::general_purpose::STANDARD.encode(&bytes)),
+            None => f["data"] = Value::String(nodalia_base64::encode(&bytes)),
         }
         files.push(f);
     }
@@ -398,7 +407,7 @@ pub(super) fn export_layers(s: &mut Session, p: &Value) -> Result<Value> {
     let mut r = json!({"files": files, "skipped": ids.len().saturating_sub(with_settings.len())});
     if zip {
         let archive = trama_format::zip_files(members.iter().map(|(n, b)| (*n, b.as_slice()))).map_err(|e| EngineError::Other(e.to_string()))?;
-        r["data"] = json!(base64::engine::general_purpose::STANDARD.encode(&archive));
+        r["data"] = Value::String(nodalia_base64::encode(&archive));
     }
     Ok(r)
 }
@@ -436,7 +445,7 @@ pub(super) fn export_frames_pdf(s: &mut Session, p: &Value) -> Result<Value> {
             write(&path, &bytes)?;
             Ok(json!({"path": path, "bytes": bytes.len(), "pages": pages}))
         }
-        None => Ok(json!({"format": "pdf", "pages": pages, "data": base64::engine::general_purpose::STANDARD.encode(&bytes)})),
+        None => Ok(with_data(json!({"format": "pdf", "pages": pages}), &bytes)),
     }
 }
 

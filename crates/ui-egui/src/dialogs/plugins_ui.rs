@@ -119,9 +119,8 @@ pub fn start(app: &mut FigApp, id: &str, command: &str) {
 /// where it goes in Trama's own save dialog, or the browser downloads it. The plugin never learns
 /// the path.
 pub(crate) fn save_file(app: &mut FigApp, data: &Value) {
-    use base64::Engine as _;
     let name = data["name"].as_str().unwrap_or_default().to_string();
-    let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(data["data"].as_str().unwrap_or_default()) else {
+    let Some(bytes) = nodalia_base64::decode(data["data"].as_str().unwrap_or_default()) else {
         app.toast(tr("Couldn't save the file"));
         return;
     };
@@ -686,8 +685,7 @@ fn image(ui: &mut Ui, p: &Param, t: &Tokens) {
 /// A panel image's texture: its base64 decoded, then the picture (at most [`IMAGE_MAX_SIDE`]
 /// pixels on a side, checked before it is decoded), scaled to twice the field's width.
 fn decode_image(ctx: &Context, data: &str) -> Option<egui::TextureHandle> {
-    use base64::Engine as _;
-    let bytes = base64::engine::general_purpose::STANDARD.decode(data.trim()).ok()?;
+    let bytes = nodalia_base64::decode(data.trim())?;
     let (w, h) = trama_render::images::dimensions(&bytes)?;
     if w > IMAGE_MAX_SIDE || h > IMAGE_MAX_SIDE {
         return None;

@@ -5,7 +5,6 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::time::Duration;
 
-use base64::Engine as _;
 use serde_json::{Value, json};
 
 /// Something that answers the Trama control-channel methods (`engine.execute`,
@@ -73,7 +72,7 @@ pub fn page_children<B: Backend + ?Sized>(b: &mut B) -> Result<Vec<u64>, String>
 pub fn decode_data(v: &Value) -> Result<Vec<u8>, String> {
     let d = v.get("data").and_then(Value::as_str).ok_or("the export returned no data")?;
     let d = d.split_once(',').map(|(_, b)| b).unwrap_or(d);
-    base64::engine::general_purpose::STANDARD.decode(d.trim()).map_err(|e| format!("bad base64 from the app: {e}"))
+    nodalia_base64::decode(d.trim()).ok_or_else(|| "bad base64 from the app: expected standard padding and alphabet".to_owned())
 }
 
 /// The longest reply line we read from the app (512 MiB). The app's window captures alone reach

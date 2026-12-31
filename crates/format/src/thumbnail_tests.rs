@@ -1,4 +1,4 @@
-//! Reading the picture a saved file carries: from `.trama` and `.fig` archives and image files,
+//! Reading the picture a saved file carries: from `.tra` and `.fig` archives and image files,
 //! and `None` (never a panic) for missing, damaged, oversized and non-zip input.
 
 use std::io::{Cursor, Write};
@@ -42,7 +42,7 @@ fn a_trama_file_gives_its_thumbnail() {
     assert_eq!((t.width, t.height, t.rgba.len()), (40, 20, 40 * 20 * 4));
     assert_eq!(t.rgba.get(..4), Some([10, 20, 30, 255].as_slice()));
     // And from disk.
-    let path = dir("trama").join("a.trama");
+    let path = dir("trama").join("a.tra");
     std::fs::write(&path, &bytes).unwrap();
     assert_eq!(file_thumbnail(&path, 640), Some(t));
 }
@@ -105,22 +105,20 @@ fn files_on_disk_by_kind() {
     let svg = d.join("icon.svg");
     std::fs::write(&svg, "<svg xmlns='http://www.w3.org/2000/svg'/>").unwrap();
     assert_eq!(file_thumbnail(&svg, 640), None);
-    assert_eq!(file_thumbnail(&d.join("gone.trama"), 640), None);
-    // A `.trama` that is plain JSON, and one that is junk.
-    let json = d.join("plain.trama");
+    assert_eq!(file_thumbnail(&d.join("gone.tra"), 640), None);
+    // A `.tra` that is plain JSON, and one that is junk.
+    let json = d.join("plain.tra");
     std::fs::write(&json, "{}").unwrap();
     assert_eq!(file_thumbnail(&json, 640), None);
     let junk = d.join("junk.fig");
     std::fs::write(&junk, [0xFFu8; 64]).unwrap();
     assert_eq!(file_thumbnail(&junk, 640), None);
     // A folder named like a file.
-    let folder = d.join("folder.trama");
+    let folder = d.join("folder.tra");
     std::fs::create_dir_all(&folder).unwrap();
     assert_eq!(file_thumbnail(&folder, 640), None);
-    let kinds: Vec<FileKind> = ["a.trama", "a.FIG", "a.Sketch", "a.svg", "a.jpeg", "a.webp", "a.txt", "noext"]
-        .iter()
-        .map(|p| FileKind::of(std::path::Path::new(p)))
-        .collect();
+    let kinds: Vec<FileKind> =
+        ["a.tra", "a.FIG", "a.Sketch", "a.svg", "a.jpeg", "a.webp", "a.txt", "noext"].iter().map(|p| FileKind::of(std::path::Path::new(p))).collect();
     assert_eq!(
         kinds,
         [FileKind::Trama, FileKind::Fig, FileKind::Sketch, FileKind::Svg, FileKind::Image, FileKind::Image, FileKind::Other, FileKind::Other]
@@ -141,7 +139,7 @@ fn doc_on(rgb: [f32; 3]) -> Document {
 fn previews_carry_the_first_pages_colour() {
     use crate::thumbnail::{Preview, archive_preview, file_preview};
     let thumb = png(8, 4);
-    // `.trama`: the first page's background from document.json.
+    // `.tra`: the first page's background from document.json.
     let bytes = crate::save_bytes(&doc_on([0.1, 0.2, 0.3]), Some(&thumb)).unwrap();
     let p = archive_preview(Cursor::new(&bytes), 640);
     assert_eq!(p.page, Some([0.1, 0.2, 0.3, 1.0]));
@@ -176,7 +174,7 @@ fn previews_carry_the_first_pages_colour() {
     assert_eq!(archive_preview(Cursor::new(zip(&[("document.json", doc)])), 640).page, Some([1.0, 0.0, 0.5, 1.0]));
     // Not an archive, or no file at all.
     assert_eq!(archive_preview(Cursor::new(b"junk".to_vec()), 640), Preview::default());
-    assert_eq!(file_preview(std::path::Path::new("/nonexistent/x.trama"), 640), Preview::default());
+    assert_eq!(file_preview(std::path::Path::new("/nonexistent/x.tra"), 640), Preview::default());
     let d = dir("preview");
     let svg = d.join("a.svg");
     std::fs::write(&svg, "<svg/>").unwrap();
@@ -203,4 +201,20 @@ fn sketch_files_show_their_preview_png() {
     let junk = d.join("junk.sketch");
     std::fs::write(&junk, [0xFFu8; 64]).unwrap();
     assert_eq!(file_preview(&junk, 640), Preview::default());
+}
+
+#[test]
+fn sketch_preview_checks_the_selected_part_even_beside_a_large_document() {
+    use crate::thumbnail::sketch_preview_png;
+    use nodalia_zip::{Compression, Writer};
+
+    let mut writer = Writer::new();
+    writer.add("document.json", &vec![0; 1024 * 1024], Compression::Stored).unwrap();
+    let preview = png(17, 29);
+    writer.add("previews/preview.png", &preview, Compression::Deflated).unwrap();
+    let mut archive = writer.finish().unwrap();
+    assert_eq!(sketch_preview_png(Cursor::new(&archive)), Some(preview));
+    let local = archive.windows(4).rposition(|w| w == b"PK\x03\x04").unwrap();
+    archive[local + 14] ^= 1;
+    assert!(sketch_preview_png(Cursor::new(&archive)).is_none());
 }

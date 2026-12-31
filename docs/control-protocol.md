@@ -4,7 +4,7 @@ The desktop app can be driven by other programs (tests, scripts, `trama-cli mcp 
 sibling Nodalia apps) through a loopback socket:
 
 ```sh
-cargo run -p trama -- --control 7979 [file.trama|file.svg|image]
+cargo run -p trama -- --control 7979 [file.tra|file.svg|image]
 ```
 
 The app listens on `127.0.0.1:<port>` only. Each connection carries **newline-delimited JSON**:

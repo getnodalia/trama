@@ -22,7 +22,7 @@ are per document: an app hosts, joins and publishes several files at once (see H
 joining). The rest is the plan the next implementation PRs follow and update;
 sections say what is built.
 
-Goal: several people edit the same `.trama` file at the same time and see each other's edits,
+Goal: several people edit the same `.tra` file at the same time and see each other's edits,
 cursors and selections live, on the desktop app and in the browser, without a central cloud
 service being required.
 
@@ -279,7 +279,7 @@ Server → client:
 | `Refused {reason}` | The connection is refused (protocol version, token, session full, a message out of place). |
 | `Pong` | Keep-alive. |
 | `Admin {ready \| published {file, edit, view} \| files \| links \| link \| done \| failed {reason}}` | A managing connection's answer: the key is right, a published file with its first two links (tokens shown once), listings, a new link, done, or why not. |
-| `Library {ready {access} \| library {version, archive} \| unchanged {version} \| empty \| published {version} \| usage [{usage, updated}] \| failed {reason} \| noted \| detached [{detached, updated}] \| actions [{week, component, insertions, detachments}] \| assets [{file, styles, variables}]}` | A library connection's answer: the link is right (with its access), the library (a `.trama` archive holding it), no newer version, no library yet, kept, the usage reports, or why not; then (newer) a detach report kept, and the detach reports. |
+| `Library {ready {access} \| library {version, archive} \| unchanged {version} \| empty \| published {version} \| usage [{usage, updated}] \| failed {reason} \| noted \| detached [{detached, updated}] \| actions [{week, component, insertions, detachments}] \| assets [{file, styles, variables}]}` | A library connection's answer: the link is right (with its access), the library (a `.tra` archive holding it), no newer version, no library yet, kept, the usage reports, or why not; then (newer) a detach report kept, and the detach reports. |
 | `Signal {client_id, signal: {kind, text}}` | Someone's cursor chat or spotlight, cleaned by the server; `ready` (about the client itself, after its welcome): signals may be sent. Only to clients whose hello announced `signals`. |
 | `Hosting {open, operator, terms, idle_secs, max_file_mb, expires?}` | The answer to `OpenHosting`, and after a welcome to clients whose hello announced `hosting`: anyone may publish, how to reach the operator, the terms (a URL), how long files published without the key are kept unopened, the largest file, and this file's expiry (seconds since 1970). |
 | `Admin {hosted {file, edit, view, owner, expires?} \| listing [row] \| reports [report] \| blocked [ip]}` | A file published without the key with its links and owner token (shown once), and the answers to the later managing requests. |
@@ -821,7 +821,7 @@ resuming with its offline edits, and leaving the session going back to snapshot 
   version (edit links only), or read the usage reports. Requests are one-shot: the app opens a
   connection, asks and closes it.
 - **What is kept.** The published library a library file holds (manifest and snapshot with
-  per-asset versions) travels as a small `.trama` archive holding only it. The server reads it
+  per-asset versions) travels as a small `.tra` archive holding only it. The server reads it
   in full with the limits a library file is read with, requires the file's library id once one is
   kept and a newer version, then writes it beside the file in a file of its own
   (`library-<version>.bin`, atomically) and only then records id, name and version in the file's

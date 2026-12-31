@@ -14,10 +14,10 @@ This product bundles no third-party fonts, icons or images in the repository: ev
 drawn in code and original, and the app icon is Nodalia's own. The per-file list (author, source, license) of any bundled
 asset is in ATTRIBUTION.md.
 
-The interface typeface, Inter (variable font, unmodified), comes from the nodalia-typography
-crate of getnodalia/nodalia-design and is compiled into the binary. Inter is Copyright (c) The
-Inter Project Authors (https://github.com/rsms/inter) and licensed under the SIL Open Font
-License 1.1; the licence text is distributed with that crate (`nodalia_typography::INTER_LICENCE`).
+The interface typefaces, Nodalia Arco and Nodalia Arco Mono, come from the nodalia-arco crate of
+getnodalia/nodalia-design and are compiled into the binary. They are Copyright 2026 The Nodalia
+Project Authors (https://github.com/getnodalia/foundation) and licensed under the SIL Open Font
+License 1.1; the licence text is distributed with that crate (`nodalia_arco::LICENCE`).
 
 Release builds made with the optional craft-fonts build input (CRAFT_FONTS_DIR, getnodalia/foundation's vendor/craft-fonts/main branch) embed the fonts
 listed in ATTRIBUTION.md (Inter and others, SIL Open Font License 1.1); each package carries their

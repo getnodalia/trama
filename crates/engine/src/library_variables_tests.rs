@@ -144,7 +144,7 @@ fn assert_copies_read_only(s: &mut Session, local: &str) {
 /// `bind_alias_mode_read_only_and_updates`: saved and reopened, the file renders without the library.
 fn reopened_without_library(s: &mut Session, d: &std::path::Path, lib_path: &str, lid: &str, outer: NodeId) {
     // Saved and reopened, the copies, records and bindings stay; the file renders without the library.
-    let user_path = path_str(&d.join("app.trama"));
+    let user_path = path_str(&d.join("app.tra"));
     ex(s, "file.saveAs", json!({"path": user_path}));
     std::fs::remove_file(lib_path).unwrap();
     let mut t = Session::empty();
@@ -186,7 +186,7 @@ fn library_update_follows(s: &mut Session, lib: &mut Session, local: &str, [inne
 #[test]
 fn bind_alias_mode_read_only_and_updates() {
     let d = dir("flow");
-    let lib_path = path_str(&d.join("theme.trama"));
+    let lib_path = path_str(&d.join("theme.tra"));
     let mut lib = Session::new();
     theme(&mut lib);
     let lid = publish_to(&mut lib, &lib_path);
@@ -270,7 +270,7 @@ fn bind_alias_mode_read_only_and_updates() {
 #[test]
 fn library_colour_calculations_read_the_copies() {
     let d = dir("calc");
-    let lib_path = path_str(&d.join("theme.trama"));
+    let lib_path = path_str(&d.join("theme.tra"));
     let mut lib = Session::new();
     theme(&mut lib);
     ex(
@@ -328,7 +328,7 @@ fn library_colour_calculations_read_the_copies() {
 #[test]
 fn library_components_keep_their_variable_bindings() {
     let d = dir("components");
-    let lib_path = path_str(&d.join("kit.trama"));
+    let lib_path = path_str(&d.join("kit.tra"));
     let mut lib = Session::new();
     theme(&mut lib);
     let f = idv(&ex(&mut lib, "frame.create", json!({"x": 0, "y": 0, "width": 100, "height": 40, "name": "Chip"})));
@@ -373,7 +373,7 @@ fn library_components_keep_their_variable_bindings() {
     healthy(&s);
 
     // Another file importing these pages brings the copies and their records along.
-    let user_path = path_str(&d.join("user.trama"));
+    let user_path = path_str(&d.join("user.tra"));
     ex(&mut s, "file.saveAs", json!({"path": user_path}));
     let mut t = Session::new();
     ex(&mut t, "file.import", json!({"path": user_path}));
@@ -388,7 +388,7 @@ fn library_components_keep_their_variable_bindings() {
 #[test]
 fn a_file_bringing_older_copies_of_the_same_library_variables_shares_them() {
     let d = dir("older-copies");
-    let lib_path = path_str(&d.join("kit.trama"));
+    let lib_path = path_str(&d.join("kit.tra"));
     let mut lib = Session::new();
     theme(&mut lib);
     let lid = publish_to(&mut lib, &lib_path);
@@ -396,7 +396,7 @@ fn a_file_bringing_older_copies_of_the_same_library_variables_shares_them() {
     ex(&mut s, "library.add", json!({"path": lib_path}));
     let r = idv(&ex(&mut s, "shape.rectangle", json!({"width": 10, "height": 10, "name": "Swatch"})));
     ex(&mut s, "library.bindVariable", json!({"library": lid, "variable": "primary", "field": "fill", "ids": [r]}));
-    let old_path = path_str(&d.join("old.trama"));
+    let old_path = path_str(&d.join("old.tra"));
     ex(&mut s, "file.saveAs", json!({"path": old_path}));
     // The copies take an update; the saved file keeps the older ones under the same ids.
     ex(&mut lib, "variable.set", json!({"variable": "primary", "mode": "Light", "value": "#444444"}));
@@ -427,7 +427,7 @@ fn library_variable_commands_fail_cleanly() {
 #[test]
 fn library_style_bindings_ignore_unrelated_local_variables() {
     let d = dir("style-bound");
-    let path = path_str(&d.join("lib.trama"));
+    let path = path_str(&d.join("lib.tra"));
     let mut lib = Session::new();
     ex(&mut lib, "variable.createCollection", json!({"name": "Tokens"}));
     let var = ex(&mut lib, "variable.create", json!({"collection": "Tokens", "name": "Brand", "type": "color", "value": "#0000ff"}))["id"].clone();
@@ -481,7 +481,7 @@ fn modal_icon(s: &Session, inst: NodeId) -> NodeId {
 #[test]
 fn modes_set_inside_nested_instances_come_along() {
     let d = dir("nested-modes");
-    let lib_path = path_str(&d.join("kit.trama"));
+    let lib_path = path_str(&d.join("kit.tra"));
     let mut lib = Session::new();
     let (button, _) = nested_mode_kit(&mut lib);
     let lid = publish_to(&mut lib, &lib_path);
@@ -503,7 +503,7 @@ fn modes_set_inside_nested_instances_come_along() {
 #[test]
 fn a_library_published_before_modes_were_overrides_keeps_the_modes_set_inside_nested_instances() {
     let d = dir("nested-modes-old");
-    let lib_path = path_str(&d.join("kit.trama"));
+    let lib_path = path_str(&d.join("kit.tra"));
     let mut lib = Session::new();
     let (_, nested) = nested_mode_kit(&mut lib);
     // Published before `modes` was an override group: the copy has its mode but no marker.
@@ -567,7 +567,7 @@ fn styled_library(path: &str, coll: &str, var: &str, main: &str, alt: &str) -> (
 #[test]
 fn accepting_updates_keeps_variables_only_library_styles_use() {
     let d = dir("accept-style-vars");
-    let (pa, pb) = (path_str(&d.join("a.trama")), path_str(&d.join("b.trama")));
+    let (pa, pb) = (path_str(&d.join("a.tra")), path_str(&d.join("b.tra")));
     let (mut a, la) = styled_library(&pa, "TokensA", "accent", "#1565c0", "#2e7d32");
     let (_b, lb) = styled_library(&pb, "TokensB", "primary", "#7b1fa2", "#00838f");
 

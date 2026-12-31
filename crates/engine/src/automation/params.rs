@@ -48,13 +48,20 @@ pub fn req_index(cmd: &str, p: &Value, key: &str) -> Result<usize> {
     Ok(k as usize)
 }
 
-pub fn string(p: &Value, key: &str) -> Option<String> {
+/// Borrow large command payloads. Numbers and booleans use the same
+/// conversions as other string parameters.
+pub(crate) fn string_view<'a>(p: &'a Value, key: &str) -> Option<std::borrow::Cow<'a, str>> {
+    use std::borrow::Cow;
     match get(p, key)? {
-        Value::String(s) => Some(s.clone()),
-        Value::Number(n) => Some(n.to_string()),
-        Value::Bool(b) => Some(b.to_string()),
+        Value::String(s) => Some(Cow::Borrowed(s)),
+        Value::Number(n) => Some(Cow::Owned(n.to_string())),
+        Value::Bool(b) => Some(Cow::Owned(b.to_string())),
         _ => None,
     }
+}
+
+pub fn string(p: &Value, key: &str) -> Option<String> {
+    string_view(p, key).map(std::borrow::Cow::into_owned)
 }
 
 pub fn req_string(cmd: &str, p: &Value, key: &str) -> Result<String> {
@@ -296,5 +303,17 @@ mod color_of_tests {
         assert_eq!(color_of(&json!([1, "x", 0, 0])), None);
         assert_eq!(color_of(&json!([1, 0, 0, "x"])), None);
         assert_eq!(color_of(&json!([1, 0, 0, 0.5])), Some(Color::new(1.0, 0.0, 0.0, 0.5)));
+    }
+}
+
+#[test]
+fn command_payloads_borrow_strings_and_keep_scalar_conversions() {
+    use std::borrow::Cow;
+    let p = json!({"data": "YWJjZA==", "n": 123, "flag": true, "nothing": null, "list": [], "map": {}});
+    assert!(matches!(string_view(&p, "data"), Some(Cow::Borrowed("YWJjZA=="))));
+    assert_eq!(string_view(&p, "n").as_deref(), Some("123"));
+    assert_eq!(string_view(&p, "flag").as_deref(), Some("true"));
+    for key in ["nothing", "list", "map", "missing"] {
+        assert_eq!(string_view(&p, key), None);
     }
 }

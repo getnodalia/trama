@@ -11,7 +11,7 @@ const STOPPED_ID: &str = "trama_stopped";
 /// The local storage key your name is kept under ([`crate::kept`]).
 const NAME_KEY: &str = "trama.userName";
 /// The local storage key the recovery copies are kept under ([`crate::recovery`]): a JSON list of
-/// base64 `.trama` files.
+/// base64 `.tra` files.
 const RECOVERY_KEY: &str = "trama.recovery";
 
 thread_local! {

@@ -374,7 +374,7 @@ fn closing_a_tab_with_unsaved_changes_asks() {
 fn save_in_the_tab_question_saves_then_closes() {
     let dir = std::env::temp_dir().join(format!("trama-tab-close-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("kept.trama");
+    let path = dir.join("kept.tra");
     let mut u = Ui::new(TitleBar::Custom);
     u.app.session.execute("file.new", &json!({})).unwrap();
     u.app.session.execute("doc.switch", &json!({"index": 0})).unwrap();

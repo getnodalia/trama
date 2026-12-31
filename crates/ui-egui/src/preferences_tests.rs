@@ -90,7 +90,7 @@ fn a_view_switch_changes_the_open_file_and_the_ones_after_it() {
 #[test]
 fn clearing_the_recent_files_empties_only_the_list() {
     let mut u = window("files");
-    u.app.session.prefs.recent_files = vec!["/tmp/a.trama".into(), "/tmp/b.trama".into()];
+    u.app.session.prefs.recent_files = vec!["/tmp/a.tra".into(), "/tmp/b.tra".into()];
     preferences::open(&mut u.app, Some("files"));
     u.app.ui.preferences_view.query = "Clear recent".into();
     u.frame(vec![]);

@@ -10,17 +10,17 @@ impl FigApp {
             return;
         }
         let Ok(name) = self.session.doc().map(|d| d.name.clone()) else { return };
-        self.pick_save(i18n::tr("Save as"), &format!("{name}.trama"), &["trama", "fig"], |app, mut p| {
+        self.pick_save(i18n::tr("Save as"), &format!("{name}.tra"), &["tra", "fig"], |app, mut p| {
             if p.extension().is_none_or(OsStr::is_empty) {
-                if !p.set_extension("trama") {
-                    app.toast(i18n::tr("Use the .trama or .fig extension."));
+                if !p.set_extension("tra") {
+                    app.toast(i18n::tr("Use the .tra or .fig extension."));
                     return;
                 }
                 // This name wasn't confirmed by the system dialog: don't replace an existing file.
                 match p.try_exists() {
                     Ok(false) => {}
                     Ok(true) => {
-                        app.toast(i18n::tr("A .trama file with this name already exists. Choose its full name to confirm replacement."));
+                        app.toast(i18n::tr("A .tra file with this name already exists. Choose its full name to confirm replacement."));
                         return;
                     }
                     Err(e) => {
@@ -29,7 +29,7 @@ impl FigApp {
                     }
                 }
             } else if !p.extension().and_then(OsStr::to_str).is_some_and(|e| trama_format::is_native_extension(e) || e.eq_ignore_ascii_case("fig")) {
-                app.toast(i18n::tr("Use the .trama or .fig extension."));
+                app.toast(i18n::tr("Use the .tra or .fig extension."));
                 return;
             }
             if let Some(r) = app.run("file.saveAs", json!({"path": p.to_string_lossy()})) {
@@ -84,7 +84,7 @@ impl FigApp {
         let exts: &[&str] = if place {
             &["png", "jpg", "jpeg", "webp", "gif", "tif", "tiff"]
         } else {
-            &["penpot", "svg", "png", "jpg", "jpeg", "webp", "gif", "tif", "tiff", "trama", "figcraft", "fig", "jam", "sketch"]
+            &["penpot", "svg", "png", "jpg", "jpeg", "webp", "gif", "tif", "tiff", "tra", "trama", "figcraft", "fig", "jam", "sketch"]
         };
         let title = if place { i18n::tr("Place image") } else { i18n::tr("Import") };
         self.pick_file(title, exts, true, |app, file| {
@@ -130,8 +130,7 @@ impl FigApp {
     /// Hand a command result's base64 `data` over as a download named `name`, where the platform
     /// saves by downloads rather than save dialogs (the browser, #969). Says so when nothing arrived.
     pub(crate) fn download(&mut self, name: &str, result: &Value) -> bool {
-        use base64::Engine as _;
-        let bytes = result["data"].as_str().and_then(|d| base64::engine::general_purpose::STANDARD.decode(d).ok());
+        let bytes = result["data"].as_str().and_then(nodalia_base64::decode);
         if bytes.is_some_and(|b| self.services.download(name, &b)) {
             return true;
         }
@@ -308,7 +307,7 @@ impl FigApp {
     }
 }
 
-/// A `.trama` file name: the document format a Save writes (a `.fig` is an export copy).
+/// A `.tra` file name: the document format a Save writes (a `.fig` is an export copy).
 fn is_document_file(name: &str) -> bool {
     Path::new(name).extension().and_then(OsStr::to_str).is_some_and(trama_format::is_native_extension)
 }

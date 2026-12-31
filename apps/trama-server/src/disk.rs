@@ -18,6 +18,7 @@ use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 
+use nodalia_inflate::crc32;
 use trama_collab::message;
 use trama_collab::{Journal, SessionState};
 
@@ -140,10 +141,6 @@ fn name(path: &Path) -> String {
     path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
-fn crc(bytes: &[u8]) -> u32 {
-    crc32fast::hash(bytes)
-}
-
 fn u32_at(b: &[u8], at: usize) -> Option<u32> {
     b.get(at..at + 4).and_then(|s| s.try_into().ok()).map(u32::from_le_bytes)
 }
@@ -160,7 +157,7 @@ pub fn encode_snapshot(generation: u64, state: &SessionState) -> Result<Vec<u8>,
     out.extend_from_slice(&generation.to_le_bytes());
     out.extend_from_slice(&0u32.to_le_bytes());
     let mut out = message::encode_into(state, out).map_err(|e| e.to_string())?;
-    let sum = crc(&out[SNAP_HEADER..]);
+    let sum = crc32(&out[SNAP_HEADER..]);
     out[SNAP_HEADER - 4..SNAP_HEADER].copy_from_slice(&sum.to_le_bytes());
     Ok(out)
 }
@@ -176,7 +173,7 @@ fn snapshot_body(bytes: &[u8]) -> Result<(u64, &[u8]), String> {
     let (Some(generation), Some(sum), Some(body)) = (u64_at(bytes, 5), u32_at(bytes, 13), bytes.get(SNAP_HEADER..)) else {
         return Err("the snapshot is cut short".into());
     };
-    if crc(body) != sum {
+    if crc32(body) != sum {
         return Err("the snapshot is damaged (checksum mismatch)".into());
     }
     Ok((generation, body))
@@ -205,12 +202,13 @@ pub fn log_header(generation: u64) -> Vec<u8> {
 
 /// One log record.
 pub fn record(entry: &Journal) -> Result<Vec<u8>, String> {
-    let body = message::encode(entry).map_err(|e| e.to_string())?;
+    // Reserve the header in the serialization buffer so even large changes need no second copy.
+    let mut out = message::encode_into(entry, vec![0; RECORD_HEADER]).map_err(|e| e.to_string())?;
+    let body = &out[RECORD_HEADER..];
     let len = u32::try_from(body.len()).map_err(|_| "a journal entry over 4 GiB".to_string())?;
-    let mut out = Vec::with_capacity(RECORD_HEADER + body.len());
-    out.extend_from_slice(&len.to_le_bytes());
-    out.extend_from_slice(&crc(&body).to_le_bytes());
-    out.extend_from_slice(&body);
+    let sum = crc32(body);
+    out[..4].copy_from_slice(&len.to_le_bytes());
+    out[4..RECORD_HEADER].copy_from_slice(&sum.to_le_bytes());
     Ok(out)
 }
 
@@ -246,7 +244,7 @@ pub fn read_log(bytes: &[u8]) -> Result<LogRead, String> {
             damaged = Some(format!("a record cut short at byte {at}"));
             break;
         };
-        if crc(body) != sum {
+        if crc32(body) != sum {
             damaged = Some(format!("a damaged record at byte {at}"));
             break;
         }

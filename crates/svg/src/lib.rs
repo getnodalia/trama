@@ -22,7 +22,6 @@ pub use import::{ImportError, Imported, import_svg, import_svg_with_notes, looks
 
 use std::fmt::Write as _;
 
-use base64::Engine as _;
 use trama_color::{Color, GradientKind, Paint, PaintKind};
 use trama_doc::{Document, EffectKind, Node, NodeId, NodeKind, SPREAD_MITER_LIMIT, Shadow};
 use trama_geom::{Affine, BezPath, Rect};
@@ -197,7 +196,25 @@ fn blend_style(b: trama_color::BlendMode) -> String {
 
 // Shared XML wire escaping and character validity; layer-name policy stays below.
 // Attribute escaping also preserves tabs/LF/CR through XML readers' whitespace normalization.
-use nodalia_xml::{esc_attr as esc, is_xml_char as xml_char};
+use nodalia_xml::{esc_attr as esc, is_xml_char as xml_char, push_esc_attr};
+
+/// Append a quoted data URI directly to the image or filter being written.
+/// The MIME type comes from the format detector or a known export format.
+fn push_data_href(out: &mut String, mime: &str, data: &[u8]) {
+    out.push_str(" href=\"data:");
+    out.push_str(mime);
+    out.push_str(";base64,");
+    nodalia_base64::append(out, data);
+    out.push('"');
+}
+
+/// Append directly to the export buffer. Keep the same whitespace references
+/// for all text runs, including the fallback used when no font is available.
+fn push_tspan(out: &mut String, x: f64, y: f64, paint: &str, text: &str) {
+    let _ = write!(out, "<tspan x=\"{}\" y=\"{}\"{paint}>", num(x), num(y));
+    push_esc_attr(out, text);
+    out.push_str("</tspan>");
+}
 
 fn hex(c: Color) -> String {
     format!("#{}", c.to_hex())
@@ -277,12 +294,9 @@ impl W<'_> {
                             }
                             m => (m, data.bytes.as_slice()),
                         };
-                        let b64 = base64::engine::general_purpose::STANDARD.encode(bytes);
-                        let _ = write!(
-                            self.defs,
-                            "<image id=\"{iid}\" width=\"{}\" height=\"{}\" href=\"data:{mime};base64,{b64}\"/>",
-                            data.width, data.height
-                        );
+                        let _ = write!(self.defs, "<image id=\"{iid}\" width=\"{}\" height=\"{}\"", data.width, data.height);
+                        push_data_href(&mut self.defs, mime, bytes);
+                        self.defs.push_str("/>");
                         self.images.insert(img.image.clone(), iid.clone());
                         iid
                     }
@@ -328,12 +342,10 @@ impl W<'_> {
         let src = doc.node(NodeId(pt.source)).filter(|n| !n.is_page())?;
         if doc.subtree(src.id).iter().filter_map(|i| doc.node(*i)).any(|n| n.effects.iter().any(|e| e.visible)) {
             let (pix, cell, _) = trama_render::pattern::cell_pixmap(doc, pt, w, h, RASTER_SCALE, 0.0)?;
-            let b64 = base64::engine::general_purpose::STANDARD.encode(trama_render::encode_png(&pix).ok()?);
-            let img = format!(
-                "<image width=\"{}\" height=\"{}\" preserveAspectRatio=\"none\" href=\"data:image/png;base64,{b64}\"/>",
-                num(cell.size.0),
-                num(cell.size.1)
-            );
+            let png = trama_render::encode_png(&pix).ok()?;
+            let mut img = format!("<image width=\"{}\" height=\"{}\" preserveAspectRatio=\"none\"", num(cell.size.0), num(cell.size.1));
+            push_data_href(&mut img, "image/png", &png);
+            img.push_str("/>");
             return Some((img, cell));
         }
         let cell = pt.cell(src.width, src.height, w, h)?;
@@ -470,11 +482,15 @@ impl W<'_> {
             return;
         }
         let xf = xf * n.transform;
-        let id_attr = if self.opts.include_ids { format!(" id=\"{}\"", esc(&self.unique_id(&n.name))) } else { String::new() };
-        if self.raster_whole(id, n, &id_attr) {
+        let mut attrs = String::new();
+        if self.opts.include_ids {
+            attrs.push_str(" id=\"");
+            push_esc_attr(&mut attrs, &self.unique_id(&n.name));
+            attrs.push('"');
+        }
+        if self.raster_whole(id, n, &attrs) {
             return;
         }
-        let mut attrs = id_attr;
         if n.opacity < 0.999 {
             let _ = write!(attrs, " opacity=\"{}\"", num(f64::from(n.opacity)));
         }
@@ -744,7 +760,7 @@ impl W<'_> {
                             }
                             None => String::new(),
                         };
-                        let _ = write!(spans, "<tspan x=\"{}\" y=\"{}\"{own}>{}</tspan>", num(glyphs[i].x), num(glyphs[i].y), esc(&text));
+                        push_tspan(&mut spans, glyphs[i].x, glyphs[i].y, &own, &text);
                         start = end;
                         i = j;
                     }
@@ -755,12 +771,12 @@ impl W<'_> {
                 let before = line.char_start.checked_sub(2).and_then(|k| chars.get(k)).copied();
                 let text = st.case.apply_between(text.trim_end_matches(['\n', '\r']), before, prev);
                 let (x, y) = layout.glyphs.get(line.glyph_start).map_or((0.0, line.baseline), |g| (g.x, g.y));
-                let _ = write!(spans, "<tspan x=\"{}\" y=\"{}\">{}</tspan>", num(x), num(y), esc(&text));
+                push_tspan(&mut spans, x, y, "", &text);
             }
         }
         if spans.is_empty() {
             // No fonts laid it out: one line on the first baseline.
-            let _ = write!(spans, "<tspan x=\"0\" y=\"{}\">{}</tspan>", num(st.font_size * 0.8), esc(&st.case.apply(&t.characters)));
+            push_tspan(&mut spans, 0.0, st.font_size * 0.8, "", &st.case.apply(&t.characters));
         }
         let italic = if st.italic() { " font-style=\"italic\"" } else { "" };
         let spacing = match st.letter_spacing {
@@ -856,14 +872,11 @@ impl W<'_> {
             return None;
         }
         let png = trama_render::encode_png(pix).ok()?;
-        let b64 = base64::engine::general_purpose::STANDARD.encode(png);
         let t = self.page * Affine::translate(view.origin) * Affine::scale(1.0 / view.scale.max(1e-9));
-        Some(format!(
-            "<image transform=\"{}\" width=\"{}\" height=\"{}\"{attrs} href=\"data:image/png;base64,{b64}\"/>",
-            matrix(t),
-            pix.width(),
-            pix.height()
-        ))
+        let mut image = format!("<image transform=\"{}\" width=\"{}\" height=\"{}\"{attrs}", matrix(t), pix.width(), pix.height());
+        push_data_href(&mut image, "image/png", &png);
+        image.push_str("/>");
+        Some(image)
     }
 
     /// Node `id`'s background blurs and glass as an image over its shape, drawn by the renderer
@@ -1032,14 +1045,17 @@ impl W<'_> {
             let _ = write!(img, "<path transform=\"{}\" d=\"{}\"{fr}/>", matrix(xf), path_d(p));
         }
         img.push_str("</svg>");
-        let b64 = base64::engine::general_purpose::STANDARD.encode(img);
-        Some(format!(
-            "<feImage href=\"data:image/svg+xml;base64,{b64}\" x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" preserveAspectRatio=\"none\" result=\"cover\"/>",
+        let mut filter = String::from("<feImage");
+        push_data_href(&mut filter, "image/svg+xml", img.as_bytes());
+        let _ = write!(
+            filter,
+            " x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" preserveAspectRatio=\"none\" result=\"cover\"/>",
             num(b.x0),
             num(b.y0),
             num(b.width()),
             num(b.height())
-        ))
+        );
+        Some(filter)
     }
 
     /// Drop shadows with spread, as geometry under the layer: its silhouette offset by the

@@ -139,3 +139,18 @@ fn a_refused_embedded_bomb_uses_up_the_budget_for_the_images_after_it() {
     let empty = layers(svg("").as_bytes(), limits).unwrap();
     assert_eq!(layers(&data, limits).unwrap(), empty, "the first bomb spends the allowance; nothing after it unpacks");
 }
+
+#[test]
+fn svgz_members_share_one_budget_and_each_verify_their_trailer() {
+    let source = svg("<path/>");
+    let (a, b) = source.as_bytes().split_at(36);
+    let mut bytes = [gzip(a), gzip(b)].concat();
+    let mut limits = Limits { document: source.len(), ..Limits::default() };
+    assert_eq!(super::budget::document(&bytes, &limits).ok().as_deref(), Some(source.as_bytes()));
+    limits.document -= 1;
+    assert!(super::budget::document(&bytes, &limits).is_err());
+    limits.document += 1;
+    let crc = bytes.len() - 8;
+    bytes[crc] ^= 1;
+    assert!(super::budget::document(&bytes, &limits).is_err());
+}

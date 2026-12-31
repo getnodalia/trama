@@ -2,7 +2,6 @@
 //! [`Backend`]. Every tool reduces to control-channel methods, so headless and attached sessions
 //! behave the same.
 
-use base64::Engine as _;
 use serde_json::{Map, Value, json};
 use trama_engine::params::normalize_paint;
 
@@ -29,7 +28,7 @@ impl ToolResult {
     pub fn image(bytes: &[u8], mime: &str, info: &Value) -> Self {
         Self {
             content: vec![
-                json!({"type": "image", "data": base64::engine::general_purpose::STANDARD.encode(bytes), "mimeType": mime}),
+                json!({"type": "image", "data": nodalia_base64::encode(bytes), "mimeType": mime}),
                 json!({"type": "text", "text": info.to_string()}),
             ],
             is_error: false,
@@ -305,7 +304,7 @@ fn tools() -> Vec<Value> {
         tool(
             "open_file",
             "Open file",
-            "Open a .trama or .json document (Trama or REST API file JSON), a .fig or .sketch file (best effort, with `warnings` for what wasn't imported; .sketch from Sketch 48 or newer), an .svg (becomes vectors) or an image (becomes an image layer) as the active document. Returns the new document's summary.",
+            "Open a .tra or .json document (Trama or REST API file JSON), a .fig or .sketch file (best effort, with `warnings` for what wasn't imported; .sketch from Sketch 48 or newer), an .svg (becomes vectors) or an image (becomes an image layer) as the active document. Returns the new document's summary.",
             obj(
                 json!({
                     "path": string("File path"),
@@ -319,8 +318,8 @@ fn tools() -> Vec<Value> {
         tool(
             "save_file",
             "Save file",
-            "Save the active document as a .trama file. `path` is required the first time (an untitled document has no path); later saves reuse it. A `path` ending in .fig writes an experimental .fig export copy instead and leaves the document's own path and unsaved changes alone.",
-            obj(json!({"path": string("Output .trama path, or a .fig path for an experimental export copy")}), &[]),
+            "Save the active document as a .tra file. `path` is required the first time (an untitled document has no path); later saves reuse it. A `path` ending in .fig writes an experimental .fig export copy instead and leaves the document's own path and unsaved changes alone.",
+            obj(json!({"path": string("Output .tra path, or a .fig path for an experimental export copy")}), &[]),
             false,
         ),
         tool("undo", "Undo", "Undo the last change (one command, batch or gesture). Returns {undone: bool}.", empty(), false),
@@ -1090,7 +1089,7 @@ fn export(b: &mut dyn Backend, a: &Map<String, Value>) -> Result<ToolResult, Str
             Ok(out)
         }
         other => {
-            let mut out = json!({"format": other, "bytes": bytes.len(), "data": base64::engine::general_purpose::STANDARD.encode(&bytes)});
+            let mut out = json!({"format": other, "bytes": bytes.len(), "data": nodalia_base64::encode(&bytes)});
             if let Some(w) = r.get("warnings") {
                 out["warnings"] = w.clone();
             }

@@ -61,6 +61,25 @@ fn a_retina_screenshot_is_placed_at_its_point_size() {
 }
 
 #[test]
+fn damaged_or_non_square_density_cannot_shrink_a_picture() {
+    let source = png(80, 60);
+    let mut broken = with_pixels_per_meter(&source, PIXELS_PER_METER_AT_144_DPI);
+    // pHYs comes immediately after the 33-byte signature and IHDR.
+    broken[33 + 17] ^= 1;
+    assert_eq!(trama_format::pixel_density(&broken), 1.0);
+    for end in 33..54 {
+        assert_eq!(trama_format::pixel_density(&broken[..end]), 1.0);
+    }
+
+    let mut physical = with_pixels_per_meter(&source, PIXELS_PER_METER_AT_144_DPI);
+    physical[45..49].copy_from_slice(&PIXELS_PER_METER_AT_72_DPI.to_be_bytes());
+    let crc = crc32(&physical[37..50]);
+    physical[50..54].copy_from_slice(&crc.to_be_bytes());
+    assert_eq!(trama_format::pixel_density(&physical), 1.0);
+    assert_eq!(trama_format::placed_size(80, 60, trama_format::pixel_density(&broken), 4096.0), (80.0, 60.0));
+}
+
+#[test]
 fn a_print_resolution_is_not_read_as_a_screen_density() {
     let mut s = Session::new();
     let scan = with_pixels_per_meter(&png(600, 400), PIXELS_PER_METER_AT_300_DPI);

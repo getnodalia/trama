@@ -1,6 +1,6 @@
 use super::{
     Affine, BTreeMap, BTreeSet, Document, EngineError, ImageData, Node, NodeId, NodeKind, Result, Session, Value, bad, delete, get, id, json, num,
-    ok, req_targets, roots, string, targets, vector_clipboard, z_sorted,
+    ok, req_targets, roots, targets, vector_clipboard, z_sorted,
 };
 
 /// The copied form of the selection.
@@ -80,20 +80,12 @@ pub const CLIP_OPEN: &str = "(figma)";
 
 pub const CLIP_CLOSE: &str = "(/figma)";
 
-/// Largest design data read from the clipboard: the `.fig` import's own canvas cap (256 MB). Its
-/// base64 is checked first, so neither the text nor the decoded bytes can pass it.
+/// The same 256 MiB canvas limit as the file importer. Foundation checks
+/// the exact decoded size before allocating, even for wrapped lines.
 const MAX_CLIP_DATA: usize = 256 * 1024 * 1024;
 
-const MAX_CLIP_BASE64: usize = MAX_CLIP_DATA.div_ceil(3) * 4;
-
-/// Base64 `text` (whitespace ignored, padding optional) when it fits [`MAX_CLIP_DATA`].
 fn clip_base64(text: &str) -> Option<Vec<u8>> {
-    use base64::Engine as _;
-    if text.bytes().filter(|b| !b.is_ascii_whitespace()).count() > MAX_CLIP_BASE64 {
-        return None;
-    }
-    let b64: String = text.chars().filter(|c| !c.is_ascii_whitespace()).collect();
-    base64::engine::general_purpose::STANDARD.decode(&b64).or_else(|_| base64::engine::general_purpose::STANDARD_NO_PAD.decode(&b64)).ok()
+    nodalia_base64::decode_wrapped(text, MAX_CLIP_DATA)
 }
 
 /// Layers copied from another design app travel in the clipboard's HTML as a `.fig` canvas in
@@ -112,10 +104,12 @@ pub fn design_clipboard_buffer(html: &str) -> Option<Vec<u8>> {
 /// delegate to `paste` and append import warnings.
 pub(super) fn paste_design_layers(s: &mut Session, p: &Value) -> Result<Value> {
     const CMD: &str = "edit.pasteDesignLayers";
-    let bytes = match (string(p, "html"), string(p, "data")) {
-        (Some(html), _) => design_clipboard_buffer(&html).ok_or_else(|| bad(CMD, "the HTML holds no copied design layers"))?,
-        (None, Some(d)) => clip_base64(&d).ok_or_else(|| bad(CMD, "`data` is not base64 of at most 256 MB"))?,
-        (None, None) => return Err(bad(CMD, "pass `html` or `data`")),
+    let bytes = if let Some(html) = crate::params::string_view(p, "html") {
+        design_clipboard_buffer(&html).ok_or_else(|| bad(CMD, "the HTML holds no copied design layers"))?
+    } else if let Some(data) = crate::params::string_view(p, "data") {
+        clip_base64(&data).ok_or_else(|| bad(CMD, "`data` is not base64 of at most 256 MB"))?
+    } else {
+        return Err(bad(CMD, "pass `html` or `data`"));
     };
     let other = crate::cmd::file::load_fig(&bytes, "Pasted layers").ok_or_else(|| bad(CMD, "the data is not copied design layers"))??;
     let doc = std::sync::Arc::new(other.doc);
@@ -430,4 +424,16 @@ pub(super) fn paste_props(s: &mut Session, p: &Value) -> Result<Value> {
         apply_copied_props("edit.pasteProperties", doc, i, &props)?;
     }
     ok()
+}
+
+#[test]
+fn clipboard_base64_keeps_optional_padding_and_validates_the_tail() {
+    for s in ["YQ==", "YQ", "Y\tQ=\n=", "Y\x0cQ"] {
+        assert_eq!(clip_base64(s).as_deref(), Some(b"a".as_slice()));
+    }
+    assert_eq!(clip_base64("YWI").as_deref(), Some(b"ab".as_slice()));
+    assert_eq!(clip_base64("YWJj").as_deref(), Some(b"abc".as_slice()));
+    for s in ["Y", "YQ=", "YQ===", "YR", "YWJ", "-_8", "AA=A", "YQ==YQ==", "Y\u{a0}Q"] {
+        assert_eq!(clip_base64(s), None, "{s:?}");
+    }
 }
