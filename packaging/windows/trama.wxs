@@ -78,9 +78,7 @@
           <Extension Id="tra" ContentType="application/x-trama">
             <Verb Id="open" Command="Open" TargetFile="TramaExe" Argument="&quot;%1&quot;" />
           </Extension>
-          <Extension Id="trama">
-            <Verb Id="open" Command="Open" TargetFile="TramaExe" Argument="&quot;%1&quot;" />
-          </Extension>
+          <Extension Id="trama" />
         </ProgId>
         <!-- SVG and images: offered under "Open with", never forced as the default. -->
         <ProgId Id="Trama.Image" Description="Image" Icon="TramaExe" IconIndex="0" />
