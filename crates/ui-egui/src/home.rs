@@ -147,7 +147,7 @@ pub fn show(app: &mut FigApp, ui: &mut Ui) {
         if !searching && app.ui.home_view.section == Section::Online {
             // Your online files lay themselves out in the area (and scroll their own list).
             ui.scope_builder(egui::UiBuilder::new().max_rect(column.shrink2(vec2(0.0, 24.0))), |ui| {
-                back(app, ui, &t);
+                sections(app, ui, &t);
                 let area = ui.available_rect_before_wrap();
                 crate::online::section(app, ui, area, &t);
             });
@@ -164,15 +164,13 @@ pub fn show(app: &mut FigApp, ui: &mut Ui) {
                     ui.spacing_mut().item_spacing = vec2(measures::CARD_GAP, 0.0);
                     ui.add_space((ui.ctx().content_rect().height() * 0.05).clamp(16.0, 48.0));
                     title_row(app, ui, &t);
+                    sections(app, ui, &t);
                     if searching {
                         search_results(app, ui, &t);
                         opened_join(app);
                     } else {
                         match app.ui.home_view.section {
-                            Section::Templates => {
-                                back(app, ui, &t);
-                                templates(app, ui, &t);
-                            }
+                            Section::Templates => templates(app, ui, &t),
                             _ => recents(app, ui, &t),
                         }
                     }
@@ -209,26 +207,46 @@ fn title_row(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
             app.ui.home_view.file_query.clear();
         }
     });
-    ui.add_space(18.0);
+    ui.add_space(12.0);
 }
 
-/// A pill: a link to a part of Home, a tab for screen readers; true when chosen.
+/// Home's sections as a row of pills under the title, the current one filled.
+fn sections(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 8.0;
+        for section in Section::ALL {
+            let label = match section {
+                Section::Recents => tr("Recents"),
+                Section::Online => tr("Online"),
+                Section::Templates => tr("Templates"),
+            };
+            let current = app.ui.home_view.section == section && app.ui.home_view.file_query.trim().is_empty();
+            if chip(ui, t, label, current) {
+                app.ui.home_view.section = section;
+                app.ui.home_view.file_query.clear();
+            }
+        }
+    });
+    ui.add_space(20.0);
+}
+
+/// A pill, a tab for screen readers; true when chosen.
 fn chip(ui: &mut Ui, t: &Tokens, label: &str, current: bool) -> bool {
-    let galley = ui.painter().layout_no_wrap(label.to_string(), semibold(12.0), t.text);
+    let ink = if current { t.bg } else { t.text };
+    let galley = ui.painter().layout_no_wrap(label.to_string(), semibold(12.0), ink);
     let (r, resp) = ui.allocate_exact_size(vec2(galley.size().x + 32.0, 34.0), Sense::click());
     a11y::tab(&resp, label, current);
-    ui.painter().rect_filled(r, CornerRadius::same(17), if resp.hovered() { t.hover } else { t.panel });
-    ui.painter().galley(r.center() - galley.size() / 2.0, galley, t.text);
+    let fill = if current {
+        t.text
+    } else if resp.hovered() {
+        t.hover
+    } else {
+        t.panel
+    };
+    ui.painter().rect_filled(r, CornerRadius::same(17), fill);
+    ui.painter().galley(r.center() - galley.size() / 2.0, galley, ink);
     focus_ring(ui, t, r, &resp, 17);
     resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
-}
-
-/// From Templates or Online back to Recents.
-fn back(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
-    if chip(ui, t, tr("Recents"), false) {
-        app.ui.home_view.section = Section::Recents;
-    }
-    ui.add_space(16.0);
 }
 
 /// Files dropped on the home screen: each one the app opens becomes a document of its own (the
@@ -379,17 +397,7 @@ fn recents(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
     } else {
         crate::home_recents::section(app, ui, t, "");
     }
-    // The templates and the online files, then joining a file someone shared (the Join dialog
-    // shows what the join is doing).
-    subheading(ui, t, tr("Templates"));
-    ui.horizontal_wrapped(|ui| {
-        if chip(ui, t, tr("See all templates"), false) {
-            app.ui.home_view.section = Section::Templates;
-        }
-        if chip(ui, t, tr("Online"), false) {
-            app.ui.home_view.section = Section::Online;
-        }
-    });
+    // Joining a file someone shared (the Join dialog shows what the join is doing).
     subheading(ui, t, tr("Join with a code"));
     ui.scope(|ui| {
         ui.set_max_width(540.0);

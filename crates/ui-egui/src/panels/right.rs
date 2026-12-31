@@ -126,15 +126,15 @@ pub fn right_panel(app: &mut FigApp, ui: &mut Ui) {
     let header_card = app.ui.islands.then(|| widgets::Cards::begin(ui));
     // Top bar: people (you and the others in a live session). Present and share are in the header.
     let (top, _) = ui.allocate_exact_size(vec2(w, 48.0), Sense::hover());
-    crate::live::people_bar(app, ui, Rect::from_min_max(pos2(top.min.x + 12.0, top.min.y), pos2(top.max.x - 12.0, top.max.y)));
-    // Tabs row.
-    let (tabs, _) = ui.allocate_exact_size(vec2(w, 40.0), Sense::hover());
-    if header_card.is_none() {
+    // A design file picks its mode in the header, so zoom shares the people's row. A board has no
+    // header modes and keeps a tabs row.
+    let board = app.session.doc().is_ok_and(trama_engine::board::is_board);
+    crate::live::people_bar(app, ui, Rect::from_min_max(pos2(top.min.x + 12.0, top.min.y), pos2(top.max.x - 72.0, top.max.y)));
+    let tabs = if board { ui.allocate_exact_size(vec2(w, 40.0), Sense::hover()).0 } else { top };
+    if board && header_card.is_none() {
         ui.painter().line_segment([tabs.left_top(), tabs.right_top()], Stroke::new(1.0, t.border));
     }
     let mut x = tabs.min.x + 8.0;
-    // A design file picks its mode in the header; a board has no header modes.
-    let board = app.session.doc().is_ok_and(trama_engine::board::is_board);
     for (tab, label) in [(RightTab::Design, tr("Design")), (RightTab::Prototype, tr("Prototype"))].into_iter().filter(|_| board) {
         let galley = ui.painter().layout_no_wrap(label.into(), semibold(11.0), t.text);
         let r = Rect::from_min_size(pos2(x, tabs.center().y - 12.0), vec2(galley.size().x + 16.0, 24.0));

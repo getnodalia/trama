@@ -113,7 +113,10 @@ pub const DEV_COMPLETED: Color32 = Color32::from_rgb(0x6E, 0x6E, 0x73);
 /// the header and Home.
 fn palette(mode: nodalia_theme::Mode) -> nodalia_theme::Palette {
     let mut p = mode.palette_with(TRAMA);
+    // The shell's surfaces, but Trama's secondary text: dim text must stay dimmer than it.
+    let secondary = p.text_secondary;
     shell_colors(mode.is_dark()).apply(&mut p);
+    p.text_secondary = secondary;
     p
 }
 
@@ -200,7 +203,7 @@ impl Tokens {
 }
 
 /// The window-coloured gap between the panels' islands, and from them to the window's edges.
-pub const ISLAND_GAP: f32 = nodalia_theme::shell::measures::GAP;
+pub const ISLAND_GAP: f32 = 8.0;
 /// An island's corner radius (NDL's `ISLAND_RADIUS`).
 pub const ISLAND_RADIUS: u8 = nodalia_theme::creator::layout::ISLAND_RADIUS;
 

@@ -284,19 +284,7 @@ pub fn tab_bar(app: &mut FigApp, ui: &mut Ui) {
             app.run("file.new", json!({}));
             app.ui.home = false;
         }
-        let right_end = rect.max.x - buttons_w - 8.0;
-        let right_end = present_and_share(app, ui, &t, rect, right_end);
-        let right_end = assistant_button_at(app, ui, rect, right_end, assistant_w);
-        let modes = mode_tabs(app, ui, &t, rect, nr.max.x, right_end);
-        if app.ui.title_bar != TitleBar::Native {
-            match modes {
-                Some(modes) => {
-                    drag_free_space(ui, rect, "titlebar_drag", nr.max.x, modes.min.x);
-                    drag_free_space(ui, rect, "titlebar_drag_end", modes.max.x, right_end);
-                }
-                None => drag_free_space(ui, rect, "titlebar_drag", nr.max.x, right_end),
-            }
-        }
+        header_end(app, ui, &t, rect, (nr.max.x, rect.max.x - buttons_w - 8.0), assistant_w);
         if let Some(i) = switch {
             pause_present(app);
             app.run("doc.switch", json!({"index": i}));
@@ -414,8 +402,8 @@ fn home_tab(app: &mut FigApp, ui: &mut Ui, t: &Tokens, x: f32, rect: Rect) -> f3
 }
 
 /// The room kept for the mode capsule, and for play and Share, when fitting tabs.
-const MODES_W: f32 = 260.0;
-const PRESENT_W: f32 = 150.0;
+const MODES_W: f32 = 300.0;
+const PRESENT_W: f32 = 180.0;
 
 /// NDL's main menu (the hamburger) at `x`, opening the menu under it; returns the room it takes.
 fn main_menu_button(app: &mut FigApp, ui: &mut Ui, t: &Tokens, x: f32, rect: Rect) -> f32 {
@@ -434,6 +422,24 @@ fn main_menu_button(app: &mut FigApp, ui: &mut Ui, t: &Tokens, x: f32, rect: Rec
     }
     ui.ctx().data_mut(|d| d.insert_temp(crate::menus::main_menu_anchor_id(), r));
     36.0
+}
+
+/// What follows the tabs, between `left` and `right`: play, Share, the assistant and the mode
+/// capsule; the room left free drags the window.
+fn header_end(app: &mut FigApp, ui: &mut Ui, t: &Tokens, rect: Rect, (left, right): (f32, f32), assistant_w: f32) {
+    let right = present_and_share(app, ui, t, rect, right);
+    let right = assistant_button_at(app, ui, rect, right, assistant_w);
+    let modes = mode_tabs(app, ui, t, rect, left, right);
+    if app.ui.title_bar == TitleBar::Native {
+        return;
+    }
+    match modes {
+        Some(modes) => {
+            drag_free_space(ui, rect, "titlebar_drag", left, modes.min.x);
+            drag_free_space(ui, rect, "titlebar_drag_end", modes.max.x, right);
+        }
+        None => drag_free_space(ui, rect, "titlebar_drag", left, right),
+    }
 }
 
 /// A design file is being edited: the header offers its modes, play and Share.
@@ -512,8 +518,7 @@ fn present_and_share(app: &mut FigApp, ui: &mut Ui, t: &Tokens, rect: Rect, end:
         ui.painter().rect_filled(play, CornerRadius::same(16), bar_hover(t));
     }
     let c = play.center() - vec2(7.0, 0.0);
-    ui.painter()
-        .add(egui::Shape::closed_line(vec![c + vec2(-5.0, -7.0), c + vec2(7.0, 0.0), c + vec2(-5.0, 7.0)], Stroke::new(1.4, t.icon)));
+    ui.painter().add(egui::Shape::closed_line(vec![c + vec2(-5.0, -7.0), c + vec2(7.0, 0.0), c + vec2(-5.0, 7.0)], Stroke::new(1.4, t.icon)));
     icons::paint(ui.painter(), Rect::from_center_size(play.center() + vec2(12.0, 0.0), vec2(10.0, 10.0)), Icon::Chevron, t.icon_secondary);
     if presp.clicked() {
         app.run("proto.present", json!({}));

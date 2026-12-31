@@ -81,18 +81,12 @@ fn window_button(k: usize) -> Pos2 {
     pos2(left + (WINDOW_CONTROL_SIZE + XS) * k as f32 + WINDOW_CONTROL_SIZE / 2.0, crate::tabs::HEIGHT / 2.0)
 }
 
-/// The width the window buttons keep free at the bar's right end.
-#[cfg(windows)]
-const BUTTONS: f32 = 138.0;
-#[cfg(not(windows))]
-const BUTTONS: f32 = nodalia_theme::window_controls::WIDTH + 16.0;
-
 /// How much further right the tabs start than they did behind a bare Home tab: NDL's main menu
 /// button sits before Home.
 const AT: f32 = 32.0;
 
 /// Empty title bar space, right of the tabs.
-const EMPTY: Pos2 = pos2(800.0, 20.0);
+const EMPTY: Pos2 = pos2(470.0, 20.0);
 
 #[test]
 fn window_buttons_minimise_maximise_and_close() {
@@ -190,8 +184,8 @@ fn many_tabs_do_not_cover_the_window_buttons() {
     }
     u.frame(vec![]);
     let before = u.app.session.docs.len();
-    // The workspace selector (150 wide, 24 around it) is where the theme toggle (70) was.
-    u.click(pos2(SIZE.x - BUTTONS - 84.0 - (150.0 + 24.0 - 70.0), 20.0));
+    // The `+` stops short of the mode capsule, play and Share at the bar's right end.
+    u.click(pos2(816.0, 20.0));
     assert_eq!(u.app.session.docs.len(), before + 1, "the new-tab button must stay reachable");
     assert!(u.click(window_button(0)).contains(&ViewportCommand::Minimized(true)));
     assert!(u.click(window_button(1)).contains(&ViewportCommand::Maximized(true)));
