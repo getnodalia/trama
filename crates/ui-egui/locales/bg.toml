@@ -60,6 +60,7 @@ status = "draft — needs native review"
 "Three plan cards with one raised, billing toggle, questions and a footer" = "Три карти с планове, една от които е издигната, превключвател за таксуване, въпроси и долен колонтитул"
 "Trama began as FigCraft, by the ArtCraft Team and the FigCraft contributors, under the same licences." = "Trama започна като FigCraft, от екипа на ArtCraft и сътрудниците на FigCraft, под същите лицензи."
 "Trigger layer" = "Слой-спусък"
+"What shall we design?" = "Какво ще проектираме?"
 "Whole screen" = "Целият екран"
 "(no longer published)" = "(вече не е публикуван)"
 "({n} warnings: some entries were skipped)" = { one = "({n} предупреждение: някои записи бяха пропуснати)", other = "({n} предупреждения: някои записи бяха пропуснати)" }

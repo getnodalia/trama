@@ -62,6 +62,7 @@ status = "draft — needs native review"
 "Three plan cards with one raised, billing toggle, questions and a footer" = "三張方案卡片（其中一張突出）、計費切換、常見問題與頁尾"
 "Trama began as FigCraft, by the ArtCraft Team and the FigCraft contributors, under the same licences." = "Trama 起初是 FigCraft，由 ArtCraft Team 與 FigCraft 貢獻者開發，採用相同的授權。"
 "Trigger layer" = "觸發圖層"
+"What shall we design?" = "我們來設計什麼？"
 "Whole screen" = "整個畫面"
 "(no longer published)" = "(已不再發佈)"
 "({n} warnings: some entries were skipped)" = { other = "({n} 個警告：部分項目已略過)" }

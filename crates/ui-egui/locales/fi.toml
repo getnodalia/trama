@@ -63,6 +63,7 @@ status = "draft — needs native review"
 "Three plan cards with one raised, billing toggle, questions and a footer" = "Kolme tilauskorttia, joista yksi on korostettu, laskutuksen vaihtokytkin, kysymyksiä ja alatunniste"
 "Trama began as FigCraft, by the ArtCraft Team and the FigCraft contributors, under the same licences." = "Trama sai alkunsa FigCraftina; sen tekivät ArtCraft Team ja FigCraftin avustajat samoilla lisensseillä."
 "Trigger layer" = "Laukaiseva taso"
+"What shall we design?" = "Mitä suunnittelemme?"
 "Whole screen" = "Koko näyttö"
 "(no longer published)" = "(ei enää julkaistu)"
 "({n} warnings: some entries were skipped)" = { one = "({n} varoitus: joitakin kohteita ohitettiin)", other = "({n} varoitusta: joitakin kohteita ohitettiin)" }

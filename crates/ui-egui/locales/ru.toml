@@ -62,6 +62,7 @@ name = "Русский"
 "Three plan cards with one raised, billing toggle, questions and a footer" = "Три карточки тарифов, одна выделена, переключатель оплаты, вопросы и подвал"
 "Trama began as FigCraft, by the ArtCraft Team and the FigCraft contributors, under the same licences." = "Trama начиналась как FigCraft от ArtCraft Team и участников FigCraft под теми же лицензиями."
 "Trigger layer" = "Слой-триггер"
+"What shall we design?" = "Что будем проектировать?"
 "Whole screen" = "Весь экран"
 "(no longer published)" = "(публикация снята)"
 "({n} warnings: some entries were skipped)" = { one = "({n} предупреждение: некоторые записи пропущены)", few = "({n} предупреждения: некоторые записи пропущены)", many = "({n} предупреждений: некоторые записи пропущены)", other = "({n} предупреждения: некоторые записи пропущены)" }

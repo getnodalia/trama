@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 
 use egui::{Align2, Color32, CornerRadius, Id, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use nodalia_theme::shell::measures;
 use serde_json::json;
 use trama_engine::templates::{Kind, TEMPLATES, Template};
 
@@ -18,9 +19,6 @@ use crate::widgets;
 pub mod home_recents;
 pub mod online;
 
-/// The corner radius of the sidebar's rows (NDL's controls).
-const ROW_RADIUS: u8 = nodalia_theme::creator::layout::CONTROL_RADIUS;
-
 /// The section the home screen shows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Section {
@@ -31,12 +29,7 @@ pub enum Section {
 }
 
 impl Section {
-    /// The sidebar, top to bottom.
-    const ALL: [(Section, Icon, &str); 3] = [
-        (Section::Recents, Icon::Home, tr_noop("Recents")),
-        (Section::Online, Icon::Online, tr_noop("Online")),
-        (Section::Templates, Icon::Assets, tr_noop("Templates")),
-    ];
+    const ALL: [Section; 3] = [Section::Recents, Section::Online, Section::Templates];
 
     /// The id `ui.set {homeSection}` and `ui.inspect` use.
     pub fn id(self) -> &'static str {
@@ -48,7 +41,7 @@ impl Section {
     }
 
     pub fn parse(id: &str) -> Option<Section> {
-        Section::ALL.into_iter().map(|(section, ..)| section).find(|section| section.id() == id)
+        Section::ALL.into_iter().find(|section| section.id() == id)
     }
 }
 
@@ -65,8 +58,7 @@ pub struct Home {
     pub recents: crate::home_recents::Recents,
 }
 
-const SIDEBAR: f32 = 240.0;
-const CARD_W: f32 = 248.0;
+const CARD_W: f32 = 235.0;
 const THUMB_H: f32 = 148.0;
 const CARD_H: f32 = THUMB_H + 86.0;
 const GAP: f32 = 20.0;
@@ -145,47 +137,98 @@ fn listed(ui: &mut Ui, t: &Tokens, id: Id, height: f32, row: &FileRow) -> bool {
 pub fn show(app: &mut FigApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
     dropped(app, ui.ctx());
-    // Home is one NDL island on the window's colour.
-    let gap = crate::theme::ISLAND_GAP as i8;
-    ui.painter().rect_filled(ui.available_rect_before_wrap(), 0.0, t.bg);
-    let margin = egui::Margin { left: gap, right: gap, top: 0, bottom: gap };
-    let shown = egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.panel).outer_margin(margin)).show(ui, |ui| {
-        let rect = ui.max_rect();
-        ui.ctx().data_mut(|d| d.insert_temp(Id::unique("home_island"), rect));
-        let left = Rect::from_min_size(rect.min, vec2(SIDEBAR, rect.height()));
-        ui.painter().line_segment([left.right_top(), left.right_bottom()], Stroke::new(1.0, t.border));
-        sidebar(app, ui, &t, left);
-        if app.ui.home_view.file_query.trim().is_empty() && app.ui.home_view.section == Section::Online {
+    // Home is one column on the window's colour (the shared shell's).
+    let shown = egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.bg)).show(ui, |ui| {
+        let width = (ui.available_width() - 48.0).clamp(1.0, measures::HOME_WIDTH);
+        let margin = ((ui.available_width() - width) / 2.0).max(0.0);
+        let column = Rect::from_min_max(pos2(ui.max_rect().min.x + margin, ui.max_rect().min.y), ui.max_rect().max - vec2(margin, 0.0));
+        ui.ctx().data_mut(|d| d.insert_temp(Id::unique("home_column"), column));
+        let searching = !app.ui.home_view.file_query.trim().is_empty();
+        if !searching && app.ui.home_view.section == Section::Online {
             // Your online files lay themselves out in the area (and scroll their own list).
-            let area = Rect::from_min_max(pos2(left.max.x + 40.0, rect.min.y + 24.0), rect.max - vec2(40.0, 24.0));
-            crate::online::section(app, ui, area, &t);
+            ui.scope_builder(egui::UiBuilder::new().max_rect(column.shrink2(vec2(0.0, 24.0))), |ui| {
+                back(app, ui, &t);
+                let area = ui.available_rect_before_wrap();
+                crate::online::section(app, ui, area, &t);
+            });
             opened_join(app);
             return;
         }
-        let main = Rect::from_min_max(pos2(left.max.x, rect.min.y), rect.max);
-        ui.scope_builder(egui::UiBuilder::new().max_rect(main), |ui| {
-            egui::ScrollArea::vertical().id_salt("home").auto_shrink([false, false]).show(ui, |ui| {
-                egui::Frame::NONE.inner_margin(egui::Margin::symmetric(40, 24)).show(ui, |ui| {
-                    ui.spacing_mut().item_spacing = vec2(GAP, 0.0);
-                    if app.ui.home_view.file_query.trim().is_empty() {
-                        match app.ui.home_view.section {
-                            Section::Templates => templates(app, ui, &t),
-                            _ => recents(app, ui, &t),
-                        }
-                    } else {
+        egui::ScrollArea::vertical().id_salt("home").auto_shrink([false, false]).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 0.0;
+                ui.add_space(margin);
+                ui.vertical(|ui| {
+                    ui.set_width(width);
+                    ui.set_max_width(width);
+                    ui.spacing_mut().item_spacing = vec2(measures::CARD_GAP, 0.0);
+                    ui.add_space((ui.ctx().content_rect().height() * 0.05).clamp(16.0, 48.0));
+                    title_row(app, ui, &t);
+                    if searching {
                         search_results(app, ui, &t);
                         opened_join(app);
+                    } else {
+                        match app.ui.home_view.section {
+                            Section::Templates => {
+                                back(app, ui, &t);
+                                templates(app, ui, &t);
+                            }
+                            _ => recents(app, ui, &t),
+                        }
                     }
+                    ui.add_space(32.0);
                 });
             });
         });
     });
     let _ = shown;
-    if let Some(island) = ui.ctx().data(|d| d.get_temp::<Rect>(Id::unique("home_island"))) {
-        crate::theme::round_island(ui.painter(), &t, island);
-    }
     // The whole window is the drop target, not only the canvas.
     crate::drop_overlay(ui.ctx(), ui.ctx().content_rect(), tr("Drop to open"));
+}
+
+/// The question Home asks, with the search over files and templates at its right.
+fn title_row(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
+    const SEARCH_W: f32 = 260.0;
+    let width = ui.available_width();
+    let (row, _) = ui.allocate_exact_size(vec2(width, 48.0), Sense::hover());
+    let search_w = SEARCH_W.min(width);
+    let text_w = (width - search_w - 16.0).max(0.0);
+    let title = widgets::elide_font(ui, tr("What shall we design?"), text_w, semibold(30.0));
+    ui.painter().text(pos2(row.min.x, row.center().y), Align2::LEFT_CENTER, title, semibold(30.0), t.text);
+    let search = Rect::from_min_size(pos2(row.max.x - search_w, row.center().y - widgets::FIELD_H / 2.0), vec2(search_w, widgets::FIELD_H));
+    ui.scope_builder(egui::UiBuilder::new().max_rect(search), |ui| {
+        let response = widgets::text_input(
+            ui,
+            Id::unique("home_file_search"),
+            &mut app.ui.home_view.file_query,
+            search.width(),
+            tr("Search files and templates"),
+        );
+        a11y::text(&response, tr("Search files and templates"), &app.ui.home_view.file_query);
+        if (response.has_focus() || response.lost_focus()) && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            app.ui.home_view.file_query.clear();
+        }
+    });
+    ui.add_space(18.0);
+}
+
+/// A pill: a link to a part of Home, a tab for screen readers; true when chosen.
+fn chip(ui: &mut Ui, t: &Tokens, label: &str, current: bool) -> bool {
+    let galley = ui.painter().layout_no_wrap(label.to_string(), semibold(12.0), t.text);
+    let (r, resp) = ui.allocate_exact_size(vec2(galley.size().x + 32.0, 34.0), Sense::click());
+    a11y::tab(&resp, label, current);
+    ui.painter().rect_filled(r, CornerRadius::same(17), if resp.hovered() { t.hover } else { t.panel });
+    ui.painter().galley(r.center() - galley.size() / 2.0, galley, t.text);
+    focus_ring(ui, t, r, &resp, 17);
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
+}
+
+/// From Templates or Online back to Recents.
+fn back(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
+    if chip(ui, t, tr("Recents"), false) {
+        app.ui.home_view.section = Section::Recents;
+    }
+    ui.add_space(16.0);
 }
 
 /// Files dropped on the home screen: each one the app opens becomes a document of its own (the
@@ -200,60 +243,6 @@ fn dropped(app: &mut FigApp, ctx: &egui::Context) {
         }
         crate::pending_open::open_dropped(app, &f);
     }
-}
-
-/// Draw the Home sidebar: app icon and wordmark, file/template search (Escape clears it), section
-/// tabs (choosing one clears the file query). Preferences is in the main menu, as NDL has it.
-fn sidebar(app: &mut FigApp, ui: &mut Ui, t: &Tokens, left: Rect) {
-    let mut y = left.min.y + 20.0;
-    crate::theme::paint_app_icon(ui, Rect::from_min_size(pos2(left.min.x + 12.0, y - 4.0), vec2(32.0, 32.0)));
-    crate::theme::paint_wordmark(ui.painter(), pos2(left.min.x + 52.0, y + 12.0), 16.0, t);
-    y += 52.0;
-    let search = Rect::from_min_size(pos2(left.min.x + 8.0, y), vec2(SIDEBAR - 16.0, widgets::FIELD_H));
-    ui.scope_builder(egui::UiBuilder::new().max_rect(search), |ui| {
-        let response = widgets::text_input(
-            ui,
-            Id::unique("home_file_search"),
-            &mut app.ui.home_view.file_query,
-            search.width(),
-            tr("Search files and templates"),
-        );
-        a11y::text(&response, tr("Search files and templates"), &app.ui.home_view.file_query);
-        if (response.has_focus() || response.lost_focus()) && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
-            app.ui.home_view.file_query.clear();
-        }
-    });
-    y += widgets::FIELD_H + 12.0;
-    let look = t.creator();
-    for (section, _, label) in Section::ALL {
-        let r = Rect::from_min_size(pos2(left.min.x + 8.0, y), vec2(SIDEBAR - 16.0, nodalia_theme::creator::layout::HOME_ROW));
-        let current = app.ui.home_view.file_query.trim().is_empty() && app.ui.home_view.section == section;
-        // The suite's Home row (the selected one is the dark pill), a tab for screen readers.
-        let resp = ui
-            .scope_builder(egui::UiBuilder::new().max_rect(r), |ui| {
-                nodalia_theme::creator::home_row(
-                    ui,
-                    &look,
-                    match section {
-                        Section::Recents => "home",
-                        Section::Online => "globe",
-                        Section::Templates => "layers",
-                    },
-                    tr(label),
-                    current,
-                )
-                .on_hover_cursor(egui::CursorIcon::PointingHand)
-            })
-            .inner;
-        a11y::tab(&resp, tr(label), current);
-        focus_ring(ui, t, r, &resp, ROW_RADIUS);
-        if resp.clicked() {
-            app.ui.home_view.section = section;
-            app.ui.home_view.file_query.clear();
-        }
-        y += nodalia_theme::creator::layout::HOME_ROW + 4.0;
-    }
-    // Preferences is in NDL's main menu (the hamburger), not in the sidebar.
 }
 
 fn file_matches(name: &str, location: &str, query: &str) -> bool {
@@ -334,32 +323,41 @@ fn subheading(ui: &mut Ui, t: &Tokens, text: &str) {
     ui.add_space(12.0);
 }
 
-/// A card with an icon tile, a title and a line under it; true when chosen.
-fn action_card(ui: &mut Ui, t: &Tokens, icon: Icon, title: &str, sub: &str) -> bool {
-    let (r, mut resp) = ui.allocate_exact_size(vec2(260.0, 72.0), Sense::click());
+/// A way to start: a round icon, a title and a line under it on an island; true when chosen.
+fn action_card(ui: &mut Ui, t: &Tokens, width: f32, icon: Icon, title: &str, sub: &str) -> bool {
+    let (r, mut resp) = ui.allocate_exact_size(vec2(width, 78.0), Sense::click());
     a11y::button(&resp, title);
     // One line each inside the card; a long translation ends with an ellipsis, in full on hover.
-    let text_w = r.width() - 72.0;
-    let (title_shown, sub_shown) = (widgets::elide_font(ui, title, text_w, semibold(12.0)), widgets::elide(ui, sub, text_w));
+    let text_w = r.width() - 86.0;
+    let (title_shown, sub_shown) = (widgets::elide_font(ui, title, text_w, semibold(14.0)), widgets::elide(ui, sub, text_w));
     if title_shown != title || sub_shown != sub {
         resp = resp.on_hover_text(format!("{title}\n{sub}"));
     }
-    card_frame(ui, t, r, &resp);
-    let ir = Rect::from_min_size(pos2(r.min.x + 16.0, r.center().y - 16.0), vec2(32.0, 32.0));
-    ui.painter().rect_filled(ir, CornerRadius::same(6), t.accent);
-    icons::paint(ui.painter(), ir.shrink(8.0), icon, t.accent_on);
-    ui.painter().text(pos2(r.min.x + 60.0, r.center().y - 8.0), Align2::LEFT_CENTER, title_shown, semibold(12.0), t.text);
-    ui.painter().text(pos2(r.min.x + 60.0, r.center().y + 9.0), Align2::LEFT_CENTER, sub_shown, regular(11.0), t.text_secondary);
-    resp.clicked()
+    let radius = CornerRadius::same(measures::ISLAND_RADIUS);
+    ui.painter().rect_filled(r, radius, if resp.hovered() { t.hover } else { t.panel });
+    focus_ring(ui, t, r, &resp, measures::ISLAND_RADIUS);
+    let disc = Rect::from_center_size(pos2(r.min.x + 39.0, r.center().y), vec2(42.0, 42.0));
+    ui.painter().rect_filled(disc, CornerRadius::same(21), t.field);
+    icons::paint(ui.painter(), Rect::from_center_size(disc.center(), vec2(20.0, 20.0)), icon, t.accent);
+    ui.painter().text(pos2(r.min.x + 74.0, r.center().y - 9.0), Align2::LEFT_CENTER, title_shown, semibold(14.0), t.text);
+    ui.painter().text(pos2(r.min.x + 74.0, r.center().y + 10.0), Align2::LEFT_CENTER, sub_shown, regular(12.0), t.text_secondary);
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
 }
 
 fn recents(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
-    heading(ui, t, tr("Recents"));
     let (mut new_file, mut new_board, mut open) = (false, false, false);
-    ui.horizontal_wrapped(|ui| {
-        new_file = action_card(ui, t, Icon::PenNib, tr("New design file"), tr("Start from a blank canvas"));
-        new_board = action_card(ui, t, Icon::Board, tr("New board"), tr("Sticky notes, shapes and connectors"));
-        open = action_card(ui, t, Icon::Page, tr("Open file"), tr("Open .tra, .svg or images"));
+    let width = ui.available_width();
+    // Three across, or one a row when the window is too narrow for them.
+    let columns = if width >= 3.0 * measures::START_MIN * 0.8 + 2.0 * measures::CARD_GAP { 3.0 } else { 1.0 };
+    // Half a point short, so rounding never wraps the last card.
+    let card = (width - (columns - 1.0) * measures::CARD_GAP - 0.5) / columns;
+    ui.scope(|ui| {
+        ui.spacing_mut().item_spacing.y = measures::CARD_GAP;
+        ui.horizontal_wrapped(|ui| {
+            new_file = action_card(ui, t, card, Icon::PenNib, tr("New design file"), tr("Start from a blank canvas"));
+            new_board = action_card(ui, t, card, Icon::Board, tr("New board"), tr("Sticky notes, shapes and connectors"));
+            open = action_card(ui, t, card, Icon::Page, tr("Open file"), tr("Open .tra, .svg or images"));
+        });
     });
     if new_file || new_board {
         app.run(if new_board { "file.newBoard" } else { "file.new" }, json!({}));
@@ -368,13 +366,6 @@ fn recents(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
     if open {
         app.open_dialog();
     }
-    // Join a file someone shared (the Join dialog shows what the join is doing).
-    subheading(ui, t, tr("Join with a code"));
-    ui.scope(|ui| {
-        ui.set_max_width(540.0);
-        crate::live::join_row(app, ui, 260.0);
-    });
-    opened_join(app);
     if !app.session.prefs.getting_started_dismissed {
         ui.add_space(28.0);
         getting_started(app, ui, t);
@@ -385,13 +376,26 @@ fn recents(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
         subheading(ui, t, tr("Start from a template"));
         let shown: Vec<&Template> = TEMPLATES.iter().take(FIRST_RUN).collect();
         template_grid(app, ui, t, &shown);
-        ui.add_space(12.0);
-        if widgets::button(ui, tr("See all templates"), false, true).clicked() {
+    } else {
+        crate::home_recents::section(app, ui, t, "");
+    }
+    // The templates and the online files, then joining a file someone shared (the Join dialog
+    // shows what the join is doing).
+    subheading(ui, t, tr("Templates"));
+    ui.horizontal_wrapped(|ui| {
+        if chip(ui, t, tr("See all templates"), false) {
             app.ui.home_view.section = Section::Templates;
         }
-        return;
-    }
-    crate::home_recents::section(app, ui, t, "");
+        if chip(ui, t, tr("Online"), false) {
+            app.ui.home_view.section = Section::Online;
+        }
+    });
+    subheading(ui, t, tr("Join with a code"));
+    ui.scope(|ui| {
+        ui.set_max_width(540.0);
+        crate::live::join_row(app, ui, 260.0);
+    });
+    opened_join(app);
 }
 
 /// The Open files list: the documents whose name or path has `query` (lower case; all for ""), a

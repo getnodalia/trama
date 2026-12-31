@@ -64,6 +64,7 @@ status = "draft — needs native review"
 "Three plan cards with one raised, billing toggle, questions and a footer" = "1つを強調した3枚のプランカード、請求切り替え、よくある質問、フッター"
 "Trama began as FigCraft, by the ArtCraft Team and the FigCraft contributors, under the same licences." = "Trama は、ArtCraft Team と FigCraft の貢献者によって、同じライセンスの下で FigCraft として始まりました。"
 "Trigger layer" = "トリガーレイヤー"
+"What shall we design?" = "何をデザインしますか？"
 "Whole screen" = "画面全体"
 "(no longer published)" = "（公開終了）"
 "({n} warnings: some entries were skipped)" = { other = "（警告 {n} 件：一部の項目をスキップ）" }

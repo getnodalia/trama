@@ -60,6 +60,7 @@ status = "draft — needs native review"
 "Three plan cards with one raised, billing toggle, questions and a footer" = "Tre abonnementskort der ett er hevet, en bryter for fakturering, spørsmål og en bunntekst"
 "Trama began as FigCraft, by the ArtCraft Team and the FigCraft contributors, under the same licences." = "Trama startet som FigCraft, laget av ArtCraft Team og FigCraft-bidragsyterne, under de samme lisensene."
 "Trigger layer" = "Utløserlag"
+"What shall we design?" = "Hva skal vi designe?"
 "Whole screen" = "Hele skjermen"
 "(no longer published)" = "(ikke lenger publisert)"
 "({n} warnings: some entries were skipped)" = { one = "({n} advarsel: noen oppføringer ble hoppet over)", other = "({n} advarsler: noen oppføringer ble hoppet over)" }

@@ -62,6 +62,7 @@ name = "Polski"
 "Three plan cards with one raised, billing toggle, questions and a footer" = "Trzy karty planów, jedna wyróżniona, przełącznik rozliczeń, pytania i stopka"
 "Trama began as FigCraft, by the ArtCraft Team and the FigCraft contributors, under the same licences." = "Trama zaczęła jako FigCraft, tworzony przez ArtCraft Team i współtwórców FigCraft, na tych samych licencjach."
 "Trigger layer" = "Warstwa wyzwalająca"
+"What shall we design?" = "Co zaprojektujemy?"
 "Whole screen" = "Cały ekran"
 "(no longer published)" = "(już niepublikowane)"
 "({n} warnings: some entries were skipped)" = { one = "({n} ostrzeżenie: niektóre wpisy zostały pominięte)", few = "({n} ostrzeżenia: niektóre wpisy zostały pominięte)", many = "({n} ostrzeżeń: niektóre wpisy zostały pominięte)", other = "({n} ostrzeżeń: niektóre wpisy zostały pominięte)" }
