@@ -6,7 +6,7 @@ pull request that adds this file.
 
 ## Current state
 
-2026-12-31 · Foundation `bee72ebe` · FIG, Sketch, Penpot and native Trama documents now share the same compression crates as collaboration and raster decoding. The lockfile drops the extra deflate and inflate entries. The adapter sources are unchanged. Run `python3 scripts/provenance.py consumers --fail-on-split` in Foundation with this Cargo.lock to check for duplicate revisions.
+2026-12-31 · Foundation `97dd9b9d` · FIG, Sketch, Penpot and native Trama documents now share the same compression crates as collaboration and raster decoding. The lockfile drops the extra deflate and inflate entries. The adapter sources are unchanged. Run `python3 scripts/provenance.py consumers --fail-on-split` in Foundation with this Cargo.lock to check for duplicate revisions.
 
 2026-12-31 · `nodalia-raster` · Foundation reads RLE4, RLE8, RGB555 and RGB565. Full-size opaque bitmaps reuse the RGBA buffer without another pass over the pixels. Tests compare compressed and plain images at native and thumbnail sizes.
 
