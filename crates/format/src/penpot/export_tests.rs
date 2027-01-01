@@ -829,6 +829,37 @@ fn bmp_fill_writes_rgb_png_without_row_padding() {
 }
 
 #[test]
+fn bmp_fill_keeps_hidden_rgb_and_expands_bottom_up_runs() {
+    let rgba = [51, 37, 19, 0, 17, 91, 13, 114, 20, 200, 40, 255].repeat(2);
+    let bmp = nodalia_raster::bmp::samples8(3, 2, nodalia_raster::encode::Layout::Rgba, &rgba).unwrap();
+    let png = exported_image(bmp, "image/png", "png");
+    assert_eq!(image::load_from_memory(&png).unwrap().as_rgba8().unwrap().as_raw(), &rgba);
+
+    let colors = [[25, 143, 191], [51, 12, 3]];
+    let mut rle = nodalia_raster::bmp::indexed(3, 2, &[0; 6], &colors).unwrap();
+    rle[30] = 1; // BI_RLE8, two three-pixel runs with EOL and EOB.
+    rle[62..].copy_from_slice(&[3, 1, 0, 0, 3, 0, 0, 1]);
+    let png = exported_image(rle, "image/png", "png");
+    let expected = [colors[0].repeat(3), colors[1].repeat(3)].concat();
+    assert_eq!(image::load_from_memory(&png).unwrap().as_rgb8().unwrap().as_raw(), &expected);
+}
+
+#[test]
+fn os2_core_bitmap_keeps_the_compatibility_reader() {
+    let mut bmp = b"BM".to_vec();
+    for word in [50_u32, 0, 26, 12] {
+        bmp.extend_from_slice(&word.to_le_bytes());
+    }
+    for word in [3_u16, 2, 1, 24] {
+        bmp.extend_from_slice(&word.to_le_bytes());
+    }
+    bmp.extend_from_slice(&[9, 7, 5].repeat(8)); // Three pixels and three padding bytes per row.
+    assert!(matches!(nodalia_raster::decode::Decoder::bmp(&bmp), Err(nodalia_raster::decode::Error::Unsupported)));
+    let png = exported_image(bmp, "image/png", "png");
+    assert_eq!(image::load_from_memory(&png).unwrap().to_rgb8().into_raw(), [5, 7, 9].repeat(6));
+}
+
+#[test]
 fn tiff_fill_preserves_straight_rgba16_and_writes_untagged_png() {
     use image::codecs::tiff::{TiffDecoder, TiffEncoder};
     use image::{ImageDecoder, ImageEncoder};
@@ -871,7 +902,11 @@ fn penpot_native_media_pass_through_byte_for_byte() {
 fn unreadable_bmp_and_float_tiff_warn_without_dangling_media() {
     let mut tiff = Cursor::new(Vec::new());
     image::DynamicImage::new_rgb32f(3, 2).write_to(&mut tiff, image::ImageFormat::Tiff).unwrap();
-    for bytes in [b"BM".to_vec(), tiff.into_inner()] {
+    let mut bad_index = nodalia_raster::bmp::indexed(3, 2, &[0; 6], &[[10, 20, 30]]).unwrap();
+    bad_index[58] = 1; // No second palette entry. Do not silently substitute black.
+    let mut cut = nodalia_raster::bmp::samples8(3, 2, nodalia_raster::encode::Layout::Rgb, &[9; 18]).unwrap();
+    cut.truncate(54);
+    for bytes in [b"BM".to_vec(), bad_index, cut, tiff.into_inner()] {
         let (archive, warnings) = export(&penpot_image_document(bytes)).unwrap();
         assert!(warnings.iter().any(|w| w.contains("image fill")), "{warnings:?}");
         let e = entries(&archive);

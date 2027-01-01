@@ -177,13 +177,25 @@ pub fn image_hash(bytes: &[u8]) -> String {
     d.iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// Registration and archive loading need only the stored size. Leave pixel
+/// validation to the decoder and keep the compatibility reader for other variants.
+fn image_dimensions(bytes: &[u8]) -> image::ImageResult<(u32, u32)> {
+    if bytes.starts_with(b"BM")
+        && let Ok(bmp) = nodalia_raster::decode::Decoder::bmp(bytes)
+    {
+        return Ok(bmp.dimensions());
+    }
+    if bytes.starts_with(b"\x89PNG")
+        && let Ok(png) = nodalia_raster::png::decode::header(bytes)
+    {
+        return Ok((png.width, png.height));
+    }
+    image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format()?.into_dimensions()
+}
+
 /// Register encoded image bytes with the document; returns the hash and pixel size.
 pub fn add_image(doc: &mut Document, bytes: Vec<u8>) -> Result<(String, u32, u32), FormatError> {
-    let (w, h) = image::ImageReader::new(std::io::Cursor::new(&bytes))
-        .with_guessed_format()
-        .map_err(|e| FormatError::Corrupt(e.to_string()))?
-        .into_dimensions()
-        .map_err(|e| FormatError::Corrupt(format!("unsupported image: {e}")))?;
+    let (w, h) = image_dimensions(&bytes).map_err(|e| FormatError::Corrupt(format!("unsupported image: {e}")))?;
     let hash = image_hash(&bytes);
     doc.images.insert(hash.clone(), ImageData { bytes: Arc::new(bytes), width: w, height: h });
     Ok((hash, w, h))
@@ -191,8 +203,7 @@ pub fn add_image(doc: &mut Document, bytes: Vec<u8>) -> Result<(String, u32, u32
 
 /// Image bytes with their pixel size (0×0 when they can't be decoded).
 pub(crate) fn image_data(data: Vec<u8>) -> ImageData {
-    let (w, h) =
-        image::ImageReader::new(std::io::Cursor::new(&data)).with_guessed_format().ok().and_then(|r| r.into_dimensions().ok()).unwrap_or((0, 0));
+    let (w, h) = image_dimensions(&data).unwrap_or((0, 0));
     ImageData { bytes: Arc::new(data), width: w, height: h }
 }
 
@@ -987,6 +998,31 @@ mod tests {
         let mut out = Vec::new();
         img.write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png).unwrap();
         out
+    }
+
+    #[test]
+    fn image_registration_and_recovery_share_header_dimensions() {
+        let mut doc = Document::new("Sizes");
+        let mut bmp = nodalia_raster::bmp::samples8(3, 2, nodalia_raster::encode::Layout::Rgb, &[11; 18]).unwrap();
+        bmp[22..26].copy_from_slice(&(-2_i32).to_le_bytes());
+        let mut gif = Vec::new();
+        image::RgbaImage::new(3, 2).write_to(&mut std::io::Cursor::new(&mut gif), image::ImageFormat::Gif).unwrap();
+        for bytes in [png(), bmp, gif] {
+            let (hash, w, h) = add_image(&mut doc, bytes.clone()).unwrap();
+            let recovered = image_data(bytes.clone());
+            assert_eq!(hash, image_hash(&bytes));
+            assert_eq!((w, h), (3, 2));
+            assert_eq!((recovered.width, recovered.height), (w, h));
+            assert_eq!(*recovered.bytes, bytes);
+        }
+        let mut bad = png();
+        bad[29] ^= 1; // IHDR checksum
+        for bytes in [bad, b"BM".to_vec()] {
+            assert!(add_image(&mut doc, bytes.clone()).is_err());
+            let recovered = image_data(bytes);
+            assert_eq!((recovered.width, recovered.height), (0, 0));
+        }
+        assert_eq!(doc.images.len(), 3);
     }
 
     #[test]

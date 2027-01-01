@@ -145,6 +145,25 @@ fn media_png(image: &image::DynamicImage) -> Option<Vec<u8>> {
     .ok()
 }
 
+/// Honour the same decoded byte limit as the compatibility path. Only an
+/// unsupported BMP variant may retry there, never a rejected pixel stream.
+fn converted_fill_png(bytes: &[u8]) -> Option<Vec<u8>> {
+    use nodalia_raster::{decode, encode};
+
+    if bytes.starts_with(b"BM") {
+        match decode::Decoder::bmp(bytes) {
+            Ok(bmp) => {
+                let (w, h) = bmp.dimensions();
+                let pixels = bmp.samples8(image::Limits::default().max_alloc?).ok()?;
+                return encode::samples8(w, h, bmp.layout(), &pixels, encode::Color::Untagged).ok();
+            }
+            Err(decode::Error::Unsupported) => {}
+            Err(_) => return None,
+        }
+    }
+    media_png(&image::load_from_memory(bytes).ok()?)
+}
+
 struct Media {
     id: String,
     object: String,
@@ -1021,10 +1040,7 @@ impl<'a> Exporter<'a> {
                 Ok(image::ImageFormat::Jpeg) => ("image/jpeg", "jpg", Arc::clone(&data.bytes)),
                 Ok(image::ImageFormat::WebP) => ("image/webp", "webp", Arc::clone(&data.bytes)),
                 Ok(image::ImageFormat::Gif) => ("image/gif", "gif", Arc::clone(&data.bytes)),
-                _ => {
-                    let decoded = image::load_from_memory(&data.bytes).ok()?;
-                    ("image/png", "png", Arc::new(media_png(&decoded)?))
-                }
+                _ => ("image/png", "png", Arc::new(converted_fill_png(&data.bytes)?)),
             };
             self.media.insert(
                 hash.to_owned(),
