@@ -43,20 +43,69 @@ pub fn decode_thumbnail(bytes: &[u8], fit: u32) -> Option<Thumbnail> {
     if crate::jpeg::finer_than_first(bytes) {
         return None;
     }
+    let fit = fit.clamp(1, MAX_THUMBNAIL_SIDE);
+    let mut picture = if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        match png_picture(bytes, fit) {
+            Ok(picture) => picture,
+            Err(nodalia_raster::png::decode::Error::Unsupported) => compatibility_picture(bytes)?,
+            Err(_) => return None,
+        }
+    } else if bytes.starts_with(b"BM") {
+        match nodalia_raster::decode::Decoder::bmp(bytes) {
+            Ok(reader) => {
+                let (width, height) = reader.dimensions();
+                if width.max(height) > MAX_THUMBNAIL_SIDE {
+                    return None;
+                }
+                if width.max(height) <= fit {
+                    return Some(Thumbnail { width, height, rgba: reader.rgba8(MAX_DECODE_ALLOC).ok()? });
+                }
+                crate::raster::bmp_samples(&reader, MAX_DECODE_ALLOC)?
+            }
+            Err(nodalia_raster::decode::Error::Unsupported) => compatibility_picture(bytes)?,
+            Err(_) => return None,
+        }
+    } else {
+        compatibility_picture(bytes)?
+    };
+    if picture.width() > fit || picture.height() > fit {
+        picture = picture.thumbnail(fit, fit);
+    }
+    let rgba = picture.into_rgba8();
+    let (width, height) = rgba.dimensions();
+    (width > 0 && height > 0).then(|| Thumbnail { width, height, rgba: rgba.into_raw() })
+}
+
+fn png_picture(bytes: &[u8], fit: u32) -> Result<image::DynamicImage, nodalia_raster::png::decode::Error> {
+    use nodalia_raster::png::decode::{Decoder, Error, Rows, header};
+    let info = header(bytes)?;
+    let longest = info.width.max(info.height);
+    if longest > MAX_THUMBNAIL_SIDE {
+        return Err(Error::Limit);
+    }
+    let pixels = u64::from(info.width) * u64::from(info.height);
+    if longest > fit && !info.interlaced {
+        let rows = Rows::progressive(bytes, pixels, MAX_DECODE_ALLOC)?;
+        return crate::raster::png_thumbnail(rows, fit).ok_or(Error::Invalid);
+    }
+    let reader = Decoder::new(bytes, pixels, MAX_DECODE_ALLOC)?;
+    if longest > fit {
+        // Adam7 needs a full destination. Preserve its native depth until the resize.
+        return crate::raster::png_samples(&reader).ok_or(Error::Invalid);
+    }
+    let pixels = reader.rgba8(MAX_DECODE_ALLOC)?;
+    let image = image::RgbaImage::from_raw(info.width, info.height, pixels).ok_or(Error::Invalid)?;
+    Ok(image::DynamicImage::ImageRgba8(image))
+}
+
+fn compatibility_picture(bytes: &[u8]) -> Option<image::DynamicImage> {
     let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().ok()?;
     let mut limits = image::Limits::default();
     limits.max_image_width = Some(MAX_THUMBNAIL_SIDE);
     limits.max_image_height = Some(MAX_THUMBNAIL_SIDE);
     limits.max_alloc = Some(MAX_DECODE_ALLOC);
     reader.limits(limits);
-    let mut picture = reader.decode().ok()?;
-    let fit = fit.clamp(1, MAX_THUMBNAIL_SIDE);
-    if picture.width() > fit || picture.height() > fit {
-        picture = picture.thumbnail(fit, fit);
-    }
-    let rgba = picture.to_rgba8();
-    let (width, height) = rgba.dimensions();
-    (width > 0 && height > 0).then(|| Thumbnail { width, height, rgba: rgba.into_raw() })
+    reader.decode().ok()
 }
 
 /// What kind of file `path` is, for its picture and its icon.

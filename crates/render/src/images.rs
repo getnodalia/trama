@@ -16,6 +16,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use tiny_skia::Pixmap;
 use trama_color::{ColorProfile, ImageFilters, PaintKind};
 use trama_doc::{Document, ImageData, NodeId};
+use trama_format::raster::{bmp_samples, png_samples, png_thumbnail};
 
 /// Image, filters, colour profile and the largest side it was decoded at.
 pub(crate) type Key = (String, [i32; 7], ColorProfile, u32);
@@ -135,7 +136,7 @@ pub(crate) fn decode_within(bytes: &[u8], target: ColorProfile, max_side: u32, m
                     let rgba = image::RgbaImage::from_raw(w, h, data)?;
                     return Some((premultiplied(rgba)?, true));
                 }
-                let img = image8((w, h), reader.layout(), reader.samples8(max_bytes).ok()?)?;
+                let img = bmp_samples(&reader, max_bytes)?;
                 return render_samples(img, &crate::image_profile::Source::default(), target, max_side);
             }
             Err(Error::Unsupported) => {}
@@ -191,49 +192,6 @@ pub(crate) fn decode_within(bytes: &[u8], target: ColorProfile, max_side: u32, m
     }
     let source = crate::image_profile::Source::read(bytes, &mut dec);
     render_samples(image::DynamicImage::from_decoder(dec).ok()?, &source, target, max_side)
-}
-
-/// Retain native channels and depth until *after* resampling. Expanding everything to
-/// RGBA8 first would lose grey-profile handling and round 16-bit samples twice.
-fn png_samples(reader: &nodalia_raster::png::decode::Decoder<'_>) -> Option<image::DynamicImage> {
-    if reader.is_16_bit() {
-        image16(reader.dimensions(), reader.layout(), reader.samples16().ok()?)
-    } else {
-        image8(reader.dimensions(), reader.layout(), reader.samples8().ok()?)
-    }
-}
-
-// Read only as much as one scanline at a time. Never use a partial thumbnail
-// if the final row fails validation. Keep the existing aspect-ratio rounding.
-fn png_thumbnail(rows: nodalia_raster::png::decode::Rows<&[u8]>, side: u32) -> Option<image::DynamicImage> {
-    use nodalia_raster::reduce::{thumbnail8, thumbnail16};
-    let (w, h) = rows.dimensions();
-    let scale = f64::from(side) / f64::from(w.max(h));
-    let scaled = |v| ((f64::from(v) * scale).round() as u32).max(1);
-    let to = (scaled(w), scaled(h));
-    if rows.is_16_bit() { image16(to, rows.layout(), thumbnail16(rows, to).ok()?) } else { image8(to, rows.layout(), thumbnail8(rows, to).ok()?) }
-}
-
-fn image8((w, h): (u32, u32), layout: nodalia_raster::encode::Layout, data: Vec<u8>) -> Option<image::DynamicImage> {
-    use image::{DynamicImage, ImageBuffer};
-    use nodalia_raster::encode::Layout;
-    Some(match layout {
-        Layout::Gray => DynamicImage::ImageLuma8(ImageBuffer::from_raw(w, h, data)?),
-        Layout::GrayAlpha => DynamicImage::ImageLumaA8(ImageBuffer::from_raw(w, h, data)?),
-        Layout::Rgb => DynamicImage::ImageRgb8(ImageBuffer::from_raw(w, h, data)?),
-        Layout::Rgba => DynamicImage::ImageRgba8(ImageBuffer::from_raw(w, h, data)?),
-    })
-}
-
-fn image16((w, h): (u32, u32), layout: nodalia_raster::encode::Layout, data: Vec<u16>) -> Option<image::DynamicImage> {
-    use image::{DynamicImage, ImageBuffer};
-    use nodalia_raster::encode::Layout;
-    Some(match layout {
-        Layout::Gray => DynamicImage::ImageLuma16(ImageBuffer::from_raw(w, h, data)?),
-        Layout::GrayAlpha => DynamicImage::ImageLumaA16(ImageBuffer::from_raw(w, h, data)?),
-        Layout::Rgb => DynamicImage::ImageRgb16(ImageBuffer::from_raw(w, h, data)?),
-        Layout::Rgba => DynamicImage::ImageRgba16(ImageBuffer::from_raw(w, h, data)?),
-    })
 }
 
 fn render_samples(

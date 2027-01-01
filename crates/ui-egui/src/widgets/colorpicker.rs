@@ -1465,16 +1465,7 @@ fn image_presets(app: &mut FigApp, ui: &mut Ui, target: &PickerTarget, paint: &m
 }
 
 fn trama_format_add(doc: &mut trama_doc::Document, bytes: Vec<u8>) -> Option<String> {
-    // Images are keyed by content hash; the engine's image.place uses the same scheme.
-    let (w, h) = image::ImageReader::new(std::io::Cursor::new(&bytes)).with_guessed_format().ok()?.into_dimensions().ok()?;
-    let hash = {
-        use std::hash::{Hash, Hasher};
-        let mut s = std::collections::hash_map::DefaultHasher::new();
-        bytes.hash(&mut s);
-        format!("img{:016x}{:08x}", s.finish(), bytes.len())
-    };
-    doc.images.insert(hash.clone(), trama_doc::ImageData { bytes: std::sync::Arc::new(bytes), width: w, height: h });
-    Some(hash)
+    trama_format::add_image(doc, bytes).ok().map(|(hash, _, _)| hash)
 }
 
 trait WithStops {
@@ -1559,6 +1550,23 @@ mod tests {
     use super::*;
     use crate::layers_drag_tests::Ui;
     use trama_engine::Session;
+
+    #[test]
+    fn image_fills_share_the_placed_image_key() {
+        use nodalia_raster::encode::{Color, Layout};
+        let mut doc = trama_doc::Document::new("Fills");
+        let png = nodalia_raster::encode::samples8(3, 2, Layout::Rgb, &[13; 18], Color::Untagged).unwrap();
+        let bmp = nodalia_raster::bmp::samples8(3, 2, Layout::Rgb, &[13; 18]).unwrap();
+        for bytes in [png, bmp] {
+            let (placed, _, _) = trama_format::add_image(&mut doc, bytes.clone()).unwrap();
+            let count = doc.images.len();
+            assert_eq!(trama_format_add(&mut doc, bytes), Some(placed.clone()));
+            assert_eq!(doc.images.len(), count);
+            assert_eq!((doc.images[&placed].width, doc.images[&placed].height), (3, 2));
+        }
+        assert_eq!(trama_format_add(&mut doc, b"not an image".to_vec()), None);
+        assert_eq!(doc.images.len(), 2);
+    }
 
     #[test]
     fn dragging_records_only_the_final_colour_in_recent_colors() {
