@@ -6,9 +6,13 @@ pull request that adds this file.
 
 ## Current state
 
+2027-01-01 · `nodalia-raster` · Recent files and archive previews now share the canvas PNG reducer and BMP reader. Resized non-interlaced PNGs use scanlines and keep 16-bit samples through reduction. Adam7 still needs a full destination. Unsupported variants use the bounded compatibility reader. The colour picker calls the same image registration function as placement so identical bytes share a document key. Existing keys remain readable.
+
 2027-01-01 · `nodalia-raster` · Adding and reopening images now share one size probe. Raster reads supported static PNG and Windows BMP headers directly from the file bytes. Penpot export also uses Raster for BMP pixels, with the existing allocation ceiling. Unsupported BMP variants and TIFF keep the compatibility reader. A damaged palette index now produces an export warning.
 
 In an isolated macOS ARM64 release test, 1,536 synthetic BMPs produced identical PNG bytes through both readers. For 50,000 in-memory dimension reads across 16 widths, the median of 15 alternating pairs went from 26.51 to 0.63 ms for PNG and 3.36 to 0.29 ms for BMP. These timings exclude hashing, disk access, pixel decoding and the rest of the editor.
+
+On Linux x86-64, a release harness reduced a synthetic 5,760 × 3,840 RGB PNG to the Home screen’s 720 × 480 preview. The RGBA bytes matched. Median peak process memory fell from 72.6 to 10.7 MiB, while median decoding and resizing time rose from 576 to 710 ms. Each path ran in eight fresh processes in alternating order during a build. A smaller 768 × 512 to 384 × 256 test took 16 ms instead of 21 ms. These measurements cover the decoder and resize, excluding file I/O.
 
 2026-12-31 · Penpot export · `nodalia-raster` at Foundation `97dd9b9d` writes decoded BMP and TIFF fills as untagged PNG at their original integer depth. The exporter shares encoded PNG, JPEG, WebP and GIF data with the document and feeds the ZIP writer directly. The `image` crate still decodes BMP and TIFF. Floating-point TIFF fills remain unsupported.
 

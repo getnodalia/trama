@@ -2,7 +2,7 @@
 
 **Stage: alpha** · next: beta, ~26 points and ~162–292 h away (one Opus 5.5 agent; ~33–67 h wall-clock with 5 agents)
 
-> **Last reviewed:** 2026-11-15 · **Last updated:** 2027-01-01 · **Change:** minor (image dimensions and Penpot BMP decoding, scores unchanged).
+> **Last reviewed:** 2026-11-15 · **Last updated:** 2027-01-01 · **Change:** minor (recent previews and image fills, scores unchanged).
 > The FIG writer reuses the last 32 KiB across full DEFLATE blocks. On a synthetic 65,536-node canvas the encoded size fell from 605,043 to 580,423 bytes. Median encoding time on one Mac fell from 48.1 to 27.7 ms in six alternating release rounds. These figures exclude the editor and disk I/O.
 > Foundation reads static PNG and Windows BMP dimensions when images are added or reopened. It decodes supported BMP fills and writes both BMP and TIFF fills as PNG for Penpot. It passes PNG, JPEG, GIF and WebP to the ZIP writer without copying their buffers.
 > Foundation now writes the two FIG canvas chunks directly into the output buffer. The FIG reader checks complete raw and zlib streams. Native, Penpot and Sketch packages share the same ZIP writer.
@@ -20,6 +20,7 @@ start with [`docs/gaps.md`](docs/gaps.md).
 
 | | Value | Kind |
 |---|---|---|
+| 2027-01-01 | minor | Recent files use Foundation for static PNG and Windows BMP previews. The colour picker and image placement share one image key per file. |
 | 2026-12-30 | minor | Foundation expands Windows BMP palettes and reads uncompressed rows into the final RGBA allocation when size permits. Tests cover exact RGB budgets, masked transparency, short rows and thumbnail dimensions. |
 | 2026-12-30 | minor | Foundation reduces non-interlaced static PNGs one scanline at a time. Integer boundaries count each sample once. The tests cover a 250-to-48 reduction, native 16-bit channels and failure on a damaged final checksum. |
 | 2026-12-28 | minor | Use one Foundation ZIP for native saves, random access to thumbnails, and the ZIP portions of FIG, Sketch and Penpot. Penpot rejects overlapping entries before reading JSON. Scores unchanged. |
@@ -144,6 +145,7 @@ Ranked; detail and milestones in [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Progress log
 
+- **2027-01-01** · M7 · The Home screen reduces non-interlaced PNGs by row. Fill and placement tests check that repeated image bytes add only one document entry.
 - **2026-12-30** · M7 · Foundation reduces non-interlaced static PNGs one scanline at a time. Integer boundaries count each sample once. The tests cover a 250-to-48 reduction, native 16-bit channels and failure on a damaged final checksum.
 - **2026-12-30** · M7 · Foundation decodes static PNG samples for thumbnails and managed colour. Tests cover resampling before 16-bit rounding, exact and insufficient byte budgets and linear gamma with half opacity.
 - **2026-12-30** · M7 · Foundation reads static PNG dimensions up to the first image data header. Placement tests cover a 16-bit image, a short header and a damaged IHDR checksum.

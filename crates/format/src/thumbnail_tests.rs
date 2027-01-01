@@ -69,6 +69,49 @@ fn large_pictures_are_scaled_down_to_fit_never_up() {
 }
 
 #[test]
+fn recent_png_uses_integer_row_boundaries_and_validates_the_last_chunk() {
+    use nodalia_raster::encode::{Color, Layout, samples8};
+    let mut line = [0; 250];
+    line[125] = 252;
+    let mut png = samples8(250, 1, Layout::Gray, &line, Color::Untagged).unwrap();
+    let small = decode_thumbnail(&png, 48).unwrap();
+    assert_eq!((small.width, small.height), (48, 1));
+    assert_eq!(&small.rgba[23 * 4..25 * 4], &[0, 0, 0, 255, 42, 42, 42, 255]);
+    let crc = png.len() - 13;
+    png[crc] ^= 1;
+    assert!(decode_thumbnail(&png, 48).is_none());
+    assert!(decode_thumbnail(&png, 250).is_none());
+}
+
+#[test]
+fn recent_png_keeps_native_depth_until_after_reduction() {
+    use nodalia_raster::encode::{Color, Layout, samples16};
+    let samples = [0, 0, 65535, 32768, 65535, 20000, 127, 32768, 32767, 40000, 130, 32768];
+    let bytes = samples16(3, 1, Layout::Rgba, &samples, Color::Untagged).unwrap();
+    let original = image::load_from_memory(&bytes).unwrap();
+    let small = decode_thumbnail(&bytes, 0).unwrap();
+    assert_eq!((small.width, small.height), (1, 1));
+    assert_eq!(small.rgba, original.thumbnail(1, 1).into_rgba8().into_raw());
+    assert_eq!(decode_thumbnail(&bytes, 3).unwrap().rgba, original.into_rgba8().into_raw());
+}
+
+#[test]
+fn recent_bmp_and_png_keep_straight_alpha_and_enforce_source_limits() {
+    use nodalia_raster::encode::{Color, Layout, samples8};
+    let rgba = [51, 37, 19, 0, 17, 91, 13, 114, 20, 200, 40, 255].repeat(2);
+    let bmp = nodalia_raster::bmp::samples8(3, 2, Layout::Rgba, &rgba).unwrap();
+    let png = samples8(3, 2, Layout::Rgba, &rgba, Color::Untagged).unwrap();
+    for data in [&bmp, &png] {
+        assert_eq!(decode_thumbnail(data, 640).unwrap().rgba, rgba);
+        assert!(decode_thumbnail(&data[..data.len() / 2], 1).is_none());
+    }
+    assert_eq!(decode_thumbnail(&bmp, 1).unwrap(), decode_thumbnail(&png, 1).unwrap());
+    let side = MAX_THUMBNAIL_SIDE + 1;
+    let large = nodalia_raster::bmp::samples8(side, 1, Layout::Rgb, &vec![0; side as usize * 3]).unwrap();
+    assert!(decode_thumbnail(&large, 1).is_none());
+}
+
+#[test]
 fn missing_damaged_oversized_and_non_zip_input_give_none() {
     // No thumbnail in the archive.
     let bytes = crate::save_bytes(&Document::new("File"), None).unwrap();
