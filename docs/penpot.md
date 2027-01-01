@@ -44,8 +44,10 @@ trama-cli export editable.tra -o out.penpot --format penpot
 When exporting image fills, Trama embeds PNG, JPEG, WebP and GIF files unchanged.
 It converts BMP and TIFF images to PNG, keeping the decoded channels, straight
 alpha and 8-bit or 16-bit samples. Converted images omit embedded colour profiles.
-If a fill cannot be decoded or uses floating-point samples, export skips it and
-reports a warning.
+Foundation reads Windows BMP pixels, including indexed runs and explicit alpha
+masks. OS/2 bitmaps, uncommon masks and TIFF retain the compatibility decoder.
+If a fill has an invalid palette index, cannot be decoded or uses floating-point
+samples, export skips it and reports a warning.
 
 Penpot source ids and selected source properties remain in layer metadata.
 Fingerprints let export reuse unchanged text, layout, strokes, interactions and
