@@ -13,8 +13,8 @@ use crate::theme::{Tokens, regular, semibold};
 use crate::{a11y, widgets};
 
 /// The window's size, the same on every page (smaller only when the app's window is).
-const SIZE: egui::Vec2 = vec2(700.0, 460.0);
-const SIDEBAR: f32 = 176.0;
+const SIZE: egui::Vec2 = vec2(860.0, 550.0);
+const SIDEBAR: f32 = 204.0;
 /// Where a row's control starts being too wide for its label.
 const CONTROL: f32 = 230.0;
 
@@ -129,7 +129,7 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
     let t = Tokens::get(ctx);
     let mut open = true;
     let screen = ctx.content_rect().size();
-    let size = SIZE.min(screen - vec2(64.0, 110.0)).max(vec2(320.0, 160.0));
+    let size = SIZE.min(screen - vec2(64.0, 110.0)).max(vec2(240.0, 120.0));
     ndl_window(tr("Preferences"), ctx).id(egui::Id::unique("trama-preferences")).show(ctx, |ui| {
         ui.set_width(size.x);
         if header(ui, &t, tr("Preferences")) {
@@ -186,11 +186,11 @@ fn pages(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
                 let (tile, hit) = ui.allocate_exact_size(vec2(18.0, 28.0), Sense::CLICK);
                 if let Some(icon) = nodalia_theme::icons::get(page.icon()) {
                     let rect = Rect::from_center_size(tile.center(), vec2(16.0, 16.0));
-                    let ink = if selected { t.accent_text } else { t.text_secondary };
-                    nodalia_theme::icons::paint(ui.painter(), rect, icon, nodalia_theme::icons::Style::bold(ink));
+                    let ink = if selected { t.text } else { t.text_secondary };
+                    nodalia_theme::icons::suite::paint_tool(ui.painter(), rect, icon, ink, t.accent);
                 }
                 let response = creator::nav_row(ui, &look, tr(page.label()), selected, false);
-                hit.clicked() || response.clicked()
+                hit.clicked() || response.on_hover_text(tr(page.label())).clicked()
             });
             if row.inner {
                 state.page = page;
@@ -227,12 +227,12 @@ impl Rows {
             if self.shown > 0 {
                 ui.add_space(20.0);
             }
-            ui.label(egui::RichText::new(self.page.0).font(semibold(15.0)).color(self.t.text));
+            ui.label(egui::RichText::new(self.page.0).font(semibold(17.0)).color(self.t.text));
             ui.add_space(2.0);
         }
         if std::mem::take(&mut self.section.1) {
             ui.add_space(10.0);
-            ui.label(egui::RichText::new(self.section.0).font(semibold(11.0)).color(self.t.text_secondary));
+            ui.label(egui::RichText::new(self.section.0).font(semibold(12.5)).color(self.t.text_secondary));
         }
         self.shown += 1;
         true
@@ -248,8 +248,8 @@ impl Rows {
         let space = CONTROL.min(width * 0.55);
         let names = ui.scope(|ui| {
             ui.set_width(width - space - 12.0);
-            ui.set_min_height(32.0);
-            ui.add_space(if note.is_empty() { 9.0 } else { 4.0 });
+            ui.set_min_height(40.0);
+            ui.add_space(if note.is_empty() { 12.0 } else { 5.0 });
             named(ui, &t, label, note);
         });
         // The control sits level with the middle of its name and note.
@@ -310,9 +310,9 @@ impl Rows {
 /// A setting's name and the sentence that explains it.
 fn named(ui: &mut Ui, t: &Tokens, label: &str, note: &str) {
     ui.spacing_mut().item_spacing.y = 2.0;
-    ui.add(egui::Label::new(egui::RichText::new(label).font(regular(12.0)).color(t.text)).wrap());
+    ui.add(egui::Label::new(egui::RichText::new(label).font(regular(13.0)).color(t.text)).wrap());
     if !note.is_empty() {
-        ui.add(egui::Label::new(egui::RichText::new(note).font(regular(11.0)).color(t.text_secondary)).wrap());
+        ui.add(egui::Label::new(egui::RichText::new(note).font(regular(12.0)).color(t.text_secondary)).wrap());
     }
 }
 
@@ -413,7 +413,7 @@ fn banner_stay(app: &mut FigApp, ui: &mut Ui, rows: &mut Rows, stay: u64) {
 
 fn appearance(app: &mut FigApp, ui: &mut Ui, rows: &mut Rows) {
     let theme = app.session.prefs.theme.clone();
-    let themes = [("light", tr("Light"), "view.themeLight"), ("dark", tr("Dark"), "view.themeDark"), ("system", tr("System"), "view.themeSystem")];
+    let themes = [("system", tr("System"), "view.themeSystem"), ("light", tr("Light"), "view.themeLight"), ("dark", tr("Dark"), "view.themeDark")];
     rows.block(ui, &[tr("Theme"), tr("Light"), tr("Dark")], |ui| {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 10.0;
