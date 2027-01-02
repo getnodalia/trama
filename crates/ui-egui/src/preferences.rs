@@ -13,8 +13,8 @@ use crate::theme::{Tokens, regular, semibold};
 use crate::{a11y, widgets};
 
 /// The window's size, the same on every page (smaller only when the app's window is).
-const SIZE: egui::Vec2 = vec2(700.0, 460.0);
-const SIDEBAR: f32 = 176.0;
+const SIZE: egui::Vec2 = vec2(860.0, 550.0);
+const SIDEBAR: f32 = 204.0;
 /// Where a row's control starts being too wide for its label.
 const CONTROL: f32 = 230.0;
 
@@ -129,7 +129,7 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
     let t = Tokens::get(ctx);
     let mut open = true;
     let screen = ctx.content_rect().size();
-    let size = SIZE.min(screen - vec2(64.0, 110.0)).max(vec2(320.0, 160.0));
+    let size = SIZE.min(screen - vec2(64.0, 110.0)).max(vec2(240.0, 120.0));
     ndl_window(tr("Preferences"), ctx).id(egui::Id::unique("trama-preferences")).show(ctx, |ui| {
         ui.set_width(size.x);
         if header(ui, &t, tr("Preferences")) {
@@ -186,11 +186,11 @@ fn pages(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
                 let (tile, hit) = ui.allocate_exact_size(vec2(18.0, 28.0), Sense::CLICK);
                 if let Some(icon) = nodalia_theme::icons::get(page.icon()) {
                     let rect = Rect::from_center_size(tile.center(), vec2(16.0, 16.0));
-                    let ink = if selected { t.accent_text } else { t.text_secondary };
-                    nodalia_theme::icons::paint(ui.painter(), rect, icon, nodalia_theme::icons::Style::bold(ink));
+                    let ink = if selected { t.text } else { t.text_secondary };
+                    nodalia_theme::icons::suite::paint_tool(ui.painter(), rect, icon, ink, t.accent);
                 }
                 let response = creator::nav_row(ui, &look, tr(page.label()), selected, false);
-                hit.clicked() || response.clicked()
+                hit.clicked() || response.on_hover_text(tr(page.label())).clicked()
             });
             if row.inner {
                 state.page = page;
@@ -227,12 +227,12 @@ impl Rows {
             if self.shown > 0 {
                 ui.add_space(20.0);
             }
-            ui.label(egui::RichText::new(self.page.0).font(semibold(15.0)).color(self.t.text));
+            ui.label(egui::RichText::new(self.page.0).font(semibold(17.0)).color(self.t.text));
             ui.add_space(2.0);
         }
         if std::mem::take(&mut self.section.1) {
             ui.add_space(10.0);
-            ui.label(egui::RichText::new(self.section.0).font(semibold(11.0)).color(self.t.text_secondary));
+            ui.label(egui::RichText::new(self.section.0).font(semibold(12.5)).color(self.t.text_secondary));
         }
         self.shown += 1;
         true
@@ -248,8 +248,8 @@ impl Rows {
         let space = CONTROL.min(width * 0.55);
         let names = ui.scope(|ui| {
             ui.set_width(width - space - 12.0);
-            ui.set_min_height(32.0);
-            ui.add_space(if note.is_empty() { 9.0 } else { 4.0 });
+            ui.set_min_height(40.0);
+            ui.add_space(if note.is_empty() { 12.0 } else { 5.0 });
             named(ui, &t, label, note);
         });
         // The control sits level with the middle of its name and note.
@@ -310,9 +310,9 @@ impl Rows {
 /// A setting's name and the sentence that explains it.
 fn named(ui: &mut Ui, t: &Tokens, label: &str, note: &str) {
     ui.spacing_mut().item_spacing.y = 2.0;
-    ui.add(egui::Label::new(egui::RichText::new(label).font(regular(12.0)).color(t.text)).wrap());
+    ui.add(egui::Label::new(egui::RichText::new(label).font(regular(13.0)).color(t.text)).wrap());
     if !note.is_empty() {
-        ui.add(egui::Label::new(egui::RichText::new(note).font(regular(11.0)).color(t.text_secondary)).wrap());
+        ui.add(egui::Label::new(egui::RichText::new(note).font(regular(12.0)).color(t.text_secondary)).wrap());
     }
 }
 
@@ -413,7 +413,7 @@ fn banner_stay(app: &mut FigApp, ui: &mut Ui, rows: &mut Rows, stay: u64) {
 
 fn appearance(app: &mut FigApp, ui: &mut Ui, rows: &mut Rows) {
     let theme = app.session.prefs.theme.clone();
-    let themes = [("light", tr("Light"), "view.themeLight"), ("dark", tr("Dark"), "view.themeDark"), ("system", tr("System"), "view.themeSystem")];
+    let themes = [("system", tr("System"), "view.themeSystem"), ("light", tr("Light"), "view.themeLight"), ("dark", tr("Dark"), "view.themeDark")];
     rows.block(ui, &[tr("Theme"), tr("Light"), tr("Dark")], |ui| {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 10.0;
@@ -782,6 +782,11 @@ fn interface_size(app: &mut FigApp, ui: &mut egui::Ui, rows: &mut Rows, chosen: 
     let shown = percent(chosen);
     let note = tr("Relative to your system's display scaling (100% is the system's own size). Document zoom is separate.");
     rows.row(ui, name, note, |ui| {
+        let (sample, _) = ui.allocate_exact_size(vec2(60.0, 40.0), Sense::hover());
+        let size = 12.0 * (chosen as f32).clamp(0.75, 3.0);
+        let ink = ui.visuals().text_color();
+        ui.painter().rect_filled(sample, 7.0, ui.visuals().faint_bg_color);
+        ui.painter_at(sample).text(sample.center(), egui::Align2::CENTER_CENTER, "Aa", egui::FontId::proportional(size), ink);
         let resp = crate::widgets::dropdown(ui, &shown, 120.0, None);
         crate::a11y::combo(&resp, name, &shown, crate::a11y::menu_open(&resp));
         crate::right::menu_popup(&resp).show(|ui| {
@@ -820,6 +825,27 @@ fn interface_size(app: &mut FigApp, ui: &mut egui::Ui, rows: &mut Rows, chosen: 
                     memory.request_focus(rows[next]);
                     memory.move_focus(egui::FocusDirection::None);
                 });
+            }
+        });
+    });
+    let reset = i18n::command("pref.uiScaleReset", "Default interface size");
+    rows.block(ui, &[name, &reset], |ui| {
+        ui.horizontal_wrapped(|ui| {
+            let lo = trama_engine::UI_SCALE_MIN * 100.0;
+            let hi = trama_engine::UI_SCALE_MAX * 100.0;
+            let draft = ui.scope_id().with("interface-scale-draft");
+            let mut value = ui.data(|d| d.get_temp::<f64>(draft)).unwrap_or(chosen * 100.0);
+            let input = egui::DragValue::new(&mut value).range(lo..=hi).suffix(" %").max_decimals(1).update_while_editing(false);
+            let edit = ui.add(input).accessible_name(name);
+            if edit.dragged() {
+                ui.data_mut(|d| d.insert_temp(draft, value));
+            } else if edit.changed() || edit.drag_stopped() {
+                ui.data_mut(|d| d.remove::<f64>(draft));
+                app.run("pref.uiScale", json!({"scale": value / 100.0}));
+            }
+            let look = Tokens::get(ui.ctx()).creator();
+            if creator::secondary_button(ui, &look, &reset, (chosen - 1.0).abs() > 1e-6).clicked() {
+                app.run("pref.uiScaleReset", json!({}));
             }
         });
     });
