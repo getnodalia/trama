@@ -88,12 +88,12 @@ pub(super) fn export_dialog(app: &mut FigApp, ctx: &Context) {
     ];
     let mut choice = None;
     super::ndl_window(tr("Export"), ctx).id(egui::Id::unique("trama-export")).show(ctx, |ui| {
-        ui.set_width(344.0);
+        ui.set_width((ctx.content_rect().width() - 64.0).clamp(200.0, 344.0));
         if super::header(ui, &t, tr("Export")) {
             open = false;
         }
         let height = (ctx.content_rect().height() - 136.0).clamp(96.0, 560.0);
-        let area = egui::ScrollArea::vertical().max_height(height).min_scrolled_height(height).auto_shrink([false, false]);
+        let area = egui::ScrollArea::both().id_salt("export-options").max_height(height).auto_shrink([false, false]);
         area.show(ui, |ui| {
             ui.set_width(320.0);
             let caption = |ui: &mut egui::Ui, s: &str| {
@@ -113,7 +113,7 @@ pub(super) fn export_dialog(app: &mut FigApp, ctx: &Context) {
                 let name = if label.starts_with("PDF") { "file-text" } else { "export" };
                 if let Some(icon) = nodalia_theme::icons::get(name) {
                     let tile = egui::Rect::from_center_size(r.left_center() + vec2(16.0, 0.0), vec2(16.0, 16.0));
-                    nodalia_theme::icons::paint(ui.painter(), tile, icon, nodalia_theme::icons::Style::bold(t.text_secondary));
+                    nodalia_theme::icons::suite::paint_tool(ui.painter(), tile, icon, t.text_secondary, t.accent);
                 }
                 ui.painter().text(r.left_center() + vec2(34.0, 0.0), Align2::LEFT_CENTER, label, regular(12.0), t.text);
                 resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
