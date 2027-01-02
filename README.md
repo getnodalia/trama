@@ -182,11 +182,12 @@ The desktop app also offers a loopback-only control channel (`trama --control <p
 - **Never crashes:** no `unwrap`, `expect` or `panic` in shipped code, enforced by clippy; commands run behind a guard so a bug fails one action, not your session.
 - **Clean-room:** implemented from public documentation and observed behaviour only. No proprietary code, file formats, icons or images.
 
+[**Trama 0.17.0**](docs/release-notes/v0.17.0.md) · Preferences keeps its position across language changes. The export settings scroll independently of the preset list.
+
 ## Download
 
 Releases are published on the [releases page](https://github.com/getnodalia/trama/releases)
-and on [getnodalia.com/trama](https://getnodalia.com/trama). No version has been released under
-the Trama name yet; until then, build it from source.
+and on [getnodalia.com/trama](https://getnodalia.com/trama).
 
 | System | File |
 |---|---|
