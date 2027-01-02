@@ -789,3 +789,5 @@ Carried over from the ROADMAP's "Shipped so far" (2026-10-10). The test count th
 | 2026-10-10 | minor | Added the mainstream practitioner number (~43%: weekly areas 66.5% × 0.9 interaction × 0.9 stability × 0.8 file exchange) and user-evidence count (none). Checked that ready for real work (~46%) is built from the written dimension weights and scores; unchanged |
 | 2026-10-10 | minor | Stage checked against the alpha gate: stays alpha |
 | 2026-10-10 | major | Created from the ROADMAP's parity rubric, honest assessment and area narrative. Full re-measure against Figma desktop 126.10.7: added multiplayer, plugins, team libraries, Figma Draw extras and AI as weighted areas; split breadth from ready-for-real-work; core depth re-graded ~79% → ~67%; hours calibrated from git history; full parity 115–195 h → 420–790 h |
+
+The interface size selector previews the relative type size in a fixed sample.

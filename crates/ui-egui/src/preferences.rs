@@ -782,6 +782,11 @@ fn interface_size(app: &mut FigApp, ui: &mut egui::Ui, rows: &mut Rows, chosen: 
     let shown = percent(chosen);
     let note = tr("Relative to your system's display scaling (100% is the system's own size). Document zoom is separate.");
     rows.row(ui, name, note, |ui| {
+        let (sample, _) = ui.allocate_exact_size(vec2(56.0, 32.0), Sense::hover());
+        let size = 14.0 * (chosen as f32).clamp(0.5, 2.0);
+        let ink = ui.visuals().text_color();
+        ui.painter().rect_filled(sample, 7.0, ui.visuals().faint_bg_color);
+        ui.painter_at(sample).text(sample.center(), egui::Align2::CENTER_CENTER, "Aa", egui::FontId::proportional(size), ink);
         let resp = crate::widgets::dropdown(ui, &shown, 120.0, None);
         crate::a11y::combo(&resp, name, &shown, crate::a11y::menu_open(&resp));
         crate::right::menu_popup(&resp).show(|ui| {
