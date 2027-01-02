@@ -126,7 +126,13 @@ pub(crate) fn decode_within(bytes: &[u8], target: ColorProfile, max_side: u32, m
                 // Untagged BMP is treated as sRGB. Avoid a temporary RGB image
                 // when the final surface itself fits the source allowance.
                 if w.max(h) <= max_side.min(MAX_SIDE) && u64::from(w) * u64::from(h) <= max_bytes / 4 {
-                    let rgba = image::RgbaImage::from_raw(w, h, reader.rgba8(max_bytes).ok()?)?;
+                    let data = reader.rgba8(max_bytes).ok()?;
+                    // Opaque RGB is already premultiplied. Adopt the allocation
+                    // directly for indexed, RLE, 16-bit and opaque BGR rows.
+                    if reader.layout() == nodalia_raster::encode::Layout::Rgb {
+                        return Some((Pixmap::from_vec(data, tiny_skia::IntSize::from_wh(w, h)?)?, true));
+                    }
+                    let rgba = image::RgbaImage::from_raw(w, h, data)?;
                     return Some((premultiplied(rgba)?, true));
                 }
                 let img = image8((w, h), reader.layout(), reader.samples8(max_bytes).ok()?)?;
@@ -581,6 +587,23 @@ mod placement_tests {
     use super::{decode_within, dimensions, png_samples};
     use nodalia_raster::encode::{Color, Layout, samples16};
     use trama_color::ColorProfile;
+
+    #[test]
+    fn rle_bitmap_matches_the_rgb_path_with_and_without_resizing() {
+        let plain = nodalia_raster::bmp::indexed(3, 1, &[1, 0, 1], &[[7, 9, 10], [2, 4, 6]]).expect("fixture");
+        let mut bmp = plain.clone();
+        bmp[28] = 4;
+        bmp[30] = 2;
+        bmp[62..].copy_from_slice(&[3, 0x10, 0, 1]);
+        assert_eq!(dimensions(&bmp[..62]), Some((3, 1)));
+        for (side, budget) in [(3, 12), (3, 9), (1, 9)] {
+            let read = |b| decode_within(b, ColorProfile::Srgb, side, budget).expect("placement").0;
+            assert_eq!(read(&bmp).data(), read(&plain).data());
+        }
+        assert!(decode_within(&bmp, ColorProfile::Srgb, 3, 8).is_none());
+        bmp[62] = 4;
+        assert!(decode_within(&bmp, ColorProfile::Srgb, 3, 12).is_none());
+    }
 
     #[test]
     fn bitmap_placement_obeys_the_native_budget_and_preserves_masked_alpha() {

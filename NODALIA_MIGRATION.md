@@ -6,6 +6,16 @@ pull request that adds this file.
 
 ## Current state
 
+2027-01-01 · `nodalia-raster` · Adding and reopening images now share one size probe. Raster reads supported static PNG and Windows BMP headers directly from the file bytes. Penpot export also uses Raster for BMP pixels, with the existing allocation ceiling. Unsupported BMP variants and TIFF keep the compatibility reader. A damaged palette index now produces an export warning.
+
+In an isolated macOS ARM64 release test, 1,536 synthetic BMPs produced identical PNG bytes through both readers. For 50,000 in-memory dimension reads across 16 widths, the median of 15 alternating pairs went from 26.51 to 0.63 ms for PNG and 3.36 to 0.29 ms for BMP. These timings exclude hashing, disk access, pixel decoding and the rest of the editor.
+
+2026-12-31 · Penpot export · `nodalia-raster` at Foundation `97dd9b9d` writes decoded BMP and TIFF fills as untagged PNG at their original integer depth. The exporter shares encoded PNG, JPEG, WebP and GIF data with the document and feeds the ZIP writer directly. The `image` crate still decodes BMP and TIFF. Floating-point TIFF fills remain unsupported.
+
+2026-12-31 · Foundation `97dd9b9d` · FIG, Sketch, Penpot and native Trama documents now share the same compression crates as collaboration and raster decoding. On the 0.15.0 base, removing the extra `nodalia-deflate` and `nodalia-inflate` entries reduces the lockfile from 709 to 707 packages. All 2,311 dependency references still resolve. The adapter source files are unchanged. The two Figma REST sources remain separate because they serve different callers. Run `python3 scripts/provenance.py consumers --fail-on-split` in Foundation with this Cargo.lock to check for duplicate revisions.
+
+2026-12-31 · `nodalia-raster` · Foundation reads RLE4, RLE8, RGB555 and RGB565. Full-size opaque bitmaps reuse the RGBA buffer without another pass over the pixels. Tests compare compressed and plain images at native and thumbnail sizes.
+
 2026-12-30 · `nodalia-raster` · Foundation expands Windows BMP palettes and reads uncompressed rows into the final RGBA allocation when size permits. Tests cover exact RGB budgets, masked transparency, short rows and thumbnail dimensions.
 
 2026-12-30 · `nodalia-raster` · Foundation reduces non-interlaced static PNGs one scanline at a time. Integer boundaries count each sample once. The tests cover a 250-to-48 reduction, native 16-bit channels and failure on a damaged final checksum.

@@ -41,6 +41,14 @@ trama-cli export editable.tra -o out.penpot --format penpot
 | Tokens | Supported scalar tokens, aliases, theme modes, expressions and matching property bindings; literal compound typography/shadow tokens can become native styles |
 | Prototypes | Flows, supported pointer/delay triggers, navigation, open/close overlays, back and links, with supported transitions |
 
+When exporting image fills, Trama embeds PNG, JPEG, WebP and GIF files unchanged.
+It converts BMP and TIFF images to PNG, keeping the decoded channels, straight
+alpha and 8-bit or 16-bit samples. Converted images omit embedded colour profiles.
+Foundation reads Windows BMP pixels, including indexed runs and explicit alpha
+masks. OS/2 bitmaps, uncommon masks and TIFF retain the compatibility decoder.
+If a fill has an invalid palette index, cannot be decoded or uses floating-point
+samples, export skips it and reports a warning.
+
 Penpot source ids and selected source properties remain in layer metadata.
 Fingerprints let export reuse unchanged text, layout, strokes, interactions and
 tokens instead of regenerating them. Edited supported values are generated from

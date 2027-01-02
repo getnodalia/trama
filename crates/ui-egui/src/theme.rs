@@ -109,6 +109,22 @@ pub const DEV_READY: Color32 = Color32::from_rgb(0x08, 0x7D, 0x4F);
 pub const DEV_CHANGED: Color32 = Color32::from_rgb(0xA7, 0x5B, 0x00);
 pub const DEV_COMPLETED: Color32 = Color32::from_rgb(0x6E, 0x6E, 0x73);
 
+/// NDL's palette with Trama's accent, on the shell's surfaces so panels, menus and dialogs match
+/// the header and Home.
+fn palette(mode: nodalia_theme::Mode) -> nodalia_theme::Palette {
+    let mut p = mode.palette_with(TRAMA);
+    // The shell's surfaces, but Trama's secondary text: dim text must stay dimmer than it.
+    let secondary = p.text_secondary;
+    shell_colors(mode.is_dark()).apply(&mut p);
+    p.text_secondary = secondary;
+    p
+}
+
+/// The shared shell's colours for the light or dark theme.
+pub fn shell_colors(dark: bool) -> nodalia_theme::shell::Colors {
+    nodalia_theme::shell::Colors::new(dark, TRAMA)
+}
+
 impl Tokens {
     /// NDL's light palette with Trama's accent.
     pub fn light() -> Self {
@@ -123,7 +139,7 @@ impl Tokens {
     /// Every chrome colour from `nodalia-theme` (`Mode::palette_with(Accent::Trama)`). The canvas
     /// marks (components, handoff badges, guides) keep Trama's own, tuned for the pages they sit on.
     fn nodalia(mode: nodalia_theme::Mode) -> Self {
-        let p = mode.palette_with(TRAMA);
+        let p = palette(mode);
         let c = ndl;
         let dark = mode.is_dark();
         let panel = c(p.surface_panel);
@@ -176,7 +192,7 @@ impl Tokens {
     /// dialog buttons) in these tokens' palette.
     pub fn creator(&self) -> nodalia_theme::creator::Look {
         let mode = if self.dark { nodalia_theme::Mode::Dark } else { nodalia_theme::Mode::Light };
-        nodalia_theme::creator::Look::new(mode.palette_with(TRAMA))
+        nodalia_theme::creator::Look::new(palette(mode))
             .strong_family(FontFamily::Name("semibold".into()))
             .medium_family(FontFamily::Name("semibold".into()))
     }

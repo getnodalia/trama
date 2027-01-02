@@ -1,5 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::Cursor;
+use std::sync::Arc;
 
 use serde_json::{Map, Value, json};
 use trama_doc::color::{BlendMode, Color, Gradient, GradientKind, ImageScaleMode, Paint, PaintKind};
@@ -123,12 +123,53 @@ const SOURCE_LAYOUT_KEYS: &[&str] = &[
 
 const PASSTHROUGH_KEYS: &[&str] = &["pluginData", "svgViewbox", "svgDefs", "layoutItemZIndex", "exports", "hideInViewer"];
 
+/// Penpot embeds a PNG for decoded fills. Keep straight samples at their native
+/// depth, with the same untagged colour and unsupported float cases as before.
+fn media_png(image: &image::DynamicImage) -> Option<Vec<u8>> {
+    use image::DynamicImage;
+    use nodalia_raster::encode::{Color as PngColor, Layout, samples8, samples16};
+
+    let (w, h) = (image.width(), image.height());
+    let color = PngColor::Untagged;
+    match image {
+        DynamicImage::ImageLuma8(i) => samples8(w, h, Layout::Gray, i.as_raw(), color),
+        DynamicImage::ImageLumaA8(i) => samples8(w, h, Layout::GrayAlpha, i.as_raw(), color),
+        DynamicImage::ImageRgb8(i) => samples8(w, h, Layout::Rgb, i.as_raw(), color),
+        DynamicImage::ImageRgba8(i) => samples8(w, h, Layout::Rgba, i.as_raw(), color),
+        DynamicImage::ImageLuma16(i) => samples16(w, h, Layout::Gray, i.as_raw(), color),
+        DynamicImage::ImageLumaA16(i) => samples16(w, h, Layout::GrayAlpha, i.as_raw(), color),
+        DynamicImage::ImageRgb16(i) => samples16(w, h, Layout::Rgb, i.as_raw(), color),
+        DynamicImage::ImageRgba16(i) => samples16(w, h, Layout::Rgba, i.as_raw(), color),
+        _ => return None,
+    }
+    .ok()
+}
+
+/// Honour the same decoded byte limit as the compatibility path. Only an
+/// unsupported BMP variant may retry there, never a rejected pixel stream.
+fn converted_fill_png(bytes: &[u8]) -> Option<Vec<u8>> {
+    use nodalia_raster::{decode, encode};
+
+    if bytes.starts_with(b"BM") {
+        match decode::Decoder::bmp(bytes) {
+            Ok(bmp) => {
+                let (w, h) = bmp.dimensions();
+                let pixels = bmp.samples8(image::Limits::default().max_alloc?).ok()?;
+                return encode::samples8(w, h, bmp.layout(), &pixels, encode::Color::Untagged).ok();
+            }
+            Err(decode::Error::Unsupported) => {}
+            Err(_) => return None,
+        }
+    }
+    media_png(&image::load_from_memory(bytes).ok()?)
+}
+
 struct Media {
     id: String,
     object: String,
     mtype: &'static str,
     ext: &'static str,
-    bytes: Vec<u8>,
+    bytes: Arc<Vec<u8>>,
     width: u32,
     height: u32,
 }
@@ -605,7 +646,6 @@ impl<'a> Exporter<'a> {
             }
         }
         entries.extend(self.library_entries(&base));
-        let mut blobs: Vec<(String, Vec<u8>)> = Vec::new();
         for media in self.media.values() {
             entries.push((
                 format!("{base}/media/{}.json", media.id),
@@ -615,7 +655,6 @@ impl<'a> Exporter<'a> {
                 format!("objects/{}.json", media.object),
                 json!({"id": media.object, "size": media.bytes.len(), "contentType": media.mtype, "bucket": "file-media-object"}),
             ));
-            blobs.push((format!("objects/{}.{}", media.object, media.ext), media.bytes.clone()));
         }
         let manifest = json!({
             "type": "penpot/export-files",
@@ -634,8 +673,8 @@ impl<'a> Exporter<'a> {
         for (path, value) in &entries {
             writer.add(path, &serde_json::to_vec_pretty(value).map_err(io_err)?).map_err(io_err)?;
         }
-        for (path, bytes) in &blobs {
-            writer.add(path, bytes).map_err(io_err)?;
+        for media in self.media.values() {
+            writer.add(&format!("objects/{}.{}", media.object, media.ext), media.bytes.as_slice()).map_err(io_err)?;
         }
         Ok((writer.finish().map_err(io_err)?, self.warnings))
     }
@@ -997,16 +1036,11 @@ impl<'a> Exporter<'a> {
         if !self.media.contains_key(hash) {
             let data = self.doc.images.get(hash)?;
             let (mtype, ext, bytes) = match image::guess_format(&data.bytes) {
-                Ok(image::ImageFormat::Png) => ("image/png", "png", data.bytes.to_vec()),
-                Ok(image::ImageFormat::Jpeg) => ("image/jpeg", "jpg", data.bytes.to_vec()),
-                Ok(image::ImageFormat::WebP) => ("image/webp", "webp", data.bytes.to_vec()),
-                Ok(image::ImageFormat::Gif) => ("image/gif", "gif", data.bytes.to_vec()),
-                _ => {
-                    let decoded = image::load_from_memory(&data.bytes).ok()?;
-                    let mut out = Cursor::new(Vec::new());
-                    decoded.write_to(&mut out, image::ImageFormat::Png).ok()?;
-                    ("image/png", "png", out.into_inner())
-                }
+                Ok(image::ImageFormat::Png) => ("image/png", "png", Arc::clone(&data.bytes)),
+                Ok(image::ImageFormat::Jpeg) => ("image/jpeg", "jpg", Arc::clone(&data.bytes)),
+                Ok(image::ImageFormat::WebP) => ("image/webp", "webp", Arc::clone(&data.bytes)),
+                Ok(image::ImageFormat::Gif) => ("image/gif", "gif", Arc::clone(&data.bytes)),
+                _ => ("image/png", "png", Arc::new(converted_fill_png(&data.bytes)?)),
             };
             self.media.insert(
                 hash.to_owned(),
