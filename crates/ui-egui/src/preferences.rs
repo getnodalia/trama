@@ -71,6 +71,20 @@ impl Page {
         Page::ALL.into_iter().find(|p| p.id() == id)
     }
 
+    fn icon(self) -> &'static str {
+        match self {
+            Page::General => "settings",
+            Page::Appearance => "palette",
+            Page::Canvas => "artboard",
+            Page::Snapping => "magnet",
+            Page::Editing => "pen",
+            Page::Files => "folder",
+            Page::Spelling => "spellcheck",
+            Page::Collaboration => "users",
+            Page::Assistant => "sparkle",
+        }
+    }
+
     fn label(self) -> &'static str {
         match self {
             Page::General => tr_noop("General"),
@@ -102,13 +116,21 @@ pub fn open(app: &mut FigApp, id: Option<&str>) {
     }
 }
 
+#[cfg(test)]
+#[test]
+fn preference_pages_have_system_icons() {
+    for page in Page::ALL {
+        assert!(nodalia_theme::icons::get(page.icon()).is_some(), "{page:?}");
+    }
+}
+
 /// The window.
 pub fn show(app: &mut FigApp, ctx: &Context) {
     let t = Tokens::get(ctx);
     let mut open = true;
     let screen = ctx.content_rect().size();
     let size = SIZE.min(screen - vec2(64.0, 110.0)).max(vec2(320.0, 160.0));
-    ndl_window(tr("Preferences"), ctx).show(ctx, |ui| {
+    ndl_window(tr("Preferences"), ctx).id(egui::Id::unique("trama-preferences")).show(ctx, |ui| {
         ui.set_width(size.x);
         if header(ui, &t, tr("Preferences")) {
             open = false;
@@ -121,8 +143,8 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
             let view = app.ui.preferences_view.clone();
             let query = view.query.trim().to_lowercase();
             // Each page keeps its own scroll position; a search starts at the top.
-            egui::ScrollArea::vertical().id_salt((view.page.id(), &query)).auto_shrink([false, false]).show(ui, |ui| {
-                ui.set_width(ui.available_width() - 14.0);
+            egui::ScrollArea::both().id_salt((view.page.id(), &query)).auto_shrink([false, false]).show(ui, |ui| {
+                ui.set_width((body.width() - 14.0).max(360.0));
                 let mut rows = Rows { t, query, page: ("", false), section: ("", false), shown: 0 };
                 for page in Page::ALL {
                     if rows.query.is_empty() && page != view.page {
@@ -159,7 +181,18 @@ fn pages(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
     let searching = !state.query.trim().is_empty();
     egui::ScrollArea::vertical().id_salt("prefs_pages").auto_shrink([false, false]).show(ui, |ui| {
         for page in Page::ALL {
-            if creator::nav_row(ui, &look, tr(page.label()), !searching && state.page == page, false).clicked() {
+            let selected = !searching && state.page == page;
+            let row = ui.horizontal(|ui| {
+                let (tile, hit) = ui.allocate_exact_size(vec2(18.0, 28.0), Sense::CLICK);
+                if let Some(icon) = nodalia_theme::icons::get(page.icon()) {
+                    let rect = Rect::from_center_size(tile.center(), vec2(16.0, 16.0));
+                    let ink = if selected { t.accent_text } else { t.text_secondary };
+                    nodalia_theme::icons::paint(ui.painter(), rect, icon, nodalia_theme::icons::Style::bold(ink));
+                }
+                let response = creator::nav_row(ui, &look, tr(page.label()), selected, false);
+                hit.clicked() || response.clicked()
+            });
+            if row.inner {
                 state.page = page;
                 state.query.clear();
             }
