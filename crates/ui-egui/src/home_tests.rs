@@ -951,3 +951,26 @@ fn home_screen_preferences_shortcut_and_main_menu_access() {
     click(&mut u, at);
     assert!(u.app.ui.preferences, "Preferences… in the main menu should open Preferences");
 }
+
+#[test]
+fn a_blank_sheet_starts_a_file_with_that_frame() {
+    let mut u = first_run();
+    let s = shapes(&mut u);
+    click(&mut u, text_center(&s, "Phone"));
+    assert!(!u.app.ui.home);
+    assert_eq!(u.app.session.docs.len(), 1);
+    let selected = u.app.session.selection();
+    let doc = u.app.session.doc().unwrap();
+    let frame = selected.first().and_then(|id| doc.node(*id)).expect("the new frame is selected");
+    assert_eq!((frame.width, frame.height), (402.0, 874.0));
+}
+
+#[test]
+fn the_custom_size_starts_a_blank_design_file() {
+    let mut u = first_run();
+    let s = shapes(&mut u);
+    click(&mut u, text_center(&s, "Custom size"));
+    assert!(!u.app.ui.home);
+    assert_eq!(u.app.session.doc().unwrap().kind, trama_doc::FileKind::Design);
+    assert!(u.app.session.selection().is_empty());
+}

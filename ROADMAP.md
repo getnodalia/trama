@@ -20,6 +20,7 @@ start with [`docs/gaps.md`](docs/gaps.md).
 
 | | Value | Kind |
 |---|---|---|
+| 2027-01-01 | minor | Home opens with the Creator suite's blank sheets at their true proportions (frame presets, board, custom size) above the recent files; Open file moves beside the search. Scores unchanged. |
 | 2026-12-30 | minor | Foundation expands Windows BMP palettes and reads uncompressed rows into the final RGBA allocation when size permits. Tests cover exact RGB budgets, masked transparency, short rows and thumbnail dimensions. |
 | 2026-12-30 | minor | Foundation reduces non-interlaced static PNGs one scanline at a time. Integer boundaries count each sample once. The tests cover a 250-to-48 reduction, native 16-bit channels and failure on a damaged final checksum. |
 | 2026-12-28 | minor | Use one Foundation ZIP for native saves, random access to thumbnails, and the ZIP portions of FIG, Sketch and Penpot. Penpot rejects overlapping entries before reading JSON. Scores unchanged. |
