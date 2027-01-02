@@ -782,8 +782,8 @@ fn interface_size(app: &mut FigApp, ui: &mut egui::Ui, rows: &mut Rows, chosen: 
     let shown = percent(chosen);
     let note = tr("Relative to your system's display scaling (100% is the system's own size). Document zoom is separate.");
     rows.row(ui, name, note, |ui| {
-        let (sample, _) = ui.allocate_exact_size(vec2(56.0, 32.0), Sense::hover());
-        let size = 14.0 * (chosen as f32).clamp(0.5, 2.0);
+        let (sample, _) = ui.allocate_exact_size(vec2(60.0, 40.0), Sense::hover());
+        let size = 12.0 * (chosen as f32).clamp(0.75, 3.0);
         let ink = ui.visuals().text_color();
         ui.painter().rect_filled(sample, 7.0, ui.visuals().faint_bg_color);
         ui.painter_at(sample).text(sample.center(), egui::Align2::CENTER_CENTER, "Aa", egui::FontId::proportional(size), ink);
@@ -825,6 +825,27 @@ fn interface_size(app: &mut FigApp, ui: &mut egui::Ui, rows: &mut Rows, chosen: 
                     memory.request_focus(rows[next]);
                     memory.move_focus(egui::FocusDirection::None);
                 });
+            }
+        });
+    });
+    let reset = i18n::command("pref.uiScaleReset", "Default interface size");
+    rows.block(ui, &[name, &reset], |ui| {
+        ui.horizontal_wrapped(|ui| {
+            let lo = trama_engine::UI_SCALE_MIN * 100.0;
+            let hi = trama_engine::UI_SCALE_MAX * 100.0;
+            let draft = ui.scope_id().with("interface-scale-draft");
+            let mut value = ui.data(|d| d.get_temp::<f64>(draft)).unwrap_or(chosen * 100.0);
+            let input = egui::DragValue::new(&mut value).range(lo..=hi).suffix(" %").max_decimals(1).update_while_editing(false);
+            let edit = ui.add(input).accessible_name(name);
+            if edit.dragged() {
+                ui.data_mut(|d| d.insert_temp(draft, value));
+            } else if edit.changed() || edit.drag_stopped() {
+                ui.data_mut(|d| d.remove::<f64>(draft));
+                app.run("pref.uiScale", json!({"scale": value / 100.0}));
+            }
+            let look = Tokens::get(ui.ctx()).creator();
+            if creator::secondary_button(ui, &look, &reset, (chosen - 1.0).abs() > 1e-6).clicked() {
+                app.run("pref.uiScaleReset", json!({}));
             }
         });
     });

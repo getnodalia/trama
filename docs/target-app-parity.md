@@ -790,4 +790,4 @@ Carried over from the ROADMAP's "Shipped so far" (2026-10-10). The test count th
 | 2026-10-10 | minor | Stage checked against the alpha gate: stays alpha |
 | 2026-10-10 | major | Created from the ROADMAP's parity rubric, honest assessment and area narrative. Full re-measure against Figma desktop 126.10.7: added multiplayer, plugins, team libraries, Figma Draw extras and AI as weighted areas; split breadth from ready-for-real-work; core depth re-graded ~79% → ~67%; hours calibrated from git history; full parity 115–195 h → 420–790 h |
 
-The interface size selector previews the relative type size in a fixed sample.
+The interface size selector previews relative type size and accepts a custom percentage between 75% and 300%. The reset button restores system sizing.
